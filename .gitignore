@@ -1,0 +1,16 @@
+.build/
+DerivedData/
+build/
+*.xcodeproj/
+*.xcworkspace/
+*.xcuserstate
+.DS_Store
+.env*
+*.mobileprovision
+*.p12
+*.ipa
+*.xcarchive
+*.xcresult
+DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+__pycache__/
+.swiftpm/
