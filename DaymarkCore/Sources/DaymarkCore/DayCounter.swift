@@ -52,6 +52,9 @@ public enum DayCounter {
         let state: DayState = day.kind == .record ? .record : isToday ? .today : raw > 0 ? .countdown : .past
         let rounded = day.time == nil ? abs(raw).rounded() : (abs(raw) * 10).rounded() / 10
         let days = rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), rounded)
-        return DayValue(state: state, days: days, totalMinutes: Int((abs(raw) * 1440).rounded(.down)))
+        let elapsedSeconds = target.timeIntervalSince(now)
+        let minutes = day.time == nil ? abs(raw) * 1440
+            : abs(day.kind == .record ? min(0, elapsedSeconds) : elapsedSeconds) / 60
+        return DayValue(state: state, days: days, totalMinutes: Int(minutes.rounded(.down)))
     }
 }

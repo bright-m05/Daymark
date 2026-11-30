@@ -46,3 +46,11 @@ func day(_ civil: CivilDate = CivilDate(year: 2026, month: 11, day: 30), kind: D
     #expect(try DayCounter.value(for: leap, now: date("2026-02-28 12:00"), calendar: calendar()).state == .today)
     #expect(try DayCounter.value(for: leap, now: date("2028-02-28 12:00"), calendar: calendar()).days == "1")
 }
+
+@Test func preciseMinuteBoundariesDoNotLoseAMinute() throws {
+    let e = day(time: ClockTime(hour: 12, minute: 0))
+    #expect(try DayCounter.value(for: e, now: date("2026-11-30 12:13"), calendar: calendar()).totalMinutes == 13)
+    #expect(try DayCounter.value(for: e, now: date("2026-11-30 11:47"), calendar: calendar()).totalMinutes == 0)
+    let countdown = day(kind: .countdown, time: ClockTime(hour: 12, minute: 0))
+    #expect(try DayCounter.value(for: countdown, now: date("2026-11-30 11:47"), calendar: calendar()).totalMinutes == 13)
+}

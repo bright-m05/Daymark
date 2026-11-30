@@ -22,8 +22,8 @@ codesign --force --sign - --entitlements Config/Daymark.entitlements --generate-
 codesign --force --sign - --entitlements Config/Daymark.entitlements --generate-entitlement-der "$app"
 codesign --verify --deep --strict "$app"
 mkdir -p build
-codesign --display --entitlements - "$app" > build/app-entitlements.plist
-codesign --display --entitlements - "$extension" > build/widget-entitlements.plist
+codesign --display --entitlements - --xml "$app" > build/app-entitlements.plist
+codesign --display --entitlements - --xml "$extension" > build/widget-entitlements.plist
 python3 scripts/verify-artifact.py "$app"
 package="$(mktemp -d)"
 trap 'rm -rf "$package"' EXIT
