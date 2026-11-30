@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build/preview
+xcodebuild -version
+swift scripts/generate-icon.swift DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+xcodegen generate
+xcodebuild -project Daymark.xcodeproj -scheme Daymark -configuration Debug \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO build
+xcrun simctl list devices available --json > build/preview/devices.json
+device=$(python3 - <<'PY'
+import json
+with open('build/preview/devices.json') as f: data=json.load(f)
+phones=[d for runtime, devices in data['devices'].items() if 'iOS-26' in runtime for d in devices if d['name'].startswith('iPhone') and d['isAvailable']]
+if not phones: raise SystemExit('No available iOS 26 iPhone simulator')
+phone=next((d for d in phones if d['name']=='iPhone 17'),phones[0])
+with open('build/preview/device.txt','w') as f: f.write(phone['name']+'\n'+phone['udid']+'\n')
+print(phone['udid'])
+PY
+)
+xcrun simctl boot "$device"
+xcrun simctl bootstatus "$device" -b
+xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100
+app='DerivedData/Preview/Build/Products/Debug-iphonesimulator/Daymark.app'
+codesign --force --sign - --entitlements Config/Daymark.entitlements "$app/PlugIns/DaymarkWidget.appex"
+codesign --force --sign - --entitlements Config/Daymark.entitlements "$app"
+xcrun simctl install "$device" "$app"
+xcrun simctl launch "$device" app.daymark.ios
+# Allow launch and SwiftUI's first layout to settle before capturing the real display.
+sleep 5
+xcrun simctl io "$device" screenshot build/preview/Daymark-iPhone.png
+xcrun simctl terminate "$device" app.daymark.ios
+xcrun simctl shutdown "$device"

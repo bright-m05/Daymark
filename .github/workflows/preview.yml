@@ -1,0 +1,21 @@
+name: Preview Daymark on iPhone Simulator
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Build, launch and capture iPhone simulator
+        run: bash scripts/preview-ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Daymark-iPhone-Preview
+          path: build/preview/
+          retention-days: 7
+          if-no-files-found: error
