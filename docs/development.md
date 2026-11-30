@@ -8,4 +8,7 @@ Plan: implementation-plan.md
 - Phase two remains gated on a real SideStore installation/shared-container test.
 
 - Core tests: 11 cases failed against initial stubs; all 11 pass with implementation (Swift 6.2 on Linux).
-- Foundation app, configurable small widget and actual group diagnostics implemented; Xcode validation pending CI.
+- Foundation app, configurable small widget and actual group diagnostics implemented.
+- Fresh independent review found a floating-point minute-boundary defect. Added a test that failed for both 13-minute countdown/record boundaries, then computed precise minutes directly from seconds; all 12 tests now pass on Swift 6.2 Linux.
+- First macOS CI run 46349547154 compiled both simulator and device targets successfully. Packaging validation failed because codesign output was not XML; explicitly requesting --xml addresses the format mismatch. Follow-up CI run 46349946582 succeeded: 12 tests passed on macOS, both simulator/device builds succeeded, signed App/Widget entitlement checks passed and IPA uploaded. Downloaded IPA ZIP CRC, ARM64 executable headers, both bundle IDs/minimum iOS and SHA-256 were independently checked on Ubuntu.
+- No iPhone installation, SideStore renewal, real shared-container access or rendered UI acceptance is claimed. These remain the phase-one physical-device gate.
