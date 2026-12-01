@@ -1,100 +1,188 @@
 import SwiftUI
 import DaymarkCore
 
+indirect enum DayRoute: Hashable {
+    case add, edit(UUID), detail(UUID), organize, chapter(UUID, UUID), archive(UUID), widgets, backup
+}
+enum PrimaryPage: String, CaseIterable { case home, profile, language, about
+    var title: String { switch self { case .home: "Daymark"; case .profile: l("个人信息", "Profile"); case .language: l("语言", "Language"); case .about: l("关于", "About") } }
+    var icon: String { switch self { case .home: "calendar"; case .profile: "person"; case .language: "globe"; case .about: "info.circle" } }
+}
 struct HomeView: View {
     @Bindable var store: DayStore
     @Environment(\.scenePhase) private var scenePhase
-    @State private var path: [UUID] = []
-    @State private var adding = false
-    @State private var diagnostics = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var path: [DayRoute] = []
+    @State private var page = PrimaryPage.home
+    @State private var drawer: CGFloat = 0
+    @State private var dragOrigin: CGFloat?
+    @Namespace private var avatarSpace
+    private var animation: Animation { reduced ? .easeOut(duration: 0.15) : DayDesign.motion }
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
-                if let issue = store.storageIssue {
-                    Section {
-                        Label(issue, systemImage: "exclamationmark.circle").foregroundStyle(.secondary)
-                        Button("检查小组件连接") { diagnostics = true }
-                    }
-                }
-                if store.snapshot.events.isEmpty {
-                    ContentUnavailableView("从一个日子开始", systemImage: "calendar", description: Text("记录已经走过的时光，或期待下一次相遇。"))
-                        .listRowBackground(Color.clear)
-                }
-                ForEach(store.snapshot.events) { event in
-                    NavigationLink(value: event.id) {
-                        HStack(spacing: 12) {
-                            Text(event.name).font(.body).lineLimit(2)
-                            Spacer(minLength: 8)
-                            TimelineView(.periodic(from: .now, by: 60)) { context in
-                                if let count = try? DayCounter.value(for: event, now: context.date) {
-                                    if count.state == .today { Text("就是今天").font(.system(size: 20)) }
-                                    else { Text(count.days + " 天").monospacedDigit() }
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                DayDesign.canvas.ignoresSafeArea()
+                sidebar.frame(width: geometry.size.width * 0.70).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                    .accessibilityHidden(drawer < 0.5)
+                NavigationStack(path: $path) {
+                    VStack(spacing: 0) {
+                        DayTopBar {
+                            Button { setDrawer(drawer > 0.5 ? 0 : 1) } label: {
+                                if page == .profile { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
+                                else {
+                                    AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 36)
+                                        .matchedGeometryEffect(id: "avatar", in: avatarSpace, isSource: drawer < 0.5)
+                                        .opacity(drawer > 0.5 ? 0 : 1).frame(width: 44, height: 44)
                                 }
-                            }.foregroundStyle(.secondary)
-                        }.padding(.vertical, 10)
+                            }.buttonStyle(.plain).accessibilityLabel(l("打开侧栏", "Open sidebar")).accessibilityIdentifier("open-sidebar")
+                        } trailing: {
+                            if page == .home { Button(l("整理", "Organize")) { path.append(.organize) }.accessibilityIdentifier("organize") }
+                        }
+                        Group {
+                            switch page {
+                            case .home: DaysListView(store: store, path: $path)
+                            case .profile: ProfileView(store: store)
+                            case .language: LanguageView(store: store)
+                            case .about: AboutView(store: store, path: $path)
+                            }
+                        }.id(page).transition(.asymmetric(insertion: .offset(x: 35, y: 12).combined(with: .opacity), removal: .offset(x: 50, y: 18).combined(with: .opacity)))
+                    }
+                    .background(DayDesign.canvas).toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: DayRoute.self) { route in destination(route).toolbar(.hidden, for: .navigationBar) }
+                }
+                .background(DayDesign.canvas)
+                .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
+                .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
+                .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
+                .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .bottomLeading)
+                .scaleEffect(1 - 0.035 * drawer, anchor: .leading)
+                .offset(x: geometry.size.width * 0.74 * drawer, y: 20 * drawer)
+                .overlay {
+                    if drawer > 0.99 {
+                        Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
+                            .offset(x: geometry.size.width * 0.74).accessibilityLabel(l("收起侧栏", "Close sidebar"))
                     }
                 }
-                Section {
-                    Text("Days since. Days until.").font(.caption).frame(maxWidth: .infinity).foregroundStyle(.tertiary)
-                }.listRowBackground(Color.clear)
+                .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { value in
+                    guard path.isEmpty, abs(value.translation.width) > abs(value.translation.height), value.startLocation.x < 24 || drawer > 0 else { return }
+                    if dragOrigin == nil { dragOrigin = drawer }
+                    drawer = min(1, max(0, (dragOrigin ?? 0) + value.translation.width / (geometry.size.width * 0.74)))
+                }.onEnded { value in
+                    guard let origin = dragOrigin else { return }
+                    let predicted = origin + value.predictedEndTranslation.width / (geometry.size.width * 0.74)
+                    dragOrigin = nil; setDrawer(predicted > 0.5 ? 1 : 0)
+                })
             }
-            .navigationTitle("Daymark").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { diagnostics = true } label: { Image(systemName: "square.grid.2x2") }.accessibilityLabel("小组件连接")
+        }
+        .overlay(alignment: .top) {
+            if let message = store.message {
+                Text(message).font(.system(size: 14)).padding(.horizontal, 20).padding(.vertical, 14)
+                    .background(.regularMaterial, in: Capsule()).shadow(color: .black.opacity(0.08), radius: 8, y: 4)
+                    .padding(.horizontal, 24).padding(.top, 8).onTapGesture { store.message = nil }
+                    .task(id: message) { try? await Task.sleep(for: .seconds(3)); if store.message == message { store.message = nil } }
+                    .transition(.move(edge: .top).combined(with: .opacity)).accessibilityIdentifier("status-message")
+            }
+        }.animation(.easeOut(duration: 0.2), value: store.message)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { store.reload() } }
+        .onOpenURL { url in
+            guard url.scheme == "daymark", url.host == "day", let id = UUID(uuidString: url.lastPathComponent) else { return }
+            store.reload(); setDrawer(0); page = .home
+            if store.snapshot.events.contains(where: { $0.id == id }) { path = [.detail(id)] }
+        }
+    }
+    private func setDrawer(_ value: CGFloat) { withAnimation(animation) { drawer = value } }
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            Button { withAnimation(animation) { page = .profile } } label: {
+                VStack(alignment: .leading, spacing: 12) {
+                    AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 58)
+                        .matchedGeometryEffect(id: "avatar", in: avatarSpace, isSource: drawer >= 0.5).opacity(drawer < 0.5 ? 0 : 1)
+                    Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
+                    Text(l("本机资料", "Local profile")).font(.system(size: 12)).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("sidebar-profile")
+            VStack(spacing: 8) {
+                ForEach(PrimaryPage.allCases, id: \.self) { item in
+                    Button {
+                        withAnimation(animation) { page = item }
+                    } label: {
+                        Label(item.title, systemImage: item.icon).font(.system(size: 15))
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 15).padding(.horizontal, 14)
+                            .foregroundStyle(page == item ? DayDesign.accent : Color.secondary)
+                            .background(page == item ? DayDesign.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 15))
+                    }.buttonStyle(.plain).accessibilityIdentifier("sidebar-" + item.rawValue)
                 }
             }
-            .safeAreaInset(edge: .bottom, alignment: .trailing) {
-                Button { adding = true } label: {
-                    Image(systemName: "plus").font(.system(size: 24, weight: .regular))
-                        .foregroundStyle(.white).frame(width: 58, height: 58)
-                        .background(.tint, in: Circle())
-                        .shadow(color: .black.opacity(0.14), radius: 9, x: 0, y: 4)
-                }.accessibilityLabel("添加日子").disabled(!store.canSave).padding(.trailing, 22).padding(.bottom, 12)
-            }
-            .navigationDestination(for: UUID.self) { id in DayDetailView(store: store, id: id) }
-            .sheet(isPresented: $adding) { DayEditorView(store: store, existing: nil) }
-            .sheet(isPresented: $diagnostics) { SharingStatusView(store: store) }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.reload() } }
-            .onOpenURL { url in
-                guard url.scheme == "daymark", url.host == "day", let id = UUID(uuidString: url.lastPathComponent) else { return }
-                store.reload()
-                if store.snapshot.events.contains(where: { $0.id == id }) { path = [id] }
-            }
+            Spacer()
+        }.padding(.horizontal, 22).padding(.top, 66)
+    }
+    @ViewBuilder private func destination(_ route: DayRoute) -> some View {
+        switch route {
+        case .add: DayEditorView(store: store, existing: nil)
+        case .edit(let id): if let event = store.snapshot.events.first(where: { $0.id == id }) { DayEditorView(store: store, existing: event) }
+        case .archive(let id): if let event = store.snapshot.events.first(where: { $0.id == id }) { DayEditorView(store: store, existing: event, archive: true) }
+        case .detail(let id): DayDetailView(store: store, id: id, path: $path)
+        case .organize: OrganizeView(store: store)
+        case .chapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child)
+        case .widgets: SharingStatusView(store: store)
+        case .backup: BackupView(store: store)
         }
     }
 }
-
-struct DayDetailView: View {
+struct DaysListView: View {
     @Bindable var store: DayStore
-    let id: UUID
-    @State private var editing = false
-    @State private var error: String?
-    private var event: DayRecord? { store.snapshot.events.first { $0.id == id } }
+    @Binding var path: [DayRoute]
+    @State private var deleting: DayRecord?
     var body: some View {
-        ScrollView {
-            if let event {
-                VStack(spacing: 24) {
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
-                        CalendarBookView(day: event, now: context.date).frame(width: 240, height: 240)
-                    }.padding(.top, 20)
-                    if event.time != nil {
-                        Button(event.detailed ? "显示天数" : "显示天、时、分") {
-                            var updated = event; updated.detailed.toggle()
-                            do { try store.save(updated) } catch { self.error = error.localizedDescription }
-                        }
+        List {
+            if let issue = store.storageIssue { Text(issue).font(.footnote).foregroundStyle(.red).listRowBackground(Color.clear) }
+            if store.snapshot.events.isEmpty {
+                ContentUnavailableView(l("从一个日子开始", "Start with a day"), systemImage: "calendar", description: Text(l("记录走过的时光，期待下一次相遇。", "Remember a moment. Look forward to the next.")))
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            ForEach(store.snapshot.orderedEvents) { event in
+                Button { path.append(.detail(event.id)) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(event.name).font(.system(size: 16)).foregroundStyle(.primary).lineLimit(2)
+                        Spacer(minLength: 4)
+                        TimelineView(.periodic(from: .now, by: 60)) { context in CountLabel(event: event, now: context.date) }
+                        Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(.tertiary)
+                    }.padding(.vertical, 13).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("day-" + event.name)
+                    .listRowBackground(event.pinned ? DayDesign.accent.opacity(0.055) : DayDesign.paper)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) { deleting = event } label: { Label(l("删除", "Delete"), systemImage: "trash") }
+                        Button { store.perform { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
                     }
-                    Button(store.snapshot.defaultDayID == id ? "当前默认小组件日子" : "设为默认小组件日子") {
-                        do { try store.setDefault(id) } catch { self.error = error.localizedDescription }
-                    }.disabled(store.snapshot.defaultDayID == id || !store.canSave)
-                    Text("长按桌面小组件 → 编辑小组件，也可单独选择日子。")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }.padding(.horizontal, 24)
-            } else { ContentUnavailableView("日子不存在", systemImage: "calendar") }
+            }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("编辑") { editing = true }.disabled(event == nil || !store.canSave) } }
-        .sheet(isPresented: $editing) { if let event { DayEditorView(store: store, existing: event) } }
-        .alert("暂未保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("好", role: .cancel) {} } message: { Text(error ?? "") }
+        .listStyle(.insetGrouped).contentMargins(.top, 8).scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom, alignment: .trailing) {
+            Button { path.append(.add) } label: {
+                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(.white).frame(width: 58, height: 58)
+                    .background(DayDesign.accent, in: Circle()).shadow(color: DayDesign.accent.opacity(0.22), radius: 10, x: 0, y: 5)
+            }.buttonStyle(.plain).disabled(!store.canSave).accessibilityIdentifier("add-day").accessibilityLabel(l("添加日子", "Add day"))
+                .padding(.trailing, 24).padding(.bottom, 18)
+        }
+        .confirmationDialog(l("删除日子及其全部子日历？", "Delete this day and all its chapters?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            Button(l("删除", "Delete"), role: .destructive) { if let event = deleting { store.perform { try store.delete(event.id) } }; deleting = nil }
+            Button(l("取消", "Cancel"), role: .cancel) { deleting = nil }
+        }
+    }
+}
+struct CountLabel: View {
+    let event: DayRecord
+    var now = Date()
+    var body: some View {
+        if let value = try? DayCounter.value(for: event, now: now) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: 20)) }
+                else {
+                    Text(value.state == .record ? l("已经", "Since") : value.state == .past ? l("过去", "Past") : l("还有", "Until")).font(.system(size: 12))
+                    Text(value.days).font(.system(size: 20, weight: .regular, design: .rounded)).monospacedDigit()
+                    Text(l("天", "d")).font(.system(size: 12))
+                }
+            }.foregroundStyle(DayDesign.color(value.state)).lineLimit(1).minimumScaleFactor(0.7)
+        }
     }
 }

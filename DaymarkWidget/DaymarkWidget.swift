@@ -6,6 +6,7 @@ struct DayEntry: TimelineEntry {
     let date: Date
     let day: DayRecord?
     let message: String?
+    var language: AppLanguage = .system
 }
 struct DayProvider: AppIntentTimelineProvider {
     typealias Intent = SelectDayIntent
@@ -21,11 +22,11 @@ struct DayProvider: AppIntentTimelineProvider {
         if day.time != nil {
             // Precomputed minute entries remain useful if iOS postpones our next invocation.
             let nextMinute = Date(timeIntervalSince1970: (floor(current.date.timeIntervalSince1970 / 60) + 1) * 60)
-            let entries = [current] + (0..<60).map { DayEntry(date: nextMinute.addingTimeInterval(Double($0 * 60)), day: day, message: nil) }
+            let entries = [current] + (0..<60).map { DayEntry(date: nextMinute.addingTimeInterval(Double($0 * 60)), day: day, message: nil, language: current.language) }
             return Timeline(entries: entries, policy: .after(nextMinute.addingTimeInterval(3600)))
         }
         let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: current.date)) ?? current.date.addingTimeInterval(86400)
-        return Timeline(entries: [current, DayEntry(date: tomorrow, day: day, message: nil)], policy: .after(tomorrow))
+        return Timeline(entries: [current, DayEntry(date: tomorrow, day: day, message: nil, language: current.language)], policy: .after(tomorrow))
     }
     private func read(_ configuration: SelectDayIntent, acknowledge: Bool) -> DayEntry {
         let now = Date()
@@ -36,7 +37,9 @@ struct DayProvider: AppIntentTimelineProvider {
             if let id = configuration.day?.id { chosen = snapshot.events.first { $0.id.uuidString == id } }
             else { chosen = snapshot.events.first { $0.id == snapshot.defaultDayID } ?? snapshot.events.first }
             if acknowledge { try? store.saveReceipt(WidgetReceipt(revision: snapshot.revision, dayID: chosen?.id, readAt: now)) }
-            return DayEntry(date: now, day: chosen, message: chosen == nil ? "请在编辑小组件中\n选择一个日子" : nil)
+            var displayed = chosen
+            displayed?.detailed = configuration.detailed
+            return DayEntry(date: now, day: displayed, message: chosen == nil ? "请在编辑小组件中\n选择一个日子" : nil, language: snapshot.preferences.language)
         } catch { return DayEntry(date: now, day: nil, message: "数据暂不可用\n打开 Daymark 检查") }
     }
 }
@@ -44,7 +47,7 @@ struct DayWidgetView: View {
     let entry: DayEntry
     var body: some View {
         Group {
-            if let day = entry.day { CalendarBookView(day: day, now: entry.date) }
+            if let day = entry.day { CalendarBookView(day: day, now: entry.date, assetDirectory: SharedAccess.resolve().directory?.appendingPathComponent("assets"), language: entry.language) }
             else {
                 VStack(spacing: 8) {
                     Image(systemName: "calendar").font(.title2)

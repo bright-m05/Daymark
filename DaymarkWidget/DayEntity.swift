@@ -20,4 +20,5 @@ struct SelectDayIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "选择日子"
     static let description = IntentDescription("一个小组件显示一个日子。留空使用默认日子。")
     @Parameter(title: "日子") var day: DayEntity?
+    @Parameter(title: "显示天、时、分", default: false) var detailed: Bool
 }

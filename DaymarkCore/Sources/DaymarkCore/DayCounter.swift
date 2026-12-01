@@ -34,7 +34,9 @@ public enum DayCounter {
     public static func value(for day: DayRecord, now: Date = Date(), calendar: Calendar = .current) throws -> DayValue {
         var civil = Calendar(identifier: .gregorian); civil.timeZone = calendar.timeZone
         var target = try day.date.resolved(in: civil, time: day.time)
-        if day.kind == .countdown && day.annual {
+        if day.kind == .countdown && day.annual && day.calendarStyle == .lunar {
+            target = try LunarCalendar.occurrence(of: target, near: now, time: day.time, zone: civil.timeZone)
+        } else if day.kind == .countdown && day.annual {
             func occurrence(_ year: Int) throws -> Date {
                 guard let monthStart = civil.date(from: DateComponents(year: year, month: day.date.month, day: 1)),
                       let range = civil.range(of: .day, in: .month, for: monthStart) else { throw DaymarkError.invalidDate }

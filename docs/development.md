@@ -12,3 +12,9 @@ Plan: implementation-plan.md
 - Fresh independent review found a floating-point minute-boundary defect. Added a test that failed for both 13-minute countdown/record boundaries, then computed precise minutes directly from seconds; all 12 tests now pass on Swift 6.2 Linux.
 - First macOS CI run 46349547154 compiled both simulator and device targets successfully. Packaging validation failed because codesign output was not XML; explicitly requesting --xml addresses the format mismatch. Follow-up CI run 46349946582 succeeded: 12 tests passed on macOS, both simulator/device builds succeeded, signed App/Widget entitlement checks passed and IPA uploaded. Downloaded IPA ZIP CRC, ARM64 executable headers, both bundle IDs/minimum iOS and SHA-256 were independently checked on Ubuntu.
 - No iPhone installation, SideStore renewal, real shared-container access or rendered UI acceptance is claimed. These remain the phase-one physical-device gate.
+
+## 2026-12-01 complete local version
+- User requests full implementation, selects local profile and backup instead of real accounts/cloud.
+- User requests GitHub Actions builds/screenshots; local VM is not used for this task.
+- New branch codex/native-complete. Existing published native repository remains the source boundary.
+- Ruling: previous stage-two gate superseded for implementation; SideStore hardware acceptance still explicitly unverified.

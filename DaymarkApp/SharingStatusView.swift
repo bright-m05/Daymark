@@ -2,40 +2,46 @@ import SwiftUI
 
 struct SharingStatusView: View {
     @Bindable var store: DayStore
-    @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
-            List {
-                Section("连接状态") {
-                    Label(store.access.directory == nil ? "共享目录不可用" : "共享目录可用", systemImage: store.access.directory == nil ? "exclamationmark.circle" : "checkmark.circle")
-                    if let issue = store.storageIssue { Text(issue).font(.footnote).foregroundStyle(.secondary) }
-                    if let group = store.access.groupID {
-                        LabeledContent("App Group") { Text(group).font(.caption.monospaced()).textSelection(.enabled) }
+        SecondaryScreen(parent: l("关于", "About")) { EmptyView() } content: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    PaperGroup {
+                        Text(l("添加到主屏幕", "Add to Home Screen")).font(.system(size: 12)).foregroundStyle(.secondary).padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+                        Hairline()
+                        step("1", l("长按主屏幕，点击编辑", "Hold the Home Screen, then tap Edit"))
+                        Hairline()
+                        step("2", l("添加小组件，搜索 Daymark", "Add Widget and search for Daymark"))
+                        Hairline()
+                        step("3", l("添加小号小组件，长按选择日子", "Add the small widget; hold to choose a day"))
                     }
-                    LabeledContent("App 保存版本", value: String(store.snapshot.revision.uuidString.prefix(8)))
-                    if let receipt = store.receipt {
-                        LabeledContent("小组件读取版本", value: String(receipt.revision.uuidString.prefix(8)))
-                        LabeledContent("最近读取") { Text(receipt.readAt, style: .relative) }
-                        Text(receipt.revision == store.snapshot.revision ? "小组件已读取当前数据" : "小组件正在等待系统刷新")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    } else {
-                        Text("尚未收到小组件读取记录。添加桌面小组件后，返回此处检查。")
-                            .font(.footnote).foregroundStyle(.secondary)
+                    PaperGroup {
+                        SettingsRow(title: l("共享状态", "Shared storage")) {
+                            Text(store.access.directory == store.directory ? l("已连接", "Connected") : l("本机保存", "Local only")).foregroundStyle(.secondary)
+                        }
+                        Hairline()
+                        Button { store.refreshWidgets(); store.message = l("已请求系统刷新", "Refresh requested") } label: {
+                            SettingsRow(title: l("刷新小组件", "Refresh widgets")) { Image(systemName: "arrow.clockwise").foregroundStyle(DayDesign.accent) }
+                        }.buttonStyle(.plain)
                     }
-                    Button("重新检查并请求刷新") { store.refreshWidgets() }
-                }
-                Section("添加小组件") {
-                    Text("长按主屏幕，选择「编辑 → 添加小组件」，搜索 Daymark，添加小号小组件。")
-                    Text("长按小组件 → 编辑小组件，可选择一个日子。留空使用 App 内设置的默认日子。")
-                }
-                Section("SideStore 验证") {
-                    Text("安装 IPA 时保留 DaymarkWidget 扩展。首次验证：保存一个日子，在主屏幕查看，再回来核对上方两份版本号。")
-                    Text("续签和更新请覆盖原 App，不要先卸载。验证续签后日子仍在、小组件仍可读取。")
-                    Text("小组件刷新由 iOS 调度；点击刷新不代表立即执行。此版本用于验证原生与侧载链路，完整页面正在移植。")
-                }.font(.footnote).foregroundStyle(.secondary)
+                    Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).font(.system(size: 12)).foregroundStyle(.secondary)
+                    if let issue = store.access.issue { Text(issue).font(.system(size: 12)).foregroundStyle(.secondary) }
+                    DisclosureGroup(l("连接详情", "Connection details")) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if let group = store.access.groupID { Text(group).textSelection(.enabled) }
+                            Text(l("保存版本：", "Saved revision: ") + String(store.snapshot.revision.uuidString.prefix(8)))
+                            if let receipt = store.receipt { Text(l("小组件读取：", "Widget read: ") + String(receipt.revision.uuidString.prefix(8))) }
+                            Text(l("SideStore 安装时保留小组件扩展。续签和更新请覆盖安装，不要先卸载。", "Keep the widget extension when installing with SideStore. Renew or update in place without uninstalling."))
+                        }.font(.system(size: 12)).foregroundStyle(.secondary).padding(.top, 12).frame(maxWidth: .infinity, alignment: .leading)
+                    }.font(.system(size: 14))
+                }.padding(22)
             }
-            .navigationTitle("小组件连接").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
+    }
+    private func step(_ number: String, _ title: String) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            Text(number).font(.system(size: 12)).foregroundStyle(DayDesign.accent).frame(width: 24, height: 24).background(DayDesign.accent.opacity(0.08), in: Circle())
+            Text(title).font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(minHeight: 68)
     }
 }
