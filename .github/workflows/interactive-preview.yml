@@ -1,0 +1,64 @@
+name: Interactive Daymark Simulator
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daymark-interactive-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen cloudflared
+      - name: Build and boot native app
+        timeout-minutes: 20
+        run: bash scripts/preview-ios.sh prepare
+      - name: Start authenticated bridge
+        env:
+          DAYMARK_PREVIEW_TOKEN: ${{ secrets.DAYMARK_PREVIEW_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/daymark-remote-preview
+          chmod 700 /tmp/daymark-remote-preview
+          touch /tmp/daymark-remote-preview/enabled
+          nohup python3 tools/remote-preview/server.py > /tmp/preview-server.log 2>&1 &
+          echo $! > /tmp/daymark-server.pid
+          nohup cloudflared tunnel --url http://127.0.0.1:8765 --no-autoupdate > /tmp/preview-tunnel.log 2>&1 &
+          echo $! > /tmp/daymark-tunnel.pid
+          for i in $(seq 1 60); do
+            endpoint=$(sed -nE 's/.*(https:\/\/[a-z0-9-]+\.trycloudflare\.com).*/\1/p' /tmp/preview-tunnel.log | head -1)
+            if [ -n "$endpoint" ]; then break; fi
+            sleep 1
+          done
+          test -n "$endpoint"
+          mkdir -p build/interactive
+          printf '%s\n' "$endpoint" > build/interactive/endpoint.txt
+          echo "Authenticated endpoint: $endpoint" >> "$GITHUB_STEP_SUMMARY"
+          # Publish only the public base address, never the authorization token.
+          echo "DAYMARK_ENDPOINT=$endpoint" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daymark-Interactive-Endpoint
+          path: build/interactive/endpoint.txt
+          retention-days: 1
+      - name: Interactive Daymark test (30 minutes)
+        timeout-minutes: 37
+        run: |
+          device=$(tail -n 1 build/preview/device.txt)
+          xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark \
+            -configuration Debug -destination "platform=iOS Simulator,id=$device" \
+            -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO \
+            -parallel-testing-enabled NO -only-testing:DaymarkUITests/RemotePreviewTests/testRemoteSession \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 2100 \
+            -default-test-execution-time-allowance 2100
+      - name: Close session
+        if: always()
+        run: |
+          for f in /tmp/daymark-server.pid /tmp/daymark-tunnel.pid; do
+            if [ -f "$f" ]; then kill "$(cat "$f")" 2>/dev/null || true; fi
+          done
