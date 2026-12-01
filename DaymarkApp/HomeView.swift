@@ -26,7 +26,7 @@ struct HomeView: View {
             let travel = geometry.size.width * 0.66
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
-                sidebar.frame(width: geometry.size.width * 0.64).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                sidebar.frame(width: geometry.size.width * 0.70, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
                     .accessibilityHidden(drawer < 0.5)
                 NavigationStack(path: $path) {
                     VStack(spacing: 0) {
