@@ -45,7 +45,7 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
         capture("10-sidebar")
-        app.buttons["sidebar-profile"].matching(identifier: "sidebar-profile").firstMatch.tap()
+        app.buttons.matching(identifier: "sidebar-profile").firstMatch.tap()
         // Closing the shifted card is a normal tap on its exposed edge.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
         XCTAssertTrue(app.buttons["edit-profile-name"].waitForExistence(timeout: 5))

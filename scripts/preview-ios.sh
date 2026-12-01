@@ -31,14 +31,13 @@ xcrun simctl launch "$device" app.daymark.ios
 sleep 5
 xcrun simctl io "$device" screenshot build/preview/Daymark-iPhone.png
 xcrun simctl terminate "$device" app.daymark.ios
-xcrun simctl shutdown "$device"
-# Exercise the app through real system input and preserve named screenshot attachments.
-xcrun simctl boot "$device"
-xcrun simctl bootstatus "$device" -b
+# Exercise the same booted device; avoid a second boot cycle.
+# Preserve named screenshot attachments from real UI interactions.
 xcodebuild test -project Daymark.xcodeproj -scheme Daymark -configuration Debug \
   -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview \
   -resultBundlePath build/preview/UITests.xcresult CODE_SIGNING_ALLOWED=NO \
-  -parallel-testing-enabled NO
+  -parallel-testing-enabled NO -test-timeouts-enabled YES \
+  -maximum-test-execution-time-allowance 300 -default-test-execution-time-allowance 300
 xcrun xcresulttool export attachments --path build/preview/UITests.xcresult --output-path build/preview/screenshots
 xcrun simctl ui "$device" appearance dark
 xcrun simctl launch "$device" app.daymark.ios

@@ -28,7 +28,9 @@ final class DayStore {
         access = SharedAccess.resolve()
         if let shared = access.store, shared.directory != disk.directory {
             do {
-                let local = try disk.load(), remote = try shared.load()
+                let local = try disk.load()
+                if let local { snapshot = local }
+                let remote = try shared.load()
                 if StorageLink.load(from: localDisk.directory)?.prefersShared(path: shared.directory.path, local: local, shared: remote) == true {
                     disk = shared
                 } else if remote == nil {
@@ -117,8 +119,10 @@ final class DayStore {
     func resolveStorageConflict(useLocal: Bool) throws {
         guard let shared = access.store else { throw DaymarkError.unavailableGroup }
         if useLocal {
-            try copyAssets(snapshot: snapshot, from: directory, to: shared.directory)
-            try shared.replaceWithBackup(snapshot)
+            guard let local = try localDisk.load() else { throw DaymarkError.invalidSnapshot }
+            try copyAssets(snapshot: local, from: localDisk.directory, to: shared.directory)
+            try shared.replaceWithBackup(local)
+            snapshot = local
         } else {
             guard let remote = try shared.load() else { throw DaymarkError.invalidSnapshot }
             try copyAssets(snapshot: remote, from: shared.directory, to: localDisk.directory)

@@ -26,7 +26,7 @@ extension CivilDate {
         guard let date = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: clock.hour, minute: clock.minute)) else { throw DaymarkError.invalidDate }
         return date
     }
-    public init(_ date: Date, calendar: Calendar = .current) {
+    public init(_ date: Date, calendar: Calendar = Calendar(identifier: .gregorian)) {
         self.init(year: calendar.component(.year, from: date), month: calendar.component(.month, from: date), day: calendar.component(.day, from: date))
     }
 }
