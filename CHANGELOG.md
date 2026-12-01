@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 — 2026-12-01
+
+- Keep the home list count visible first; titles use the remaining width and truncate to one line with an ellipsis.
+
 ## 1.2.1 — 2026-12-01
 
 - Refined shared surfaces, separators, sidebar selection and floating-button shadows.

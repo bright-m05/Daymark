@@ -134,7 +134,7 @@ struct AboutView: View {
                     }.buttonStyle(.plain)
                     Hairline()
                     SettingsRow(title: l("版本", "Version")) {
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.1").foregroundStyle(.secondary)
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.2").foregroundStyle(.secondary)
                     }
                 }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)

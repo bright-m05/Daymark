@@ -189,16 +189,11 @@ struct DaySummaryRow: View {
     let now: Date
     var body: some View {
         HStack(spacing: 12) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(event.name).dayText(.body).foregroundStyle(.primary).fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 8)
-                    CountLabel(event: event, now: now).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(event.name).dayText(.body).foregroundStyle(.primary).lineLimit(2)
-                    CountLabel(event: event, now: now)
-                }.frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(event.name).dayText(.body).foregroundStyle(.primary)
+                    .lineLimit(1).truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                CountLabel(event: event, now: now).fixedSize().layoutPriority(1)
             }
             RowChevron()
         }.padding(.vertical, 16).frame(minHeight: DayDesign.rowHeight).contentShape(Rectangle())
