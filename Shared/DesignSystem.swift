@@ -134,8 +134,9 @@ struct DayEmptyState: View {
 }
 
 private struct TopBarActionStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.65 : 1)
+            .opacity(!enabled ? 0.35 : configuration.isPressed ? 0.65 : 1)
     }
 }
