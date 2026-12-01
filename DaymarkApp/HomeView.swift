@@ -20,9 +20,13 @@ struct HomeView: View {
     private var animation: Animation { reduced ? .easeOut(duration: 0.15) : DayDesign.motion }
     var body: some View {
         GeometryReader { geometry in
+            let top = geometry.safeAreaInsets.top
+            let bottom = geometry.safeAreaInsets.bottom
+            let screenHeight = geometry.size.height + top + bottom
+            let travel = geometry.size.width * 0.66
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
-                sidebar.frame(width: geometry.size.width * 0.70).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                sidebar.frame(width: geometry.size.width * 0.64).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
                     .accessibilityHidden(drawer < 0.5)
                 NavigationStack(path: $path) {
                     VStack(spacing: 0) {
@@ -52,29 +56,35 @@ struct HomeView: View {
                     .background(DayDesign.canvas).toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: DayRoute.self) { route in destination(route).toolbar(.hidden, for: .navigationBar) }
                 }
+                // Keep the content at its original layout size, then transform the
+                // complete screen surface (including safe-area background) as one card.
+                .ignoresSafeArea(.container)
+                .padding(.top, top)
+                .padding(.bottom, bottom)
+                .frame(width: geometry.size.width, height: screenHeight)
                 .background(DayDesign.canvas)
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
                 .shadow(color: .black.opacity(drawer == 0 ? 0 : 0.12), radius: 14, x: -3, y: 5)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
-                .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .bottomLeading)
-                .scaleEffect(1 - 0.035 * drawer, anchor: .leading)
-                .offset(x: geometry.size.width * 0.74 * drawer, y: 20 * drawer)
+                .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .center)
+                .scaleEffect(1 - 0.14 * drawer, anchor: .center)
+                .offset(x: travel * drawer, y: (bottom - top) / 2 + 10 * drawer)
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
-                            .offset(x: geometry.size.width * 0.74).accessibilityLabel(l("收起侧栏", "Close sidebar"))
+                            .offset(x: travel).accessibilityLabel(l("收起侧栏", "Close sidebar"))
                     }
                 }
                 .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { value in
                     guard path.isEmpty, abs(value.translation.width) > abs(value.translation.height), value.startLocation.x < 24 || drawer > 0 else { return }
                     if dragOrigin == nil { dragOrigin = drawer }
-                    drawer = min(1, max(0, (dragOrigin ?? 0) + value.translation.width / (geometry.size.width * 0.74)))
+                    drawer = min(1, max(0, (dragOrigin ?? 0) + value.translation.width / travel))
                 }.onEnded { value in
                     guard let origin = dragOrigin else { return }
-                    let predicted = origin + value.predictedEndTranslation.width / (geometry.size.width * 0.74)
+                    let predicted = origin + value.predictedEndTranslation.width / travel
                     dragOrigin = nil; setDrawer(predicted > 0.5 ? 1 : 0)
                 })
-            }
+            }.frame(width: geometry.size.width, height: geometry.size.height)
         }
         .overlay(alignment: .top) {
             if let message = store.message {
@@ -94,9 +104,9 @@ struct HomeView: View {
     }
     private func setDrawer(_ value: CGFloat) { withAnimation(animation) { drawer = value } }
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: 20) {
             Button { withAnimation(animation) { page = .profile } } label: {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 58)
                         .matchedGeometryEffect(id: "avatar", in: avatarSpace, isSource: drawer >= 0.5).opacity(drawer < 0.5 ? 0 : 1)
                     Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
@@ -117,7 +127,7 @@ struct HomeView: View {
                 }
             }
             Spacer()
-        }.padding(.horizontal, 22).padding(.top, 66)
+        }.padding(.horizontal, 22).padding(.top, 28)
     }
     @ViewBuilder private func destination(_ route: DayRoute) -> some View {
         switch route {
