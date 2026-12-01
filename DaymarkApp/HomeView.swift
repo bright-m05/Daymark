@@ -28,12 +28,14 @@ struct HomeView: View {
                     VStack(spacing: 0) {
                         DayTopBar {
                             Button { setDrawer(drawer > 0.5 ? 0 : 1) } label: {
-                                if page == .profile { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44) }
+                                Group {
+                                if page == .profile { Image(systemName: "line.3.horizontal") }
                                 else {
                                     AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 36)
                                         .matchedGeometryEffect(id: "avatar", in: avatarSpace, isSource: drawer < 0.5)
                                         .opacity(drawer > 0.5 ? 0 : 1).frame(width: 44, height: 44)
                                 }
+                                }.frame(width: 44, height: 44).contentShape(Rectangle())
                             }.buttonStyle(.plain).accessibilityLabel(l("打开侧栏", "Open sidebar")).accessibilityIdentifier("open-sidebar")
                         } trailing: {
                             if page == .home { Button(l("整理", "Organize")) { path.append(.organize) }.accessibilityIdentifier("organize") }
@@ -52,7 +54,7 @@ struct HomeView: View {
                 }
                 .background(DayDesign.canvas)
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
-                .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
+                .shadow(color: .black.opacity(drawer == 0 ? 0 : 0.12), radius: 14, x: -3, y: 5)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .bottomLeading)
                 .scaleEffect(1 - 0.035 * drawer, anchor: .leading)
@@ -110,6 +112,7 @@ struct HomeView: View {
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 15).padding(.horizontal, 14)
                             .foregroundStyle(page == item ? DayDesign.accent : Color.secondary)
                             .background(page == item ? DayDesign.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 15))
+                            .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("sidebar-" + item.rawValue)
                 }
             }

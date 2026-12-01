@@ -54,7 +54,10 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.textFields["profile-name"].waitForExistence(timeout: 5))
         capture("12-profile-edit")
         app.buttons["完成"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["open-sidebar"].isHittable)
         app.buttons["open-sidebar"].tap()
+        capture("12b-sidebar-from-profile")
+        XCTAssertTrue(app.buttons["sidebar-language"].isHittable)
         app.buttons["sidebar-language"].tap()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
         XCTAssertTrue(app.buttons["language-en"].waitForExistence(timeout: 5))
@@ -77,6 +80,8 @@ final class DaymarkUITests: XCTestCase {
         capture("17-relaunch-persistence")
     }
     @MainActor private func capture(_ name: String) {
+        // Snapshot after the longest app transition (480 ms) settles.
+        Thread.sleep(forTimeInterval: 0.6)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name; attachment.lifetime = .keepAlways
         add(attachment)
