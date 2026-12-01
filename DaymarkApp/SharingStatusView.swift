@@ -11,7 +11,7 @@ struct SharingStatusView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     PaperGroup {
-                        Text(l("添加到主屏幕", "Add to Home Screen")).font(.system(size: 12)).foregroundStyle(.secondary).padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+                        GroupCaption(l("添加到主屏幕", "Add to Home Screen"))
                         Hairline()
                         step("1", l("长按主屏幕，点击编辑", "Hold the Home Screen, then tap Edit"))
                         Hairline()
@@ -34,7 +34,7 @@ struct SharingStatusView: View {
                     PaperGroup {
                         ForEach(store.snapshot.widgetProfiles) { profile in
                             Button { selectedProfile = profile; editingProfile = true } label: {
-                                SettingsRow(title: profile.name) { Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(.tertiary) }
+                                SettingsRow(title: profile.name) { RowChevron() }
                             }.buttonStyle(.plain)
                             Hairline()
                         }
@@ -42,18 +42,18 @@ struct SharingStatusView: View {
                             SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
                         }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
                     }
-                    Text(l("为每个桌面小组件选择不同的显示配置，即可分别点击切换详细时间并保持。使用同一个配置的小组件共享显示方式。仅精确到时分的日子可点击切换。", "Choose a different configuration for each widget to toggle and keep its own time format. Widgets using the same configuration share the format. Only days with an exact time can toggle.")).font(.system(size: 12)).foregroundStyle(.secondary)
-                    Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).font(.system(size: 12)).foregroundStyle(.secondary)
-                    if let issue = store.access.issue { Text(issue).font(.system(size: 12)).foregroundStyle(.secondary) }
+                    Text(l("为每个桌面小组件选择不同的显示配置，即可分别点击切换详细时间并保持。使用同一个配置的小组件共享显示方式。仅精确到时分的日子可点击切换。", "Choose a different configuration for each widget to toggle and keep its own time format. Widgets using the same configuration share the format. Only days with an exact time can toggle.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
+                    if let issue = store.access.issue { Text(issue).dayText(.caption).foregroundStyle(.secondary) }
                     DisclosureGroup(l("连接详情", "Connection details")) {
                         VStack(alignment: .leading, spacing: 12) {
                             if let group = store.access.groupID { Text(group).textSelection(.enabled) }
                             Text(l("保存版本：", "Saved revision: ") + String(store.snapshot.revision.uuidString.prefix(8)))
                             if let receipt = store.receipt { Text(l("小组件读取：", "Widget read: ") + String(receipt.revision.uuidString.prefix(8))) }
                             Text(l("SideStore 安装时保留小组件扩展。续签和更新请覆盖安装，不要先卸载。", "Keep the widget extension when installing with SideStore. Renew or update in place without uninstalling."))
-                        }.font(.system(size: 12)).foregroundStyle(.secondary).padding(.top, 12).frame(maxWidth: .infinity, alignment: .leading)
-                    }.font(.system(size: 14))
-                }.padding(22)
+                        }.dayText(.caption).foregroundStyle(.secondary).padding(.top, 12).frame(maxWidth: .infinity, alignment: .leading)
+                    }.dayText(.secondary)
+                }.padding(DayDesign.spacing)
             }
         }.confirmationDialog(l("选择用于小组件的数据", "Choose the widget library"), isPresented: $resolving, titleVisibility: .visible) {
             Button(l("使用本机数据", "Use local data")) { store.perform { try store.resolveStorageConflict(useLocal: true) } }
@@ -63,8 +63,8 @@ struct SharingStatusView: View {
     }
     private func step(_ number: String, _ title: String) -> some View {
         HStack(alignment: .center, spacing: 14) {
-            Text(number).font(.system(size: 12)).foregroundStyle(DayDesign.accent).frame(width: 24, height: 24).background(DayDesign.accent.opacity(0.08), in: Circle())
-            Text(title).font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(number).dayText(.caption).foregroundStyle(DayDesign.accent).frame(width: 24, height: 24).background(DayDesign.accent.opacity(0.08), in: Circle())
+            Text(title).dayText(.body).frame(maxWidth: .infinity, alignment: .leading)
         }.frame(minHeight: 68)
     }
 }

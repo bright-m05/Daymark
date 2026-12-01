@@ -11,24 +11,24 @@ struct ProfileView: View {
     var body: some View {
         let avatarURL = store.imageURL(store.snapshot.preferences.avatar)
         ScrollView {
-            VStack(spacing: 22) {
+            VStack(spacing: 20) {
                 PhotosPicker(selection: $photo, matching: .images) {
                     AvatarView(file: avatarURL, size: 78)
                         .overlay(alignment: .bottomTrailing) { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) }
-                }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 38)
-                Text(store.snapshot.preferences.name).font(.system(size: 18, weight: .regular)).padding(.top, -10)
+                }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 16)
+                Text(store.snapshot.preferences.name).dayText(.title).padding(.top, -8)
                 PaperGroup {
                     Button { editingName = true } label: {
-                        SettingsRow(title: l("用户名", "Name")) { Text(store.snapshot.preferences.name).foregroundStyle(.secondary).lineLimit(1); Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(.tertiary) }
+                        SettingsRow(title: l("用户名", "Name")) { Text(store.snapshot.preferences.name).foregroundStyle(.secondary).lineLimit(1); RowChevron() }
                     }.buttonStyle(.plain).accessibilityIdentifier("edit-profile-name")
                     Hairline()
                     SettingsRow(title: l("账号", "Account")) { Text(l("本机使用", "On this device")).foregroundStyle(.secondary) }
                     Hairline()
                     SettingsRow(title: l("日子", "Days")) { Text(String(store.snapshot.events.count)).foregroundStyle(.secondary) }
                 }
-                Text(l("资料和日子保存在这台设备。使用完整备份可迁移到其他设备。", "Your profile and days stay on this device. Use a full backup to move them to another device.")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text(l("资料和日子保存在这台设备。使用完整备份可迁移到其他设备。", "Your profile and days stay on this device. Use a full backup to move them to another device.")).dayText(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-            }.padding(.horizontal, 22).padding(.bottom, 24)
+            }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
         }
         .sheet(isPresented: $editingName) {
             ProfileNameEditor(initialName: store.snapshot.preferences.name) { name in
@@ -67,9 +67,9 @@ private struct ProfileNameEditor: View {
                 }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     .disabled(trimmed.isEmpty || trimmed.count > 60).accessibilityIdentifier("save-profile-name")
             }
-            TextField(l("用户名", "Name"), text: $name).font(.system(size: 16))
+            TextField(l("用户名", "Name"), text: $name).dayText(.body)
                 .padding(.vertical, 12).overlay(alignment: .bottom) { Hairline() }.accessibilityIdentifier("profile-name")
-            Text(error ?? l("最多 60 个字符", "Up to 60 characters")).font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(error ?? l("最多 60 个字符", "Up to 60 characters")).dayText(.caption).foregroundStyle(.secondary)
             Spacer()
         }.padding(24).presentationDetents([.height(260)]).presentationDragIndicator(.visible)
     }
@@ -83,7 +83,7 @@ struct LanguageView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 PaperGroup {
-                    Text(translated("选择语言", "Choose language")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16)
+                    GroupCaption(translated("选择语言", "Choose language"))
                     ForEach(AppLanguage.allCases, id: \.self) { option in
                         Hairline()
                         Button {
@@ -96,7 +96,7 @@ struct LanguageView: View {
                     }
                 }
                 PaperGroup {
-                    Text(translated("切换示例", "Preview")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16)
+                    GroupCaption(translated("切换示例", "Preview"))
                     Hairline()
                     SettingsRow(title: translated("下一次旅行", "Next adventure")) {
                         Text(translated("还有 28 天", "28 days until")).foregroundStyle(DayDesign.countdown)
@@ -106,7 +106,7 @@ struct LanguageView: View {
                         Text(translated("已经 16 天", "16 days since")).foregroundStyle(DayDesign.record)
                     }
                 }
-            }.padding(22)
+            }.padding(DayDesign.spacing)
         }
     }
 }
@@ -118,8 +118,8 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Daymark").font(.system(size: 30, weight: .medium, design: .rounded))
-                    Text("Days since. Days until.").font(.system(size: 14)).foregroundStyle(.secondary)
-                }.padding(.top, 26).padding(.bottom, 8)
+                    Text("Days since. Days until.").dayText(.secondary).foregroundStyle(.secondary)
+                }.padding(.top, 16).padding(.bottom, 4)
                 PaperGroup {
                     Button { path.append(.widgets) } label: {
                         SettingsRow(title: l("小组件", "Widgets")) { chevron }
@@ -130,17 +130,17 @@ struct AboutView: View {
                     }.buttonStyle(.plain).accessibilityIdentifier("about-backup")
                     Hairline()
                     Link(destination: URL(string: "mailto:example@example.com")!) {
-                        SettingsRow(title: l("管理员邮箱", "Contact")) { Text("example@example.com").foregroundStyle(.secondary).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.7) }
+                        SettingsRow(title: l("管理员邮箱", "Contact")) { Text("example@example.com").foregroundStyle(.secondary).dayText(.secondary).lineLimit(1).minimumScaleFactor(0.7) }
                     }.buttonStyle(.plain)
                     Hairline()
                     SettingsRow(title: l("版本", "Version")) {
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0").foregroundStyle(.secondary)
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.1").foregroundStyle(.secondary)
                     }
                 }
-            }.padding(.horizontal, 22).padding(.bottom, 24)
+            }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
         }
     }
-    private var chevron: some View { Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(.tertiary) }
+    private var chevron: some View { RowChevron() }
 }
 struct BackupDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
@@ -162,7 +162,7 @@ struct BackupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     PaperGroup {
-                        Text(l("完整备份", "Full backup")).font(.system(size: 12)).foregroundStyle(.secondary).padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
+                        GroupCaption(l("完整备份", "Full backup"))
                         Hairline()
                         Button {
                             do { document = BackupDocument(data: try store.backup()); exporting = true }
@@ -171,10 +171,10 @@ struct BackupView: View {
                         Hairline()
                         Button { importing = true } label: { SettingsRow(title: l("导入备份", "Import backup")) { Image(systemName: "square.and.arrow.down").foregroundStyle(DayDesign.accent) } }.buttonStyle(.plain).accessibilityIdentifier("import-backup")
                     }
-                    Text(l("包含全部日子、子日历、样式、照片和个人资料。导入时可替换本机数据，或将两份数据都保留。", "Includes all days, chapters, styles, photos and your profile. Import can replace this device's library or keep both libraries.")).font(.system(size: 12)).foregroundStyle(.secondary)
-                    Text(l("当前为本地版本，不会自动上传数据。请将备份保存到你信任的位置。", "This local version does not upload your data. Save backups somewhere you trust.")).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(l("包含全部日子、子日历、样式、照片和个人资料。导入时可替换本机数据，或将两份数据都保留。", "Includes all days, chapters, styles, photos and your profile. Import can replace this device's library or keep both libraries.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("当前为本地版本，不会自动上传数据。请将备份保存到你信任的位置。", "This local version does not upload your data. Save backups somewhere you trust.")).dayText(.caption).foregroundStyle(.secondary)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-                }.padding(22)
+                }.padding(DayDesign.spacing)
             }
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "Daymark-backup") { result in

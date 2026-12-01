@@ -19,7 +19,7 @@ struct DayDetailView: View {
                                 .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform { try store.save(copy) } } }
                                 .accessibilityHint(event.time != nil ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
                         }.padding(.top, 12)
-                        if !event.note.isEmpty { Text(event.note).font(.system(size: 16)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
+                        if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
                         PaperGroup {
                             Button { store.perform { try store.setDefault(id); store.message = l("已设为默认小组件日子", "Default widget day updated") } } label: {
                                 SettingsRow(title: l("默认小组件", "Default widget")) { Image(systemName: store.snapshot.defaultDayID == id ? "checkmark.circle.fill" : "circle").foregroundStyle(DayDesign.accent) }
@@ -33,23 +33,23 @@ struct DayDetailView: View {
                         }
                         if !event.chapters.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text(l("子日历", "Chapters")).font(.system(size: 12)).foregroundStyle(.secondary)
+                                Text(l("子日历", "Chapters")).dayText(.caption).foregroundStyle(.secondary)
                                 PaperGroup {
                                     ForEach(Array(event.chapters.enumerated()), id: \.element.id) { index, chapter in
                                         if index > 0 { Hairline() }
                                         Button { path.append(.chapter(id, chapter.id)) } label: {
                                             HStack(spacing: 12) {
-                                                Text(chapter.name).font(.system(size: 16)).foregroundStyle(.primary).lineLimit(2)
+                                                Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(2)
                                                 Spacer(minLength: 4)
-                                                Text(chapter.value.days + l(" 天", " d")).font(.system(size: 16)).monospacedDigit().foregroundStyle(.secondary)
-                                                Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(.tertiary)
+                                                Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(.secondary)
+                                                RowChevron()
                                             }.frame(minHeight: 56).contentShape(Rectangle())
                                         }.buttonStyle(.plain)
                                     }
                                 }
                             }
                         }
-                    }.padding(.horizontal, 22).padding(.bottom, 24)
+                    }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
                 } else { ContentUnavailableView(l("日子不存在", "Day not found"), systemImage: "calendar") }
             }
         }
@@ -75,7 +75,7 @@ struct ChapterEditorView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     PaperGroup {
-                        TextField(l("子日历名称", "Chapter name"), text: $name).font(.system(size: 16)).frame(minHeight: 64)
+                        TextField(l("子日历名称", "Chapter name"), text: $name).dayText(.body).frame(minHeight: 64)
                         Hairline()
                         DatePicker(l("开始", "Start"), selection: $start, displayedComponents: chapter?.precise == true ? [.date, .hourAndMinute] : [.date]).frame(minHeight: 64)
                         Hairline()
@@ -83,7 +83,7 @@ struct ChapterEditorView: View {
                     }
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                     Button(l("删除子日历", "Delete chapter"), role: .destructive) { deleting = true }.padding()
-                }.padding(22)
+                }.padding(DayDesign.spacing)
             }
         }.onAppear { if !loaded, let chapter { name = chapter.name; start = chapter.start; end = chapter.end; loaded = true } }
             .confirmationDialog(l("删除这个子日历？", "Delete this chapter?"), isPresented: $deleting, titleVisibility: .visible) {

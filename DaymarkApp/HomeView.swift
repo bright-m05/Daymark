@@ -88,7 +88,7 @@ struct HomeView: View {
         }
         .overlay(alignment: .top) {
             if let message = store.message {
-                Text(message).font(.system(size: 14)).padding(.horizontal, 20).padding(.vertical, 14)
+                Text(message).dayText(.secondary).padding(.horizontal, 20).padding(.vertical, 14)
                     .background(.regularMaterial, in: Capsule()).shadow(color: .black.opacity(0.08), radius: 8, y: 4)
                     .padding(.horizontal, 24).padding(.top, 8).onTapGesture { store.message = nil }
                     .task(id: message) { try? await Task.sleep(for: .seconds(3)); if store.message == message { store.message = nil } }
@@ -110,24 +110,27 @@ struct HomeView: View {
                     AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 58)
                         .matchedGeometryEffect(id: "avatar", in: avatarSpace, isSource: drawer >= 0.5).opacity(drawer < 0.5 ? 0 : 1)
                     Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
-                    Text(l("本机资料", "Local profile")).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(l("本机资料", "Local profile")).dayText(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("sidebar-profile")
-            VStack(spacing: 8) {
+            VStack(spacing: 4) {
                 ForEach(PrimaryPage.allCases, id: \.self) { item in
                     Button {
                         withAnimation(animation) { page = item }
                     } label: {
-                        Label(item.title, systemImage: item.icon).font(.system(size: 15))
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 15).padding(.horizontal, 14)
+                        HStack(spacing: 14) {
+                            Image(systemName: item.icon).font(.system(size: 18, weight: .regular)).frame(width: 24).accessibilityHidden(true)
+                            Text(item.title).dayText(.navigation)
+                            Spacer(minLength: 0)
+                        }.padding(.vertical, 13).padding(.horizontal, 16).frame(minHeight: 48)
                             .foregroundStyle(page == item ? DayDesign.accent : Color.secondary)
-                            .background(page == item ? DayDesign.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 15))
+                            .background(page == item ? DayDesign.selected : .clear, in: Capsule())
                             .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("sidebar-" + item.rawValue)
                 }
             }
             Spacer()
-        }.padding(.horizontal, 22).padding(.top, 28)
+        }.padding(.horizontal, DayDesign.spacing).padding(.top, 28)
     }
     @ViewBuilder private func destination(_ route: DayRoute) -> some View {
         switch route {
@@ -149,31 +152,29 @@ struct DaysListView: View {
     var body: some View {
         List {
             if let issue = store.storageIssue { Text(issue).font(.footnote).foregroundStyle(.red).listRowBackground(Color.clear) }
-            if store.snapshot.events.isEmpty {
-                ContentUnavailableView(l("从一个日子开始", "Start with a day"), systemImage: "calendar", description: Text(l("记录走过的时光，期待下一次相遇。", "Remember a moment. Look forward to the next.")))
-                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
-            }
             ForEach(store.snapshot.orderedEvents) { event in
                 Button { path.append(.detail(event.id)) } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(event.name).font(.system(size: 16)).foregroundStyle(.primary).lineLimit(2)
-                        Spacer(minLength: 4)
-                        TimelineView(.periodic(from: .now, by: 60)) { context in CountLabel(event: event, now: context.date) }
-                        Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(.tertiary)
-                    }.padding(.vertical, 13).contentShape(Rectangle())
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        DaySummaryRow(event: event, now: context.date)
+                    }
                 }.buttonStyle(.plain).accessibilityIdentifier("day-" + event.name)
-                    .listRowBackground(event.pinned ? DayDesign.accent.opacity(0.055) : DayDesign.paper)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
+                    .listRowSeparatorTint(DayDesign.separator)
+                    .listRowBackground(event.pinned ? DayDesign.pinned : DayDesign.paper)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) { deleting = event } label: { Label(l("删除", "Delete"), systemImage: "trash") }
                         Button { store.perform { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
                     }
             }
         }
-        .listStyle(.insetGrouped).contentMargins(.top, 8).scrollContentBackground(.hidden)
+        .listStyle(.insetGrouped).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent)
+        .contentMargins(.top, 8).scrollContentBackground(.hidden)
+        .overlay { if store.snapshot.events.isEmpty && store.storageIssue == nil { DayEmptyState().allowsHitTesting(false) } }
         .safeAreaInset(edge: .bottom, alignment: .trailing) {
             Button { path.append(.add) } label: {
-                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(.white).frame(width: 58, height: 58)
-                    .background(DayDesign.accent, in: Circle()).shadow(color: DayDesign.accent.opacity(0.22), radius: 10, x: 0, y: 5)
+                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(Color(uiColor: .systemBackground)).frame(width: 58, height: 58)
+                    .background(DayDesign.accent, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
+                    .shadow(color: .black.opacity(0.04), radius: 2, x: 0, y: 1)
             }.buttonStyle(.plain).disabled(!store.canSave).accessibilityIdentifier("add-day").accessibilityLabel(l("添加日子", "Add day"))
                 .padding(.trailing, 24).padding(.bottom, 18)
         }
@@ -183,17 +184,38 @@ struct DaysListView: View {
         }
     }
 }
+struct DaySummaryRow: View {
+    let event: DayRecord
+    let now: Date
+    var body: some View {
+        HStack(spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(event.name).dayText(.body).foregroundStyle(.primary).fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 8)
+                    CountLabel(event: event, now: now).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(event.name).dayText(.body).foregroundStyle(.primary).lineLimit(2)
+                    CountLabel(event: event, now: now)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            RowChevron()
+        }.padding(.vertical, 16).frame(minHeight: DayDesign.rowHeight).contentShape(Rectangle())
+    }
+}
 struct CountLabel: View {
+    @ScaledMetric(relativeTo: .title3) private var numberSize: CGFloat = 20
     let event: DayRecord
     var now = Date()
     var body: some View {
         if let value = try? DayCounter.value(for: event, now: now) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: 20)) }
+                if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: numberSize)) }
                 else {
-                    Text(value.state == .record ? l("已经", "Since") : value.state == .past ? l("过去", "Past") : l("还有", "Until")).font(.system(size: 12))
-                    Text(value.days).font(.system(size: 20, weight: .regular, design: .rounded)).monospacedDigit()
-                    Text(l("天", "d")).font(.system(size: 12))
+                    Text(value.state == .record ? l("已经", "Since") : value.state == .past ? l("过去", "Past") : l("还有", "Until")).dayText(.caption)
+                    Text(value.days).font(.system(size: numberSize, weight: .regular, design: .rounded)).monospacedDigit()
+                    Text(l("天", "d")).dayText(.caption)
                 }
             }.foregroundStyle(DayDesign.color(value.state)).lineLimit(1).minimumScaleFactor(0.7)
         }

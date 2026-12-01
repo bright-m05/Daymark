@@ -90,6 +90,40 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["export-backup"].waitForExistence(timeout: 5))
         capture("16-backup")
     }
+    @MainActor func testVisualHierarchyAndLongNames() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let longName = "给未来的自己留下一段值得记住的时光"
+        for name in ["下一次旅行", longName] {
+            app.buttons["add-day"].tap()
+            XCTAssertTrue(app.textFields["day-name"].waitForExistence(timeout: 5))
+            app.textFields["day-name"].tap()
+            app.textFields["day-name"].typeText(name + "\n")
+            app.buttons["save-day"].tap()
+            XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5))
+        }
+        app.buttons["day-下一次旅行"].swipeLeft()
+        XCTAssertTrue(app.buttons["置顶"].waitForExistence(timeout: 5))
+        app.buttons["置顶"].tap()
+        capture("18-home-populated-pinned")
+        app.buttons["day-" + longName].tap()
+        XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
+        capture("19-long-title-detail")
+        app.buttons["back"].tap()
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launch()
+        XCTAssertTrue(app.buttons["day-" + longName].waitForExistence(timeout: 10))
+        capture("20-home-accessibility-text")
+        app.buttons["day-" + longName].tap()
+        XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
+        app.buttons["back"].tap()
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+    }
     @MainActor private func capture(_ name: String) {
         // Snapshot after the longest app transition (480 ms) settles.
         Thread.sleep(forTimeInterval: 0.6)
