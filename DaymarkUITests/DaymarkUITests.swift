@@ -1,7 +1,8 @@
 import XCTest
 
 final class DaymarkUITests: XCTestCase {
-    @MainActor func testCompleteLocalFlowAndScreenshots() throws {
+    @MainActor func testDaysAndScreenshots() throws {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
@@ -13,9 +14,10 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["save-day"].tap()
         XCTAssertTrue(app.textFields["day-name"].exists)
         capture("03-name-validation")
+        app.buttons["kind-record"].tap()
+        XCTAssertEqual(app.buttons["kind-record"].value as? String, "已选择")
         app.textFields["day-name"].tap()
         app.textFields["day-name"].typeText("开始跑步\n")
-        app.buttons["kind-record"].tap()
         app.buttons["edit-style"].tap()
         XCTAssertTrue(app.buttons["theme-retro"].waitForExistence(timeout: 5))
         for theme in ["classic", "retro", "minimal", "solid", "custom"] {
@@ -42,6 +44,17 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["organize-done"].waitForExistence(timeout: 5))
         capture("09-organize")
         app.buttons["organize-done"].tap()
+        app.terminate(); app.launch()
+        app.buttons["day-开始跑步"].tap()
+        XCTAssertTrue(app.staticTexts["子日历_1"].waitForExistence(timeout: 5))
+        capture("17-relaunch-persistence")
+    }
+    @MainActor func testSettingsAndScreenshots() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
         capture("10-sidebar")
@@ -76,10 +89,6 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["back"].tap(); app.buttons["about-backup"].tap()
         XCTAssertTrue(app.buttons["export-backup"].waitForExistence(timeout: 5))
         capture("16-backup")
-        app.terminate(); app.launch()
-        app.buttons["day-开始跑步"].tap()
-        XCTAssertTrue(app.staticTexts["子日历_1"].waitForExistence(timeout: 5))
-        capture("17-relaunch-persistence")
     }
     @MainActor private func capture(_ name: String) {
         // Snapshot after the longest app transition (480 ms) settles.

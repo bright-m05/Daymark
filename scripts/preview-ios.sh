@@ -48,7 +48,6 @@ xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -con
 finish() {
 local device
  device=$(tail -n 1 build/preview/device.txt)
-xcrun xcresulttool export attachments --path build/preview/UITests.xcresult --output-path build/preview/screenshots
 xcrun simctl ui "$device" appearance dark
 xcrun simctl launch "$device" app.daymark.ios
 sleep 3

@@ -85,7 +85,7 @@ struct DayEditorView: View {
                 Text(l("名称", "Name")).font(.system(size: 12)).foregroundStyle(.secondary)
                 HStack {
                     TextField(l("日子名称", "Day name"), text: $draft.name).font(.system(size: 16)).focused($nameFocused)
-                        .textInputAutocapitalization(.never).submitLabel(.done).accessibilityIdentifier("day-name")
+                        .textInputAutocapitalization(.never).submitLabel(.done).onSubmit { nameFocused = false }.accessibilityIdentifier("day-name")
                         .onChange(of: draft.name) { _, _ in nameInvalid = false }
                     if nameInvalid { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.red.opacity(0.65)).accessibilityLabel(l("请输入名称", "Name is required")) }
                 }
@@ -135,8 +135,9 @@ struct DayEditorView: View {
             HStack(spacing: 6) {
                 Image(systemName: draft.kind == kind ? "largecircle.fill.circle" : "circle").foregroundStyle(draft.kind == kind ? DayDesign.accent : Color.secondary.opacity(0.4))
                 Text(title).foregroundStyle(.primary)
-            }.font(.system(size: 16)).frame(minHeight: 44)
+            }.font(.system(size: 16)).frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(archive).accessibilityIdentifier(kind == .record ? "kind-record" : "kind-countdown")
+            .accessibilityValue(draft.kind == kind ? l("已选择", "Selected") : l("未选择", "Not selected"))
     }
     private var verticalLine: some View { Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 0.5, height: 28).accessibilityHidden(true) }
     private func caption(_ title: String) -> some View { Text(title).font(.system(size: 12)).foregroundStyle(.secondary) }

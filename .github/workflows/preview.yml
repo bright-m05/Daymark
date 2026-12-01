@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - name: Build tests, boot and capture launch
+        id: prepare
         timeout-minutes: 15
         run: bash scripts/preview-ios.sh prepare
       - name: Upload launch screenshot immediately
@@ -23,6 +24,7 @@ jobs:
         timeout-minutes: 10
         run: bash scripts/preview-ios.sh test
       - name: Capture dark appearance
+        if: always() && steps.prepare.outcome == 'success'
         run: bash scripts/preview-ios.sh finish
       - name: Export screenshots even when a UI test fails
         if: always()
