@@ -41,3 +41,8 @@ Plan: implementation-plan.md
 - Build 46565732857 (2613806) succeeded; final IPA bundle versions and ZIP CRC verified. SHA-256: 53131f2971516100ca6fc3bc4343139a75afeb294fd21580d91b0c88519bd092.
 - Final simulator run 46565737639 (2613806) succeeded: testDaysAndScreenshots 81.278 s, testSettingsAndScreenshots 35.312 s; two cases, zero failures. Dark capture succeeded. Downloaded artifacts and inspected 24 screenshots; immediate English headings/examples now update correctly, shared page spacing is consistent and closed-page safe-area shadows are gone.
 - Final delivery: build/Daymark-1.2.0-SideStore.ipa, matching .sha256, build/Daymark-1.2.0-screenshots.zip and build/review-1.2.0/overview.png. Physical SideStore/widget renewal and uncovered UI/device checks remain explicitly listed in acceptance-1.2.0.md.
+
+## 2026-12-01 sidebar proportions
+- User requested a screen-proportioned right-hand card and less empty space. The card now includes the safe-area background at the original screen aspect ratio, scales uniformly to 86%, and travels 66% of the screen width. Keep 2.5-degree tilt and subtle inward perspective.
+- Sidebar top inset reduced from 66 to 28 points and profile/menu spacing from 32 to 20. Screenshot review caught the taller card influencing the sidebar's layout proposal; constrain sidebar height explicitly to the safe content height and retain a 70% menu width to reduce the middle gap.
+- Build 46589195827 (71a6807) succeeded. Simulator run 46589199416 passed both UI flows and dark capture. Inspected the before/after profile-sidebar screenshots: avatar stays below the status bar, the profile/menu gap is smaller, and the right card keeps the full screen ratio. New IPA ZIP integrity also verified.
