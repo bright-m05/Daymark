@@ -1,6 +1,9 @@
 name: Interactive Daymark Simulator
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/native-complete]
+    paths: [.github/workflows/interactive-preview.yml]
 permissions:
   contents: read
 concurrency:
