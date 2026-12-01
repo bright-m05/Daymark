@@ -18,9 +18,6 @@ jobs:
         with:
           persist-credentials: false
       - run: brew install xcodegen cloudflared
-      - name: Build and boot native app
-        timeout-minutes: 20
-        run: bash scripts/preview-ios.sh prepare
       - name: Start authenticated bridge
         env:
           DAYMARK_PREVIEW_TOKEN: ${{ secrets.DAYMARK_PREVIEW_TOKEN }}
@@ -38,7 +35,7 @@ jobs:
             if [ -n "$endpoint" ]; then break; fi
             sleep 1
           done
-          test -n "$endpoint"
+          if [ -z "$endpoint" ]; then cat /tmp/preview-tunnel.log; exit 1; fi
           mkdir -p build/interactive
           printf '%s\n' "$endpoint" > build/interactive/endpoint.txt
           echo "Authenticated endpoint: $endpoint" >> "$GITHUB_STEP_SUMMARY"
@@ -49,6 +46,9 @@ jobs:
           name: Daymark-Interactive-Endpoint
           path: build/interactive/endpoint.txt
           retention-days: 1
+      - name: Build and boot native app
+        timeout-minutes: 20
+        run: bash scripts/preview-ios.sh prepare
       - name: Interactive Daymark test (30 minutes)
         timeout-minutes: 37
         run: |
