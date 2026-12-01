@@ -64,3 +64,26 @@ import Testing
     e.chapters.removeAll(); e.appearance.photo = "../outside.jpg"
     #expect(throws: (any Error).self) { try DaySnapshot(events: [e]).validated() }
 }
+
+@Test func explicitRecoveryPreservesCorruptionAndRestoresValidBackup() throws {
+    let folder = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: folder) }
+    let store = SnapshotStore(directory: folder)
+    let damaged = Data("damaged".utf8); try damaged.write(to: store.fileURL)
+    let restored = DaySnapshot(events: [day()])
+    try store.replaceWithBackup(restored)
+    #expect(try store.load() == restored)
+    let preserved = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.lastPathComponent.hasPrefix("before-restore-") }
+    #expect(preserved.count == 1)
+    #expect(try Data(contentsOf: preserved[0]) == damaged)
+}
+@Test func lunarLeapMonthFallsBackToRegularMonth() throws {
+    var e = day(CivilDate(year: 2023, month: 3, day: 22), kind: .countdown, annual: true)
+    e.calendarStyle = .lunar // leap second month, first day
+    #expect(try DayCounter.value(for: e, now: date("2024-03-10 12:00"), calendar: calendar()).state == .today)
+}
+@Test func renamingChapterPreservesFrozenValueAcrossTimezones() throws {
+    let source = try DayChapter(name: "子日历_1", start: date("2026-01-01 00:00", "Asia/Tokyo"), end: date("2026-01-02 12:00", "Asia/Tokyo"), precise: false, calendar: calendar("Asia/Tokyo"))
+    let renamed = try source.edited(name: "第一段", start: source.start, end: source.end)
+    #expect(renamed.value == source.value)
+    #expect(renamed.id == source.id)
+}

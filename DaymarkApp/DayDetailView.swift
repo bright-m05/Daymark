@@ -97,8 +97,7 @@ struct ChapterEditorView: View {
     private func save() {
         guard var event = parent, let index = event.chapters.firstIndex(where: { $0.id == chapterID }) else { return }
         do {
-            var replacement = try DayChapter(name: name.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end, precise: chapter?.precise ?? false)
-            replacement.id = chapterID; event.chapters[index] = replacement
+            event.chapters[index] = try event.chapters[index].edited(name: name.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end)
             try store.save(event); dismiss()
         } catch { self.error = error.localizedDescription }
     }

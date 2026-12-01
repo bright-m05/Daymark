@@ -23,13 +23,27 @@ public struct DayChapter: Identifiable, Codable, Equatable, Sendable {
     public var start: Date
     public var end: Date
     public var precise: Bool
+    public var timeZoneID: String?
     public var value: DayValue
     public init(name: String, start: Date, end: Date, precise: Bool, calendar: Calendar = .current) throws {
         guard end >= start else { throw DaymarkError.invalidDate }
-        self.name = name; self.start = start; self.end = end; self.precise = precise
+        self.name = name; self.start = start; self.end = end; self.precise = precise; self.timeZoneID = calendar.timeZone.identifier
         var civil = Calendar(identifier: .gregorian); civil.timeZone = calendar.timeZone
         let clock = precise ? ClockTime(hour: civil.component(.hour, from: start), minute: civil.component(.minute, from: start)) : nil
         value = try DayCounter.value(for: DayRecord(name: name, kind: .record, date: CivilDate(start, calendar: civil), time: clock), now: end, calendar: civil)
+    }
+}
+extension DayChapter {
+    public func edited(name: String, start: Date, end: Date) throws -> DayChapter {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, name.count <= 60, end >= start else { throw DaymarkError.invalidSnapshot }
+        var result = self; result.name = name
+        if start != self.start || end != self.end {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+            result = try DayChapter(name: name, start: start, end: end, precise: precise, calendar: calendar)
+            result.id = id
+        }
+        return result
     }
 }
 extension DayRecord {

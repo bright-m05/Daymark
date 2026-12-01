@@ -183,7 +183,7 @@ struct DayEditorView: View {
             if draft.appearance.theme == .custom {
                 PaperGroup {
                     PhotosPicker(selection: $photo, matching: .images) {
-                        SettingsRow(title: l("从相册选择", "Choose photo")) { Image(systemName: "photo").foregroundStyle(DayDesign.accent) }
+                        HStack { Text(l("从相册选择", "Choose photo")); Spacer(); Image(systemName: "photo").foregroundStyle(DayDesign.accent) }.font(.system(size: 16)).frame(minHeight: 60)
                     }.buttonStyle(.plain)
                     if draft.appearance.photo != nil {
                         Hairline()
@@ -211,7 +211,12 @@ struct DayEditorView: View {
         guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { nameInvalid = true; return }
         do {
             var value = resolved; value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            if archive, let existing { value.chapters = try existing.archiving(at: archiveTime).chapters }
+            if archive, let existing {
+                let calendar = Calendar(identifier: .gregorian)
+                let earliest = precise ? Date(timeIntervalSince1970: floor(archiveTime.timeIntervalSince1970 / 60) * 60) : calendar.startOfDay(for: archiveTime)
+                guard selectedDate >= earliest else { error = l("新的开始时间不能早于上一段结束时间", "The new start cannot precede the previous chapter's end"); return }
+                value.chapters = try existing.archiving(at: archiveTime).chapters
+            }
             try store.save(value)
             nameFocused = false
             store.message = existing == nil ? l("已添加日子", "Day added") : l("已保存", "Saved")

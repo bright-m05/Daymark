@@ -10,10 +10,11 @@ struct ProfileView: View {
     @State private var editingName = false
     @State private var error: String?
     var body: some View {
+        let avatarURL = store.imageURL(store.snapshot.preferences.avatar)
         ScrollView {
             VStack(spacing: 22) {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 78)
+                    AvatarView(file: avatarURL, size: 78)
                         .overlay(alignment: .bottomTrailing) { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) }
                 }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 38)
                 Text(store.snapshot.preferences.name).font(.system(size: 18, weight: .regular)).padding(.top, -10)

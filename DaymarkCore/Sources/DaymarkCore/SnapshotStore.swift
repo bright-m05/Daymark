@@ -35,3 +35,20 @@ public struct SnapshotStore: Sendable {
         return try JSONDecoder().decode(WidgetReceipt.self, from: Data(contentsOf: receiptURL))
     }
 }
+
+extension SnapshotStore {
+    /// Explicit user-approved replacement can recover a corrupt library, preserving the old bytes.
+    public func replaceWithBackup(_ snapshot: DaySnapshot) throws {
+        _ = try snapshot.validated()
+        let data = try JSONEncoder().encode(snapshot)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            let retained = directory.appendingPathComponent("before-restore-" + UUID().uuidString + ".json")
+            try Data(contentsOf: fileURL).write(to: retained, options: .atomic)
+        }
+        try data.write(to: fileURL, options: .atomic)
+        #if os(iOS)
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: fileURL.path)
+        #endif
+    }
+}

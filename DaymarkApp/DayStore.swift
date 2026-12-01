@@ -18,7 +18,7 @@ final class DayStore {
     var language: AppLanguage { snapshot.preferences.language }
     init() {
         let local = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Daymark")
-        disk = access.store ?? SnapshotStore(directory: local)
+        disk = SnapshotStore(directory: local)
         reload()
     }
     func reload() {
@@ -38,7 +38,7 @@ final class DayStore {
                     try shared.save(local)
                 }
                 // Two existing stores require explicit import; never silently discard local records.
-                if let local = try disk.load(), let remote = try shared.load(), local.events != remote.events {
+                if let local = try disk.load(), let remote = try shared.load(), (local.events != remote.events || local.preferences != remote.preferences || local.defaultDayID != remote.defaultDayID) {
                     message = l("发现两份数据，继续使用本机数据；请通过备份导出后合并。", "Two libraries found. Export a backup before merging.")
                 } else { disk = shared }
             } catch { storageIssue = error.localizedDescription; return }
@@ -110,12 +110,20 @@ final class DayStore {
         try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
         for (name, data) in backup.assets {
             guard UIImage(data: data) != nil else { throw DaymarkError.invalidSnapshot }
+            if let current = try? Data(contentsOf: assets.appendingPathComponent(name)), current == data {
+                names[name] = name; continue
+            }
             let newName = UUID().uuidString + ".jpg"
             try data.write(to: assets.appendingPathComponent(newName), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]); names[name] = newName
         }
         for i in incoming.events.indices { if let name = incoming.events[i].appearance.photo { incoming.events[i].appearance.photo = names[name] } }
         if let name = incoming.preferences.avatar { incoming.preferences.avatar = names[name] }
         let next = try merge ? snapshot.merging(incoming) : incoming
-        try commit(next)
+        if !canSave && !merge {
+            var replacement = next; replacement.revision = UUID(); replacement.savedAt = Date()
+            try disk.replaceWithBackup(replacement); storageIssue = nil
+            snapshot = replacement; UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
+            WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
+        } else { try commit(next) }
     }
 }

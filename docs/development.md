@@ -18,3 +18,7 @@ Plan: implementation-plan.md
 - User requests GitHub Actions builds/screenshots; local VM is not used for this task.
 - New branch codex/native-complete. Existing published native repository remains the source boundary.
 - Ruling: previous stage-two gate superseded for implementation; SideStore hardware acceptance still explicitly unverified.
+- Core implementation: initial new API tests failed, 19 passed after implementation; recovery and leap lunar month tests added (21 pass).
+- Independent review found cold-start local migration and rename-only chapter recalculation. Fixed store initialization, compare preferences/default IDs, preserve chapter values/timezone on rename, add regression test.
+- Ruling: chapter gaps are intentional for interrupted activities; only overlapping new stages are rejected. Archive boundary freezes when entering the new-stage editor; cancelling commits nothing.
+- First cloud build failed on self.access before all properties initialized; corrected by starting with local disk then reconciliation.
