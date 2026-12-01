@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 — 2026-12-01
+
+- Refined shared surfaces, separators, sidebar selection and floating-button shadows.
+- Unified app typography and row chevrons; added scalable text and long-name list fallback.
+- Balanced the empty home screen and reduced excess profile spacing.
+- Improved dark-mode semantic colors and accessibility-size theme selection.
+
+
 ## 1.2.0
 
 - Complete local day management, lunar recurrence, chapter archives and five calendar themes.

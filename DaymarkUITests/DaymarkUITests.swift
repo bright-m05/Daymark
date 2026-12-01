@@ -96,9 +96,10 @@ final class DaymarkUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         let longName = "给未来的自己留下一段值得记住的时光"
-        for name in ["下一次旅行", longName] {
+        for name in ["每天阅读", "下一次旅行", longName] {
             app.buttons["add-day"].tap()
             XCTAssertTrue(app.textFields["day-name"].waitForExistence(timeout: 5))
+            if name == "每天阅读" { app.buttons["kind-record"].tap() }
             app.textFields["day-name"].tap()
             app.textFields["day-name"].typeText(name + "\n")
             app.buttons["save-day"].tap()
@@ -116,10 +117,14 @@ final class DaymarkUITests: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         XCTAssertTrue(app.buttons["day-" + longName].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["day-每天阅读"].label.contains("已经"))
         capture("20-home-accessibility-text")
         app.buttons["day-" + longName].tap()
         XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
-        app.buttons["back"].tap()
+        app.buttons["edit-day"].tap()
+        app.buttons["edit-style"].tap()
+        XCTAssertTrue(app.buttons["theme-custom"].waitForExistence(timeout: 5))
+        capture("21-style-accessibility-text")
         app.terminate()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()

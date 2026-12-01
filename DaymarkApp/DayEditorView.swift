@@ -7,6 +7,7 @@ struct DayEditorView: View {
     let existing: DayRecord?
     var archive = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: DayRecord
     @State private var selectedDate: Date
     @State private var precise: Bool
@@ -159,11 +160,11 @@ struct DayEditorView: View {
     }
     private var styleForm: some View {
         VStack(spacing: 18) {
-            HStack(spacing: 4) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 5), spacing: 8) {
                 ForEach(CalendarTheme.allCases, id: \.self) { theme in
                     Button { withAnimation(.easeInOut(duration: 0.18)) { draft.appearance.theme = theme } } label: {
-                        Text(themeName(theme)).dayText(.caption).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .foregroundStyle(draft.appearance.theme == theme ? Color.white : Color.secondary)
+                        Text(themeName(theme)).dayText(.caption).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, minHeight: 44).padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
+                            .foregroundStyle(draft.appearance.theme == theme ? DayDesign.onAccent : Color.secondary)
                             .background(draft.appearance.theme == theme ? DayDesign.accent : DayDesign.paper, in: Capsule())
                     }.buttonStyle(.plain).accessibilityIdentifier("theme-" + theme.rawValue)
                 }

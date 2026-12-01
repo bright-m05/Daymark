@@ -172,7 +172,7 @@ struct DaysListView: View {
         .overlay { if store.snapshot.events.isEmpty && store.storageIssue == nil { DayEmptyState().allowsHitTesting(false) } }
         .safeAreaInset(edge: .bottom, alignment: .trailing) {
             Button { path.append(.add) } label: {
-                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(Color(uiColor: .systemBackground)).frame(width: 58, height: 58)
+                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onAccent).frame(width: 58, height: 58)
                     .background(DayDesign.accent, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
                     .shadow(color: .black.opacity(0.04), radius: 2, x: 0, y: 1)
             }.buttonStyle(.plain).disabled(!store.canSave).accessibilityIdentifier("add-day").accessibilityLabel(l("添加日子", "Add day"))

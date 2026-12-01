@@ -8,6 +8,7 @@ func l(_ chinese: String, _ english: String, language: AppLanguage? = nil) -> St
 }
 enum DayDesign {
     static let accent = adaptive(0x5275AF, 0xA5BEE9)
+    static let onAccent = adaptive(0xFFFFFF, 0x172334)
     static let countdown = adaptive(0xAF825A, 0xD5AC87)
     static let record = adaptive(0x527FA4, 0x92B8D5)
     static let today = adaptive(0x789369, 0xA5BE97)
