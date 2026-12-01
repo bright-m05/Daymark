@@ -76,31 +76,34 @@ private struct ProfileNameEditor: View {
 }
 struct LanguageView: View {
     @Bindable var store: DayStore
+    private func translated(_ chinese: String, _ english: String) -> String {
+        l(chinese, english, language: store.language)
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 PaperGroup {
-                    Text(l("选择语言", "Choose language")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16)
+                    Text(translated("选择语言", "Choose language")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16)
                     ForEach(AppLanguage.allCases, id: \.self) { option in
                         Hairline()
                         Button {
                             store.perform { var p = store.snapshot.preferences; p.language = option; try store.preferences(p) }
                         } label: {
-                            SettingsRow(title: option == .system ? l("跟随系统", "System") : option == .zh ? "简体中文" : "English") {
+                            SettingsRow(title: option == .system ? translated("跟随系统", "System") : option == .zh ? "简体中文" : "English") {
                                 Image(systemName: store.language == option ? "checkmark.circle.fill" : "circle").foregroundStyle(store.language == option ? DayDesign.accent : Color.secondary.opacity(0.25))
                             }
                         }.buttonStyle(.plain).accessibilityIdentifier("language-" + option.rawValue)
                     }
                 }
                 PaperGroup {
-                    Text(l("切换示例", "Preview")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16)
+                    Text(translated("切换示例", "Preview")).font(.system(size: 12)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 16)
                     Hairline()
-                    SettingsRow(title: l("下一次旅行", "Next adventure")) {
-                        Text(l("还有 28 天", "28 days until")).foregroundStyle(DayDesign.countdown)
+                    SettingsRow(title: translated("下一次旅行", "Next adventure")) {
+                        Text(translated("还有 28 天", "28 days until")).foregroundStyle(DayDesign.countdown)
                     }
                     Hairline()
-                    SettingsRow(title: l("开始跑步", "Started running")) {
-                        Text(l("已经 16 天", "16 days since")).foregroundStyle(DayDesign.record)
+                    SettingsRow(title: translated("开始跑步", "Started running")) {
+                        Text(translated("已经 16 天", "16 days since")).foregroundStyle(DayDesign.record)
                     }
                 }
             }.padding(22)
