@@ -185,8 +185,8 @@ struct DayEditorView: View {
             if draft.appearance.theme == .custom {
                 PaperGroup {
                     PhotosPicker(selection: $photo, matching: .images) {
-                        HStack { Text(l("从相册选择", "Choose photo")); Spacer(); Image(systemName: "photo").foregroundStyle(DayDesign.accent) }.dayText(.body).frame(minHeight: 60)
-                    }.buttonStyle(.plain)
+                        HStack { Text(l("从相册选择", "Choose photo")); Spacer(); Image(systemName: "photo").foregroundStyle(DayDesign.accent) }.frame(minHeight: 60)
+                    }.dayText(.body).buttonStyle(.plain)
                     if draft.appearance.photo != nil {
                         Hairline()
                         Button(l("移除背景图片", "Remove photo")) { draft.appearance.photo = nil }.frame(maxWidth: .infinity, minHeight: 60)
