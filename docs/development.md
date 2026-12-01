@@ -29,3 +29,7 @@ Plan: implementation-plan.md
 - Follow-up review caught a stale local copy on second launch. Added StorageLink receipts and safety-copy mirroring; shared edits stay authoritative unless local data was independently changed offline. Explicit conflict resolution preserves overwritten JSON.
 - Full web migration now reads category=solid/custom and retains legacy chapter notes in backups (not displayed in child rows per requested design).
 - Independent display-state, migration relaunch and merge profile-ID tests added; current core suite recorded below after final CI.
+
+- Final review found cold-start corrupt shared data could leave an empty in-memory snapshot. Reload now retains a successfully loaded local snapshot before reading shared data; explicit “Use local” rereads and validates localDisk and rejects missing/corrupt data.
+- Fixed XCUITest query compilation (matching belongs to XCUIElementQuery, not XCUIElement), reused the booted simulator and capped individual UI test execution.
+- Build 46558944734 (66436d3) succeeded. Downloaded final 1.2.0 IPA, verified ZIP CRC, both bundle IDs and iOS 26 minimum. SHA-256: 9e46dea0bfb5e5b4e58157678acbfa6f092ee3d3d1d29906968198c3ef0eaac4.

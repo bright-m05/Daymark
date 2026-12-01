@@ -1,13 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+prepare() {
 mkdir -p build/preview
 xcodebuild -version
 swift scripts/generate-icon.swift DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 xcodegen generate
 xcodebuild -project Daymark.xcodeproj -scheme Daymark -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO build-for-testing
 xcrun simctl list devices available --json > build/preview/devices.json
 device=$(python3 - <<'PY'
 import json
@@ -31,16 +32,32 @@ xcrun simctl launch "$device" app.daymark.ios
 sleep 5
 xcrun simctl io "$device" screenshot build/preview/Daymark-iPhone.png
 xcrun simctl terminate "$device" app.daymark.ios
+}
+run_tests() {
+local device
+ device=$(tail -n 1 build/preview/device.txt)
 # Exercise the same booted device; avoid a second boot cycle.
 # Preserve named screenshot attachments from real UI interactions.
-xcodebuild test -project Daymark.xcodeproj -scheme Daymark -configuration Debug \
+xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug \
   -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview \
   -resultBundlePath build/preview/UITests.xcresult CODE_SIGNING_ALLOWED=NO \
   -parallel-testing-enabled NO -test-timeouts-enabled YES \
   -maximum-test-execution-time-allowance 300 -default-test-execution-time-allowance 300
+}
+finish() {
+local device
+ device=$(tail -n 1 build/preview/device.txt)
 xcrun xcresulttool export attachments --path build/preview/UITests.xcresult --output-path build/preview/screenshots
 xcrun simctl ui "$device" appearance dark
 xcrun simctl launch "$device" app.daymark.ios
 sleep 3
 xcrun simctl io "$device" screenshot build/preview/Daymark-dark.png
 xcrun simctl shutdown "$device"
+}
+case "${1:-all}" in
+  prepare) prepare ;;
+  test) run_tests ;;
+  finish) finish ;;
+  all) prepare; run_tests; finish ;;
+  *) exit 2 ;;
+esac

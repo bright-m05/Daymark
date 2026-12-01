@@ -10,8 +10,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
-      - name: Build, launch and capture iPhone simulator
-        run: bash scripts/preview-ios.sh
+      - name: Build tests, boot and capture launch
+        timeout-minutes: 15
+        run: bash scripts/preview-ios.sh prepare
+      - name: Upload launch screenshot immediately
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daymark-Launch
+          path: build/preview/Daymark-iPhone.png
+          retention-days: 7
+      - name: Exercise native pages
+        timeout-minutes: 10
+        run: bash scripts/preview-ios.sh test
+      - name: Capture dark appearance
+        run: bash scripts/preview-ios.sh finish
       - name: Export screenshots even when a UI test fails
         if: always()
         run: |

@@ -23,10 +23,10 @@ Spec: ../../design.md plus conversation refinements. Latest instruction removes 
 - Gesture cancellation, primary vs secondary navigation, long text and dynamic type.
 
 ## Tasks
-- [ ] Core: add calendar style, appearance, chapters, preferences, schema migration; failing tests then implement counting, order and archive operations, backup validation/merge.
-- [ ] Storage: local fallback and shared publication, photo assets, safe restore/import/export and profile edits.
-- [ ] Shared design: calendar 5 themes, tokenized typography/spacing, shared header/forms, localized copy.
-- [ ] UI: primary sidebar, home, organize, detail/chapters, editor/info-style toggle, local profile, language preview, about/widget guide, backup page.
-- [ ] Widget: shared appearance, per-instance detail mode and AppIntent toggle, missing-photo fallback, timeline boundary refresh.
+- [x] Core: add calendar style, appearance, chapters, preferences, schema migration; failing tests then implement counting, order and archive operations, backup validation/merge.
+- [x] Storage: local fallback and shared publication, photo assets, safe restore/import/export and profile edits.
+- [x] Shared design: calendar 5 themes, tokenized typography/spacing, shared header/forms, localized copy.
+- [x] UI: primary sidebar, home, organize, detail/chapters, editor/info-style toggle, local profile, language preview, about/widget guide, backup page.
+- [x] Widget: shared appearance, per-instance detail mode and AppIntent toggle, missing-photo fallback, timeline boundary refresh.
 - [ ] CI: build tests and simulator; UI flow tests + screenshots through XCUITest, light/dark and representative pages; device build + IPA artifact.
 - [ ] Review and fixes; download and inspect screenshot artifacts; update README/development ledger with evidence and remaining true device checks.
