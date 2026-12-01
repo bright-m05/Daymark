@@ -1,7 +1,10 @@
 import SwiftUI
+import DaymarkCore
 
 struct SharingStatusView: View {
     @Bindable var store: DayStore
+    @State private var editingProfile = false
+    @State private var selectedProfile: WidgetProfile?
     var body: some View {
         SecondaryScreen(parent: l("关于", "About")) { EmptyView() } content: {
             ScrollView {
@@ -24,6 +27,18 @@ struct SharingStatusView: View {
                             SettingsRow(title: l("刷新小组件", "Refresh widgets")) { Image(systemName: "arrow.clockwise").foregroundStyle(DayDesign.accent) }
                         }.buttonStyle(.plain)
                     }
+                    PaperGroup {
+                        ForEach(store.snapshot.widgetProfiles) { profile in
+                            Button { selectedProfile = profile; editingProfile = true } label: {
+                                SettingsRow(title: profile.name) { Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(.tertiary) }
+                            }.buttonStyle(.plain)
+                            Hairline()
+                        }
+                        Button { selectedProfile = nil; editingProfile = true } label: {
+                            SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
+                        }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
+                    }
+                    Text(l("为每个桌面小组件选择不同的显示配置，即可分别点击切换详细时间并保持。使用同一个配置的小组件共享显示方式。仅精确到时分的日子可点击切换。", "Choose a different configuration for each widget to toggle and keep its own time format. Widgets using the same configuration share the format. Only days with an exact time can toggle.")).font(.system(size: 12)).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).font(.system(size: 12)).foregroundStyle(.secondary)
                     if let issue = store.access.issue { Text(issue).font(.system(size: 12)).foregroundStyle(.secondary) }
                     DisclosureGroup(l("连接详情", "Connection details")) {
@@ -36,12 +51,55 @@ struct SharingStatusView: View {
                     }.font(.system(size: 14))
                 }.padding(22)
             }
-        }
+        }.sheet(isPresented: $editingProfile) { WidgetProfileEditor(store: store, existing: selectedProfile) }
     }
     private func step(_ number: String, _ title: String) -> some View {
         HStack(alignment: .center, spacing: 14) {
             Text(number).font(.system(size: 12)).foregroundStyle(DayDesign.accent).frame(width: 24, height: 24).background(DayDesign.accent.opacity(0.08), in: Circle())
             Text(title).font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
         }.frame(minHeight: 68)
+    }
+}
+
+struct WidgetProfileEditor: View {
+    @Bindable var store: DayStore
+    let existing: WidgetProfile?
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var dayID: UUID?
+    @State private var detailed = false
+    @State private var error: String?
+    @State private var deleting = false
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField(l("配置名称", "Configuration name"), text: $name)
+                Picker(l("日子", "Day"), selection: $dayID) {
+                    ForEach(store.snapshot.events) { event in Text(event.name).tag(Optional(event.id)) }
+                }
+                Toggle(l("显示天、时、分", "Show days, hours, minutes"), isOn: $detailed)
+                if let error { Text(error).foregroundStyle(.red) }
+                if let existing {
+                    Button(l("删除配置", "Delete configuration"), role: .destructive) { deleting = true }
+                }
+            }
+            .navigationTitle(l("显示配置", "Widget configuration")).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(l("取消", "Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(l("保存", "Save")) {
+                        guard let dayID else { return }
+                        do { try store.saveWidget(WidgetProfile(id: existing?.id ?? UUID(), name: name.trimmingCharacters(in: .whitespacesAndNewlines), dayID: dayID, detailed: detailed)); dismiss() }
+                        catch { self.error = error.localizedDescription }
+                    }.disabled(dayID == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }.confirmationDialog(l("删除这个显示配置？", "Delete this configuration?"), isPresented: $deleting, titleVisibility: .visible) {
+            Button(l("删除", "Delete"), role: .destructive) { if let existing { store.perform { try store.deleteWidget(existing.id); dismiss() } } }
+        }.onAppear {
+            name = existing?.name ?? l("小组件_", "Widget_") + String(store.snapshot.widgetProfiles.count + 1)
+            dayID = existing?.dayID ?? store.snapshot.defaultDayID ?? store.snapshot.events.first?.id
+            detailed = existing.map { WidgetDisplayStore(directory: store.directory).detailed(for: $0.id, fallback: $0.detailed) } ?? false
+        }
     }
 }

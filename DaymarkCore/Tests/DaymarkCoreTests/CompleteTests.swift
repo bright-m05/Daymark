@@ -87,3 +87,25 @@ import Testing
     #expect(renamed.value == source.value)
     #expect(renamed.id == source.id)
 }
+@Test func webBackupImportsChaptersStyleAndProfile() throws {
+    let json = ##"{"format":"daymark-web","version":1,"data":{"events":[{"id":"run","name":"跑步","kind":"record","date":"2026-11-30","time":"","pin":true,"calendar":"lunar","note":"继续","history":[{"id":"h1","start":"2026-11-01","end":"2026-11-11","time":"","endTime":""}],"appearance":{"style":"retro","bg":"#f1e7d3","fg":"#66503b","detail":true}}],"account":"admin","profileNames":{"admin":"Bright"},"lang":"en"}}"##
+    let backup = try DayBackup.decode(Data(json.utf8))
+    #expect(backup.snapshot.events[0].chapters[0].value.days == "10")
+    #expect(backup.snapshot.events[0].pinned)
+    #expect(backup.snapshot.events[0].calendarStyle == .lunar)
+    #expect(backup.snapshot.events[0].appearance.theme == .retro)
+    #expect(backup.snapshot.preferences.name == "Bright")
+    #expect(backup.snapshot.preferences.language == .en)
+    #expect(try DayBackup.decode(Data(json.utf8)).snapshot.events[0].id == backup.snapshot.events[0].id)
+}
+@Test func widgetOnlyExportIsNotMistakenForFullBackup() throws {
+    #expect(throws: (any Error).self) { try DayBackup.decode(Data(#"{"format":"daymark-widget","version":1,"events":[]}"#.utf8)) }
+}
+@Test func widgetProfilesKeepIndependentDisplayState() throws {
+    let folder = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: folder) }
+    let states = WidgetDisplayStore(directory: folder)
+    let a = UUID(), b = UUID()
+    try states.setDetailed(true, for: a)
+    #expect(states.detailed(for: a, fallback: false))
+    #expect(!states.detailed(for: b, fallback: false))
+}

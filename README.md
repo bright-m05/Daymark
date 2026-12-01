@@ -2,48 +2,61 @@
 
 **Days since. Days until.**
 
-SwiftUI + WidgetKit，iOS 26，面向 SideStore 侧载。当前是原生第一阶段验证版：日子新增/编辑、公历倒数与记录、精确时分、年度重复、共享日历界面、小号小组件选择日子、实际 App Group/小组件读取版本检查。
+SwiftUI + WidgetKit，iOS 26，面向 SideStore 侧载的本地日子 App。免费功能，无登录要求、无演示云同步。
 
-不是网页套壳。核心记录和小组件读取不依赖网络，也不需要 Scriptable。
+## 功能
 
-## 当前范围
+- 倒数日、记录日，公历/农历，精确时分，每年重复；当天显示“就是今天”，记录日从 0 开始。
+- 主页左滑置顶/删除；整理页拖动排序。删除前确认，包含其子日历。
+- 创建子日历保存上一段时长，新阶段可设开始日期；子日历名称和日期可编辑。
+- 经典、木纹复古、蓝白网格简约、纯色、照片背景；文字颜色可调整。
+- 添加、详情、小组件使用同一个日历组件；精确时分日子可在 App 点击切换显示。
+- 一个小号原生小组件显示一个日子，编辑小组件可独立选择日子和详细时间显示；为不同组件选择不同显示配置，可分别点击切换并保持。
+- 侧栏、个人头像/用户名、中文/英文、关于及小组件连接说明；遵循系统深浅外观。
+- 完整 JSON 备份含日子、子日历、样式、照片和个人资料；支持替换或合并。离线可用。
 
-完整主页/侧栏动画、农历、子日历、五种主题、排序/删除、头像与语言、网页完整迁移在第二阶段；须先完成下方 SideStore 真机共享验证。不会将演示账号登录当成真实账号服务。现有网页不受此仓库影响。
+农历选择使用系统农历日历。年度重复遇到没有闰月的年份，使用对应常规月份；没有三十时使用该月最后一天。界面中显示此规则。
 
-## 免费构建
+## 免费云端构建与截图
 
-公开仓库 GitHub Actions → **Build Daymark iOS** → 最新成功运行 → 下载 **Daymark-SideStore** artifact，解压得到 IPA。标准 `macos-26` runner，artifact 保存 7 天，无付费签名服务。
+GitHub Actions：
 
-构建会执行 Swift 模型测试、模拟器编译、真机 SDK 编译、App/扩展结构和 entitlement 检查。产物有临时 ad-hoc 签名供 SideStore 读取权限；**不能直接安装，必须由 SideStore 重新签名**。Apple ID/密码只交给你自己的 SideStore，不放在本仓库或 Actions。
+- **Build Daymark iOS**：核心测试 → 模拟器与真机 SDK 编译 → 权限检查 → `Daymark-SideStore` 安装包。
+- **Preview Daymark on iPhone Simulator**：自动操作添加、主题、详情、子日历、整理、个人页、语言、关于和备份，输出截图和 UI 测试结果；另有深色截图。
 
-本地 macOS：安装 Xcode 26+ 和 XcodeGen，执行 `bash scripts/build-ios.sh`。
+使用公共仓库标准 `macos-26` runner，产物保存 7 天，无付费签名服务。当前构建和实际检查结果见 [开发记录](docs/development.md)，文档列出功能不等于宣称所有设备验收通过。
 
-Ubuntu 可运行核心测试：
+下载成功运行的 `Daymark-SideStore` artifact，解压 IPA 后交给自己的 SideStore 重签。临时 ad-hoc 签名仅供重签工具读取权限，不能直接安装。Apple ID 与续签密码不进入代码或 CI。
+
+## 数据与小组件
+
+未获得 App Group 时继续本地存储；关于 → 小组件显示真实共享状态。获得权限后，空的共享目录会接收本地数据；两份已有数据有冲突时保留本地，提示先导出备份，不静默覆盖。
+
+小组件独立读取共享数据。刷新由 iOS 安排，不承诺后台每分钟实时执行。连接详情中的读取版本证明扩展读过数据，不代表屏幕立即刷新。
+
+损坏数据不会被普通保存覆盖。通过明确选择导入备份并替换来恢复时，保留恢复前原文件。正常保存也保留上一版 JSON。备份含私人内容，请保存在可信位置。
+
+## 从网页迁移
+
+原网页的小组件导出缺少子日历等字段，不能用于完整恢复。在原来保存日子的网页浏览器控制台运行 [完整导出工具](tools/export-web-backup.js)，下载 `Daymark-full-backup.json`；原生 App 关于 → 数据备份 → 导入。工具只下载本机文件，不上传数据，不读取同步密钥。导入当前账号的头像/用户名及全部日子；桌面小组件实例需要重新添加。
+
+## SideStore 真机验收（不能由云端截图替代）
+
+1. 导入 IPA，保留 DaymarkWidget 扩展。
+2. 添加日子，关于 → 小组件确认共享目录。
+3. 桌面添加两个小号小组件，分别选择日子与时间格式。
+4. 保存修改、核对小组件读取版本和显示；点击打开对应详情。
+5. 续签、覆盖更新后确认数据与小组件仍在。不要先卸载。
+
+真实 iPhone 的 SideStore 重签、App Groups 和续签保留仍需实际验证。模拟器或编译成功不等于这部分已通过。
+
+## 开发
+
+`DaymarkCore` 为无第三方依赖的 Swift package；`Shared` 为 App/Widget 共用组件；`project.yml` 由 XcodeGen 生成工程。
+
+macOS 构建：`bash scripts/build-ios.sh`。Ubuntu 核心测试：
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD/DaymarkCore:/workspace" -w /workspace swift:6.2-noble swift test
 ```
-
-## 手机验收顺序
-
-1. SideStore 导入 IPA，保留 **DaymarkWidget** 扩展。
-2. 打开 Daymark → 左上角小组件按钮 → 确认「共享目录可用」。
-3. 添加测试日子，长按桌面添加 Daymark 小号小组件。
-4. 改名字/日期，再回到连接页点击「重新检查并请求刷新」，比对 App 保存版本与小组件读取版本。iOS 可能延后刷新，读取记录只证明扩展读过数据，不是屏幕刷新时间保证。
-5. 配置两个小组件分别选择不同日子，点击小组件应进入对应详情。
-6. 用 SideStore 续签并覆盖安装更新（不要卸载），再次验证数据和小组件。
-
-App 和扩展从自身 provisioning profile 与 SideStore 的 `ALTAppGroups` 提示读取实际组名，再由系统确认容器可访问性。找不到或有多个容器时停止写入并显示错误，不假装共享成功。数据损坏/高版本数据也不会自动重置，保留恢复副本。
-
-没有真实 SideStore/iPhone 验收结果前，不承诺任意 SideStore 版本都可正确重签 App Groups。请记录 iOS、SideStore 版本和连接页状态排查。
-
-## 结构
-
-- `DaymarkCore/`：可在 Linux/macOS 测试的计时、数据校验、原子持久化、签名元数据解析。
-- `Shared/`：App 与 Widget 共用的 SwiftUI 日历及共享容器解析。
-- `DaymarkApp/`、`DaymarkWidget/`：原生 App、WidgetKit + AppIntents。
-- `project.yml`、`Config/`：可复现 Xcode 工程和配置。
-- `scripts/`：构建与产物校验；没有私密证书。
-
-依据：[Apple App Groups](https://developer.apple.com/documentation/xcode/configuring-app-groups)、[SideStore FAQ](https://docs.sidestore.io/docs/faq)、[GitHub Actions 费用](https://docs.github.com/en/actions/concepts/billing-and-usage)。

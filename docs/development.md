@@ -22,3 +22,7 @@ Plan: implementation-plan.md
 - Independent review found cold-start local migration and rename-only chapter recalculation. Fixed store initialization, compare preferences/default IDs, preserve chapter values/timezone on rename, add regression test.
 - Ruling: chapter gaps are intentional for interrupted activities; only overlapping new stages are rejected. Archive boundary freezes when entering the new-stage editor; cancelling commits nothing.
 - First cloud build failed on self.access before all properties initialized; corrected by starting with local disk then reconciliation.
+- Cloud run 46556851367 succeeded: 22 core tests on macOS, both simulator/device targets, entitlement validation and IPA artifact. UI run queued separately.
+- Added complete web-backup importer and private local-only export tool; widget-only feeds deliberately rejected. 24 core tests passed.
+- Added per-configuration interactive widget display state in separate atomic files; profiles give independent persistence without writing the event snapshot from extension intents. Sharing one profile intentionally shares format, explained in UI. 25 core tests pass.
+- Imported profile IDs are preserved on replace; display state is restored after library commit. Merge remaps conflicting profile/day IDs.

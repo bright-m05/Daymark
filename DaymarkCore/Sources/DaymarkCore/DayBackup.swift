@@ -23,6 +23,9 @@ public struct DayBackup: Codable, Sendable {
     }
     public static func decode(_ data: Data) throws -> DayBackup {
         guard data.count <= 75 * 1024 * 1024 else { throw DaymarkError.invalidSnapshot }
+        if let root = try JSONSerialization.jsonObject(with: data) as? [String: Any], root["format"] as? String == "daymark-web" {
+            return try WebBackup.convert(root)
+        }
         return try JSONDecoder().decode(Self.self, from: data).validated()
     }
 }

@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import WidgetKit
 import UIKit
+import ImageIO
 import DaymarkCore
 
 @MainActor @Observable
@@ -38,7 +39,7 @@ final class DayStore {
                     try shared.save(local)
                 }
                 // Two existing stores require explicit import; never silently discard local records.
-                if let local = try disk.load(), let remote = try shared.load(), (local.events != remote.events || local.preferences != remote.preferences || local.defaultDayID != remote.defaultDayID) {
+                if let local = try disk.load(), let remote = try shared.load(), (local.events != remote.events || local.preferences != remote.preferences || local.defaultDayID != remote.defaultDayID || local.widgetProfiles != remote.widgetProfiles) {
                     message = l("发现两份数据，继续使用本机数据；请通过备份导出后合并。", "Two libraries found. Export a backup before merging.")
                 } else { disk = shared }
             } catch { storageIssue = error.localizedDescription; return }
@@ -57,7 +58,7 @@ final class DayStore {
         try commit(next)
     }
     func delete(_ id: UUID) throws {
-        var next = snapshot; next.events.removeAll { $0.id == id }
+        var next = snapshot; next.events.removeAll { $0.id == id }; next.widgetProfiles.removeAll { $0.dayID == id }
         if next.defaultDayID == id { next.defaultDayID = next.events.first?.id }
         try commit(next)
     }
@@ -70,6 +71,14 @@ final class DayStore {
         next.events = pinned ? mapped + next.events.filter { !$0.pinned } : next.events.filter(\.pinned) + mapped
         try commit(next)
     }
+    func saveWidget(_ profile: WidgetProfile) throws {
+        var next = snapshot
+        if let i = next.widgetProfiles.firstIndex(where: { $0.id == profile.id }) { next.widgetProfiles[i] = profile }
+        else { next.widgetProfiles.append(profile) }
+        try WidgetDisplayStore(directory: directory).setDetailed(profile.detailed, for: profile.id)
+        try commit(next)
+    }
+    func deleteWidget(_ id: UUID) throws { var next = snapshot; next.widgetProfiles.removeAll { $0.id == id }; try commit(next) }
     func setDefault(_ id: UUID) throws { var next = snapshot; next.defaultDayID = id; try commit(next) }
     func preferences(_ value: DayPreferences) throws { var next = snapshot; next.preferences = value; try commit(next) }
     private func commit(_ updated: DaySnapshot) throws {
@@ -86,12 +95,11 @@ final class DayStore {
         return assets.appendingPathComponent(name)
     }
     func storePhoto(_ data: Data) throws -> String {
-        guard data.count <= 25 * 1024 * 1024, let original = UIImage(data: data) else { throw DaymarkError.invalidSnapshot }
-        let scale = min(1, 1600 / max(original.size.width, original.size.height))
-        let size = CGSize(width: original.size.width * scale, height: original.size.height * scale)
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        let rendered = UIGraphicsImageRenderer(size: size, format: format).image { _ in original.draw(in: CGRect(origin: .zero, size: size)) }
-        guard let jpeg = rendered.jpegData(compressionQuality: 0.85) else { throw DaymarkError.invalidSnapshot }
+        guard data.count <= 25 * 1024 * 1024,
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1600] as CFDictionary),
+              let jpeg = UIImage(cgImage: thumbnail).jpegData(compressionQuality: 0.85) else { throw DaymarkError.invalidSnapshot }
         try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
         let name = UUID().uuidString + ".jpg"
         try jpeg.write(to: assets.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -101,7 +109,11 @@ final class DayStore {
         let names = Set(snapshot.events.compactMap(\.appearance.photo) + [snapshot.preferences.avatar].compactMap { $0 })
         var images: [String: Data] = [:]
         for name in names { images[name] = try Data(contentsOf: assets.appendingPathComponent(name)) }
-        return try DayBackup(snapshot: snapshot, assets: images).encoded()
+        var exported = snapshot
+        for i in exported.widgetProfiles.indices {
+            exported.widgetProfiles[i].detailed = WidgetDisplayStore(directory: directory).detailed(for: exported.widgetProfiles[i].id, fallback: exported.widgetProfiles[i].detailed)
+        }
+        return try DayBackup(snapshot: exported, assets: images).encoded()
     }
     func restore(_ backup: DayBackup, merge: Bool) throws {
         _ = try backup.validated()
@@ -118,6 +130,7 @@ final class DayStore {
         }
         for i in incoming.events.indices { if let name = incoming.events[i].appearance.photo { incoming.events[i].appearance.photo = names[name] } }
         if let name = incoming.preferences.avatar { incoming.preferences.avatar = names[name] }
+        let previousIDs = Set(snapshot.widgetProfiles.map(\.id))
         let next = try merge ? snapshot.merging(incoming) : incoming
         if !canSave && !merge {
             var replacement = next; replacement.revision = UUID(); replacement.savedAt = Date()
@@ -125,5 +138,9 @@ final class DayStore {
             snapshot = replacement; UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
             WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
         } else { try commit(next) }
+        for profile in next.widgetProfiles where !merge || !previousIDs.contains(profile.id) {
+            try WidgetDisplayStore(directory: directory).setDetailed(profile.detailed, for: profile.id)
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
     }
 }
