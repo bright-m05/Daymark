@@ -20,7 +20,7 @@
 - Shared changes: settings, add/detail and widget help retain alignment.
 
 ## Tasks
-- [ ] Add shared adaptive colors, scalable text roles, section headings, chevrons and empty state in Shared/DesignSystem.swift.
-- [ ] Apply common row rhythm, subtle selected surfaces and empty-state layout in HomeView/OrganizeView; compact profile and use shared labels in settings/editor/detail/help.
-- [ ] Extend real XCTest screenshot flow with multiple days, pinning and a long-title accessibility-size capture, preserving existing interaction checks.
-- [ ] Run static checks, push source, run standard iOS build and preview workflow. Inspect actual screen attachments and correct issues. Deliver IPA and representative screenshots with device limitations.
+- [x] Add shared adaptive colors, scalable text roles, section headings, chevrons and empty state in Shared/DesignSystem.swift.
+- [x] Apply common row rhythm, subtle selected surfaces and empty-state layout in HomeView/OrganizeView; compact profile and use shared labels in settings/editor/detail/help.
+- [x] Extend real XCTest screenshot flow with multiple days, pinning and a long-title accessibility-size capture, preserving existing interaction checks.
+- [x] Run static checks, push source, run standard iOS build and preview workflow. Inspect actual screen attachments and correct issues. Deliver IPA and representative screenshots with device limitations.
