@@ -6,7 +6,6 @@ import DaymarkCore
 struct ProfileView: View {
     @Bindable var store: DayStore
     @State private var photo: PhotosPickerItem?
-    @State private var name = ""
     @State private var editingName = false
     @State private var error: String?
     var body: some View {
@@ -19,7 +18,7 @@ struct ProfileView: View {
                 }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 38)
                 Text(store.snapshot.preferences.name).font(.system(size: 18, weight: .regular)).padding(.top, -10)
                 PaperGroup {
-                    Button { name = store.snapshot.preferences.name; editingName = true } label: {
+                    Button { editingName = true } label: {
                         SettingsRow(title: l("用户名", "Name")) { Text(store.snapshot.preferences.name).foregroundStyle(.secondary).lineLimit(1); Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(.tertiary) }
                     }.buttonStyle(.plain).accessibilityIdentifier("edit-profile-name")
                     Hairline()
@@ -32,12 +31,11 @@ struct ProfileView: View {
             }.padding(.horizontal, 22).padding(.bottom, 24)
         }
         .sheet(isPresented: $editingName) {
-            VStack(alignment: .leading, spacing: 22) {
-                HStack { Text(l("修改用户名", "Edit name")).font(.system(size: 17)); Spacer(); Button(l("完成", "Done")) { saveName() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 60) }
-                TextField(l("用户名", "Name"), text: $name).font(.system(size: 16)).padding(.vertical, 12).overlay(alignment: .bottom) { Hairline() }.accessibilityIdentifier("profile-name")
-                Text(l("最多 60 个字符", "Up to 60 characters")).font(.system(size: 12)).foregroundStyle(.secondary)
-                Spacer()
-            }.padding(24).presentationDetents([.height(240)]).presentationDragIndicator(.visible)
+            ProfileNameEditor(initialName: store.snapshot.preferences.name) { name in
+                var value = store.snapshot.preferences; value.name = name
+                try store.preferences(value)
+                editingName = false
+            }
         }
         .onChange(of: photo) { _, item in
             Task {
@@ -50,11 +48,30 @@ struct ProfileView: View {
             }
         }
     }
-    private func saveName() {
-        do {
-            var value = store.snapshot.preferences; value.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            try store.preferences(value); editingName = false
-        } catch { self.error = error.localizedDescription }
+}
+private struct ProfileNameEditor: View {
+    @State private var name: String
+    @State private var error: String?
+    let save: (String) throws -> Void
+    init(initialName: String, save: @escaping (String) throws -> Void) {
+        _name = State(initialValue: initialName); self.save = save
+    }
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text(l("修改用户名", "Edit name")).font(.system(size: 17))
+                Spacer()
+                Button(l("完成", "Done")) {
+                    do { try save(trimmed) } catch { self.error = error.localizedDescription }
+                }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    .disabled(trimmed.isEmpty || trimmed.count > 60).accessibilityIdentifier("save-profile-name")
+            }
+            TextField(l("用户名", "Name"), text: $name).font(.system(size: 16))
+                .padding(.vertical, 12).overlay(alignment: .bottom) { Hairline() }.accessibilityIdentifier("profile-name")
+            Text(error ?? l("最多 60 个字符", "Up to 60 characters")).font(.system(size: 12)).foregroundStyle(.secondary)
+            Spacer()
+        }.padding(24).presentationDetents([.height(260)]).presentationDragIndicator(.visible)
     }
 }
 struct LanguageView: View {
