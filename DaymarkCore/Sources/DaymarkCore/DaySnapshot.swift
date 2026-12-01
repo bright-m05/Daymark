@@ -25,7 +25,7 @@ public struct DaySnapshot: Codable, Equatable, Sendable {
                   Self.safeAsset(event.appearance.photo), Self.hex(event.appearance.background), Self.hex(event.appearance.foreground) else { throw DaymarkError.invalidSnapshot }
             for chapter in event.chapters {
                 guard !chapter.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, chapter.name.count <= 60,
-                      chapter.end >= chapter.start, chapter.value.totalMinutes >= 0,
+                      chapter.end >= chapter.start, chapter.value.totalMinutes >= 0, (chapter.legacyNote?.count ?? 0) <= 4000,
                       Double(chapter.value.days).map({ $0.isFinite && $0 >= 0 }) == true else { throw DaymarkError.invalidSnapshot }
             }
         }

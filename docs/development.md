@@ -26,3 +26,6 @@ Plan: implementation-plan.md
 - Added complete web-backup importer and private local-only export tool; widget-only feeds deliberately rejected. 24 core tests passed.
 - Added per-configuration interactive widget display state in separate atomic files; profiles give independent persistence without writing the event snapshot from extension intents. Sharing one profile intentionally shares format, explained in UI. 25 core tests pass.
 - Imported profile IDs are preserved on replace; display state is restored after library commit. Merge remaps conflicting profile/day IDs.
+- Follow-up review caught a stale local copy on second launch. Added StorageLink receipts and safety-copy mirroring; shared edits stay authoritative unless local data was independently changed offline. Explicit conflict resolution preserves overwritten JSON.
+- Full web migration now reads category=solid/custom and retains legacy chapter notes in backups (not displayed in child rows per requested design).
+- Independent display-state, migration relaunch and merge profile-ID tests added; current core suite recorded below after final CI.

@@ -33,7 +33,9 @@ enum WebBackup {
             event.note = row["note"] as? String ?? ""
             event.calendarStyle = CalendarStyle(rawValue: row["calendar"] as? String ?? "solar") ?? .solar
             let appearance = row["appearance"] as? [String: Any] ?? [:]
-            event.appearance.theme = CalendarTheme(rawValue: appearance["style"] as? String ?? "minimal") ?? .minimal
+            let category = appearance["category"] as? String
+            let theme = category == "solid" || category == "custom" ? category! : (appearance["style"] as? String ?? "minimal")
+            event.appearance.theme = CalendarTheme(rawValue: theme) ?? .minimal
             if let bg = appearance["bg"] as? String { event.appearance.background = bg.replacingOccurrences(of: "#", with: "").uppercased() }
             if let fg = appearance["fg"] as? String { event.appearance.foreground = fg.replacingOccurrences(of: "#", with: "").uppercased() }
             event.appearance.photo = try image(appearance["photo"])
@@ -43,6 +45,7 @@ enum WebBackup {
                 let start = try civil(row["start"]).resolved(in: calendar, time: time)
                 let end = try civil(row["end"]).resolved(in: calendar, time: try clock(row["endTime"]))
                 var chapter = try DayChapter(name: row["name"] as? String ?? "子日历_\(index + 1)", start: start, end: end, precise: time != nil, calendar: calendar)
+                chapter.legacyNote = row["note"] as? String
                 chapter.id = identifier(oldID + ":" + (row["id"] as? String ?? String(index)))
                 event.chapters.append(chapter)
             }

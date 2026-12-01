@@ -24,6 +24,7 @@ public struct DayChapter: Identifiable, Codable, Equatable, Sendable {
     public var end: Date
     public var precise: Bool
     public var timeZoneID: String?
+    public var legacyNote: String?
     public var value: DayValue
     public init(name: String, start: Date, end: Date, precise: Bool, calendar: Calendar = .current) throws {
         guard end >= start else { throw DaymarkError.invalidDate }
@@ -41,7 +42,7 @@ extension DayChapter {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
             result = try DayChapter(name: name, start: start, end: end, precise: precise, calendar: calendar)
-            result.id = id
+            result.id = id; result.legacyNote = legacyNote
         }
         return result
     }

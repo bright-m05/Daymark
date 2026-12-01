@@ -109,3 +109,30 @@ import Testing
     #expect(states.detailed(for: a, fallback: false))
     #expect(!states.detailed(for: b, fallback: false))
 }
+@Test func completedStorageMigrationKeepsSharedEditsOnRelaunch() throws {
+    let local = DaySnapshot(events: [day()])
+    var shared = local; shared.events[0].name = "最新修改"; shared.revision = UUID()
+    let link = StorageLink(sharedPath: "/shared", localRevision: local.revision)
+    #expect(link.prefersShared(path: "/shared", local: local, shared: shared))
+    var offlineEdit = local; offlineEdit.revision = UUID()
+    #expect(!link.prefersShared(path: "/shared", local: offlineEdit, shared: shared))
+}
+@Test func webCategoriesAndLegacyChapterNotesSurvive() throws {
+    let raw = #"{"format":"daymark-web","version":1,"data":{"events":[{"id":"a","name":"A","date":"2026-01-01","appearance":{"category":"solid","style":"minimal"},"history":[{"id":"h","start":"2025-01-01","end":"2025-01-02","note":"旧备注"}]}]}}"#
+    let backup = try DayBackup.decode(Data(raw.utf8))
+    #expect(backup.snapshot.events[0].appearance.theme == .solid)
+    #expect(backup.snapshot.events[0].chapters[0].legacyNote == "旧备注")
+}
+@Test func mergeRemapsWidgetProfilesToTheirImportedDay() throws {
+    let original = day()
+    var other = original; other.name = "另一个日子"
+    var local = DaySnapshot(events: [original])
+    let profile = WidgetProfile(name: "桌面", dayID: original.id)
+    local.widgetProfiles = [profile]
+    var incoming = DaySnapshot(events: [other]); incoming.widgetProfiles = [profile]
+    let result = try local.merging(incoming)
+    #expect(result.widgetProfiles.count == 2)
+    #expect(result.widgetProfiles[1].id != profile.id)
+    #expect(result.widgetProfiles[1].dayID == result.events[1].id)
+    #expect(result.widgetProfiles[1].dayID != original.id)
+}

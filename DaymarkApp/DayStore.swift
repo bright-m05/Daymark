@@ -13,35 +13,37 @@ final class DayStore {
     private(set) var storageIssue: String?
     var message: String?
     private var disk: SnapshotStore
+    private let localDisk: SnapshotStore
     var directory: URL { disk.directory }
     var assets: URL { directory.appendingPathComponent("assets", isDirectory: true) }
     var canSave: Bool { storageIssue == nil }
     var language: AppLanguage { snapshot.preferences.language }
     init() {
         let local = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Daymark")
+        localDisk = SnapshotStore(directory: local)
         disk = SnapshotStore(directory: local)
         reload()
     }
     func reload() {
         access = SharedAccess.resolve()
-        // Use a previously working local store until its data has been copied successfully.
         if let shared = access.store, shared.directory != disk.directory {
             do {
-                if try shared.load() == nil, let local = try disk.load() {
-                    let destination = shared.directory.appendingPathComponent("assets")
-                    try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-                    if FileManager.default.fileExists(atPath: assets.path) {
-                        for source in try FileManager.default.contentsOfDirectory(at: assets, includingPropertiesForKeys: nil) {
-                            let target = destination.appendingPathComponent(source.lastPathComponent)
-                            if !FileManager.default.fileExists(atPath: target.path) { try FileManager.default.copyItem(at: source, to: target) }
-                        }
+                let local = try disk.load(), remote = try shared.load()
+                if StorageLink.load(from: localDisk.directory)?.prefersShared(path: shared.directory.path, local: local, shared: remote) == true {
+                    disk = shared
+                } else if remote == nil {
+                    if let local {
+                        try copyAssets(snapshot: local, from: disk.directory, to: shared.directory)
+                        try shared.save(local)
                     }
-                    try shared.save(local)
+                    try StorageLink(sharedPath: shared.directory.path, localRevision: local?.revision).save(to: localDisk.directory)
+                    disk = shared
+                } else if local == nil || (local?.events == remote?.events && local?.preferences == remote?.preferences && local?.defaultDayID == remote?.defaultDayID && local?.widgetProfiles == remote?.widgetProfiles) {
+                    try StorageLink(sharedPath: shared.directory.path, localRevision: local?.revision).save(to: localDisk.directory)
+                    disk = shared
+                } else {
+                    message = l("发现两份数据，已保留本机数据。请在小组件连接页选择使用哪份。", "Two libraries found. Choose one in widget connection settings.")
                 }
-                // Two existing stores require explicit import; never silently discard local records.
-                if let local = try disk.load(), let remote = try shared.load(), (local.events != remote.events || local.preferences != remote.preferences || local.defaultDayID != remote.defaultDayID || local.widgetProfiles != remote.widgetProfiles) {
-                    message = l("发现两份数据，继续使用本机数据；请通过备份导出后合并。", "Two libraries found. Export a backup before merging.")
-                } else { disk = shared }
             } catch { storageIssue = error.localizedDescription; return }
         }
         do {
@@ -49,6 +51,7 @@ final class DayStore {
             receipt = try? access.store?.receipt()
             storageIssue = nil
             UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
+            mirrorSharedLibrary()
         } catch { storageIssue = error.localizedDescription }
     }
     func save(_ event: DayRecord) throws {
@@ -85,7 +88,44 @@ final class DayStore {
         guard canSave else { throw DaymarkError.invalidSnapshot }
         var next = updated; next.revision = UUID(); next.savedAt = Date()
         try disk.save(next); snapshot = next
+        mirrorSharedLibrary()
         UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
+        WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
+    }
+    private func copyAssets(snapshot: DaySnapshot, from source: URL, to destination: URL) throws {
+        let names = Set(snapshot.events.compactMap(\.appearance.photo) + [snapshot.preferences.avatar].compactMap { $0 })
+        let folder = destination.appendingPathComponent("assets")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in names {
+            let bytes = try Data(contentsOf: source.appendingPathComponent("assets").appendingPathComponent(name))
+            let target = folder.appendingPathComponent(name)
+            if let existing = try? Data(contentsOf: target) {
+                guard existing == bytes else { throw DaymarkError.invalidSnapshot }
+            } else { try bytes.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        }
+    }
+    private func mirrorSharedLibrary() {
+        guard disk.directory != localDisk.directory else { return }
+        do {
+            if try localDisk.load()?.revision != snapshot.revision {
+                try copyAssets(snapshot: snapshot, from: directory, to: localDisk.directory)
+                try localDisk.save(snapshot)
+            }
+            try StorageLink(sharedPath: directory.path, localRevision: snapshot.revision).save(to: localDisk.directory)
+        } catch { message = l("数据已保存，但本机安全副本未更新，请导出备份。", "Saved, but the local safety copy could not update. Please export a backup.") }
+    }
+    func resolveStorageConflict(useLocal: Bool) throws {
+        guard let shared = access.store else { throw DaymarkError.unavailableGroup }
+        if useLocal {
+            try copyAssets(snapshot: snapshot, from: directory, to: shared.directory)
+            try shared.replaceWithBackup(snapshot)
+        } else {
+            guard let remote = try shared.load() else { throw DaymarkError.invalidSnapshot }
+            try copyAssets(snapshot: remote, from: shared.directory, to: localDisk.directory)
+            try localDisk.replaceWithBackup(remote)
+            snapshot = remote
+        }
+        disk = shared; storageIssue = nil; mirrorSharedLibrary(); reload()
         WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
     }
     func perform(_ action: () throws -> Void) { do { try action() } catch { message = error.localizedDescription } }

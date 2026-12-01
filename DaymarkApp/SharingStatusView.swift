@@ -3,6 +3,7 @@ import DaymarkCore
 
 struct SharingStatusView: View {
     @Bindable var store: DayStore
+    @State private var resolving = false
     @State private var editingProfile = false
     @State private var selectedProfile: WidgetProfile?
     var body: some View {
@@ -26,6 +27,9 @@ struct SharingStatusView: View {
                         Button { store.refreshWidgets(); store.message = l("已请求系统刷新", "Refresh requested") } label: {
                             SettingsRow(title: l("刷新小组件", "Refresh widgets")) { Image(systemName: "arrow.clockwise").foregroundStyle(DayDesign.accent) }
                         }.buttonStyle(.plain)
+                    }
+                    if store.access.directory != nil && store.access.directory != store.directory {
+                        Button(l("处理两份数据", "Resolve the two libraries")) { resolving = true }
                     }
                     PaperGroup {
                         ForEach(store.snapshot.widgetProfiles) { profile in
@@ -51,7 +55,11 @@ struct SharingStatusView: View {
                     }.font(.system(size: 14))
                 }.padding(22)
             }
-        }.sheet(isPresented: $editingProfile) { WidgetProfileEditor(store: store, existing: selectedProfile) }
+        }.confirmationDialog(l("选择用于小组件的数据", "Choose the widget library"), isPresented: $resolving, titleVisibility: .visible) {
+            Button(l("使用本机数据", "Use local data")) { store.perform { try store.resolveStorageConflict(useLocal: true) } }
+            Button(l("使用共享数据", "Use shared data")) { store.perform { try store.resolveStorageConflict(useLocal: false) } }
+        } message: { Text(l("请先导出当前备份。被替换的原数据文件会保留；如需两份都保留，请先通过备份合并。", "Export a backup first. Replaced files are retained. To keep both, merge using backup import first.")) }
+        .sheet(isPresented: $editingProfile) { WidgetProfileEditor(store: store, existing: selectedProfile) }
     }
     private func step(_ number: String, _ title: String) -> some View {
         HStack(alignment: .center, spacing: 14) {

@@ -53,7 +53,7 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["edit-profile-name"].tap()
         XCTAssertTrue(app.textFields["profile-name"].waitForExistence(timeout: 5))
         capture("12-profile-edit")
-        app.swipeDown()
+        app.buttons["完成"].firstMatch.tap()
         app.buttons["open-sidebar"].tap()
         app.buttons["sidebar-language"].tap()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
