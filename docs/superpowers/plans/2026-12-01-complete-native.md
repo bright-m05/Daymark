@@ -28,5 +28,5 @@ Spec: ../../design.md plus conversation refinements. Latest instruction removes 
 - [x] Shared design: calendar 5 themes, tokenized typography/spacing, shared header/forms, localized copy.
 - [x] UI: primary sidebar, home, organize, detail/chapters, editor/info-style toggle, local profile, language preview, about/widget guide, backup page.
 - [x] Widget: shared appearance, per-instance detail mode and AppIntent toggle, missing-photo fallback, timeline boundary refresh.
-- [ ] CI: build tests and simulator; UI flow tests + screenshots through XCUITest, light/dark and representative pages; device build + IPA artifact.
-- [ ] Review and fixes; download and inspect screenshot artifacts; update README/development ledger with evidence and remaining true device checks.
+- [x] CI: build tests and simulator; UI flow tests + screenshots through XCUITest, light/dark and representative pages; device build + IPA artifact.
+- [x] Review and fixes; download and inspect screenshot artifacts; update README/development ledger with evidence and remaining true device checks.

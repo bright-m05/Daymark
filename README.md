@@ -24,7 +24,7 @@ GitHub Actions：
 - **Build Daymark iOS**：核心测试 → 模拟器与真机 SDK 编译 → 权限检查 → `Daymark-SideStore` 安装包。
 - **Preview Daymark on iPhone Simulator**：自动操作添加、主题、详情、子日历、整理、个人页、语言、关于和备份，输出截图和 UI 测试结果；另有深色截图。
 
-使用公共仓库标准 `macos-26` runner，产物保存 7 天，无付费签名服务。当前构建和实际检查结果见 [开发记录](docs/development.md)，文档列出功能不等于宣称所有设备验收通过。
+使用公共仓库标准 `macos-26` runner，产物保存 7 天，无付费签名服务。当前构建和实际检查结果见 [开发记录](docs/development.md)，文档列出功能不等于宣称所有设备验收通过。[1.2.0 验收记录](docs/acceptance-1.2.0.md)包含通过的运行链接及尚需真机检查的项目。
 
 下载成功运行的 `Daymark-SideStore` artifact，解压 IPA 后交给自己的 SideStore 重签。临时 ad-hoc 签名仅供重签工具读取权限，不能直接安装。Apple ID 与续签密码不进入代码或 CI。
 
