@@ -11,21 +11,31 @@ struct NativeBackGesture: UIViewRepresentable {
         }
     }
     func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeUIView(context: Context) -> UIView { UIView() }
-    func updateUIView(_ view: UIView, context: Context) {
+    final class ProbeView: UIView {
+        var install: (() -> Void)?
+        override func didMoveToWindow() { super.didMoveToWindow(); install?() }
+        override func layoutSubviews() { super.layoutSubviews(); install?() }
+    }
+    func makeUIView(context: Context) -> ProbeView { ProbeView() }
+    func updateUIView(_ view: ProbeView, context: Context) {
         context.coordinator.backAttempt = backAttempt
-        DispatchQueue.main.async {
+        let coordinator = context.coordinator
+        view.install = { [weak view] in
+            guard let view, view.window != nil else { return }
             var responder: UIResponder? = view
             while let current = responder {
                 if let controller = current as? UIViewController, let navigation = controller.navigationController {
+                    guard navigation.topViewController === controller else { break }
                     navigation.interactivePopGestureRecognizer?.isEnabled = navigation.viewControllers.count > 1
-                    navigation.interactivePopGestureRecognizer?.delegate = context.coordinator
+                    navigation.interactivePopGestureRecognizer?.delegate = coordinator
                     break
                 }
                 responder = current.next
             }
         }
+        DispatchQueue.main.async { view.install?() }
     }
+
 }
 struct SecondaryScreen<Trailing: View, Content: View>: View {
     let parent: String
