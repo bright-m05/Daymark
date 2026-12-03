@@ -163,7 +163,7 @@ struct DaysListView: View {
                     .listRowBackground(event.pinned ? DayDesign.pinned : DayDesign.paper)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) { deleting = event } label: { Label(l("删除", "Delete"), systemImage: "trash") }
-                        Button { store.perform { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
+                        Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
                     }
             }
         }
@@ -179,7 +179,7 @@ struct DaysListView: View {
                 .padding(.trailing, 24).padding(.bottom, 18)
         }
         .confirmationDialog(l("删除日子及其全部子日历？", "Delete this day and all its chapters?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-            Button(l("删除", "Delete"), role: .destructive) { if let event = deleting { store.perform { try store.delete(event.id) } }; deleting = nil }
+            Button(l("删除", "Delete"), role: .destructive) { if let event = deleting { store.perform(feedback: .success) { try store.delete(event.id) } }; deleting = nil }
             Button(l("取消", "Cancel"), role: .cancel) { deleting = nil }
         }
     }

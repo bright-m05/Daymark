@@ -16,12 +16,12 @@ struct DayDetailView: View {
                         TimelineView(.periodic(from: .now, by: 60)) { context in
                             CalendarBookView(day: event, now: context.date, assetDirectory: store.assets, language: store.language)
                                 .frame(width: 280, height: 280)
-                                .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform { try store.save(copy) } } }
+                                .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform(feedback: .selection) { try store.save(copy) } } }
                                 .accessibilityHint(event.time != nil ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
                         }.padding(.top, 12)
                         if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
                         PaperGroup {
-                            Button { store.perform { try store.setDefault(id); store.message = l("已设为默认小组件日子", "Default widget day updated") } } label: {
+                            Button { guard store.snapshot.defaultDayID != id else { return }; store.perform(feedback: .success) { try store.setDefault(id); store.message = l("已设为默认小组件日子", "Default widget day updated") } } label: {
                                 SettingsRow(title: l("默认小组件", "Default widget")) { Image(systemName: store.snapshot.defaultDayID == id ? "checkmark.circle.fill" : "circle").foregroundStyle(DayDesign.accent) }
                             }.buttonStyle(.plain)
                             if event.kind == .record {
@@ -39,9 +39,9 @@ struct DayDetailView: View {
                                         if index > 0 { Hairline() }
                                         Button { path.append(.chapter(id, chapter.id)) } label: {
                                             HStack(spacing: 12) {
-                                                Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(2)
+                                                Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
                                                 Spacer(minLength: 4)
-                                                Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(.secondary)
+                                                Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(.secondary).fixedSize().layoutPriority(1)
                                                 RowChevron()
                                             }.frame(minHeight: 56).contentShape(Rectangle())
                                         }.buttonStyle(.plain)
@@ -66,10 +66,15 @@ struct ChapterEditorView: View {
     @State private var loaded = false
     @State private var error: String?
     @State private var deleting = false
+    @State private var confirmingDiscard = false
+    private var hasChanges: Bool {
+        guard loaded, let chapter else { return false }
+        return name != chapter.name || start != chapter.start || end != chapter.end
+    }
     private var parent: DayRecord? { store.snapshot.events.first { $0.id == parentID } }
     private var chapter: DayChapter? { parent?.chapters.first { $0.id == chapterID } }
     var body: some View {
-        SecondaryScreen(parent: l("详情", "Details")) {
+        SecondaryScreen(parent: l("详情", "Details"), backAttempt: hasChanges ? { confirmingDiscard = true } : nil) {
             Button(l("保存", "Save")) { save() }.accessibilityIdentifier("save-chapter")
         } content: {
             ScrollView {
@@ -86,11 +91,15 @@ struct ChapterEditorView: View {
                 }.padding(DayDesign.spacing)
             }
         }.onAppear { if !loaded, let chapter { name = chapter.name; start = chapter.start; end = chapter.end; loaded = true } }
+            .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
+                Button(l("继续编辑", "Keep editing"), role: .cancel) {}
+            }
             .confirmationDialog(l("删除这个子日历？", "Delete this chapter?"), isPresented: $deleting, titleVisibility: .visible) {
                 Button(l("删除", "Delete"), role: .destructive) {
                     guard var event = parent else { return }
                     event.chapters.removeAll { $0.id == chapterID }
-                    do { try store.save(event); dismiss() } catch { self.error = error.localizedDescription }
+                    do { try store.save(event); DayHaptics.play(.success); dismiss() } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
                 }
             }
     }
@@ -98,7 +107,7 @@ struct ChapterEditorView: View {
         guard var event = parent, let index = event.chapters.firstIndex(where: { $0.id == chapterID }) else { return }
         do {
             event.chapters[index] = try event.chapters[index].edited(name: name.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end)
-            try store.save(event); dismiss()
-        } catch { self.error = error.localizedDescription }
+            try store.save(event); DayHaptics.play(.success); dismiss()
+        } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
     }
 }

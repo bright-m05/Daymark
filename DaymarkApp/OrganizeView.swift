@@ -9,8 +9,8 @@ struct OrganizeView: View {
             Button(l("完成", "Done")) { dismiss() }.accessibilityIdentifier("organize-done")
         } content: {
             List {
-                group(pinned: true, title: l("置顶", "Pinned"))
-                group(pinned: false, title: l("其他", "Other"))
+                if store.snapshot.events.contains(where: \.pinned) { group(pinned: true, title: l("置顶", "Pinned")) }
+                if store.snapshot.events.contains(where: { !$0.pinned }) { group(pinned: false, title: l("其他", "Other")) }
             }.listStyle(.insetGrouped).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent).scrollContentBackground(.hidden)
                 .environment(\.editMode, .constant(.active)).animation(DayDesign.motion, value: store.snapshot.events)
         }
@@ -22,10 +22,10 @@ struct OrganizeView: View {
                 HStack(spacing: 10) {
                     Text(event.name).dayText(.body).lineLimit(1)
                     if let value = try? DayCounter.value(for: event) {
-                        Text("· " + (value.state == .today ? l("就是今天", "Today") : value.days + l(" 天", " d"))).dayText(.secondary).foregroundStyle(.secondary).lineLimit(1)
+                        Text("· " + (value.state == .today ? l("就是今天", "Today") : value.days + l(" 天", " d"))).dayText(.secondary).foregroundStyle(.secondary).lineLimit(1).fixedSize().layoutPriority(1)
                     }
                     Spacer(minLength: 4)
-                    Button { store.perform { try store.togglePin(event) } } label: {
+                    Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: {
                         Image(systemName: pinned ? "pin.fill" : "pin").foregroundStyle(DayDesign.accent).frame(width: 44, height: 44)
                     }.buttonStyle(.borderless).accessibilityLabel(pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"))
                 }.padding(.vertical, 8).frame(minHeight: DayDesign.rowHeight)
@@ -33,7 +33,8 @@ struct OrganizeView: View {
                     .listRowSeparatorTint(DayDesign.separator).listRowBackground(pinned ? DayDesign.pinned : DayDesign.paper)
             }.onMove { from, to in
                 var ids = events.map(\.id); ids.move(fromOffsets: from, toOffset: to)
-                store.perform { try store.reorder(ids, pinned: pinned) }
+                guard ids != events.map(\.id) else { return }
+                store.perform(feedback: .selection) { try store.reorder(ids, pinned: pinned) }
             }
         }
     }

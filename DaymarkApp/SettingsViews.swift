@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import DaymarkCore
 
 struct ProfileView: View {
+    @AppStorage("daymark.haptics") private var hapticsEnabled = true
     @Bindable var store: DayStore
     @State private var photo: PhotosPickerItem?
     @State private var editingName = false
@@ -26,6 +27,11 @@ struct ProfileView: View {
                     Hairline()
                     SettingsRow(title: l("日子", "Days")) { Text(String(store.snapshot.events.count)).foregroundStyle(.secondary) }
                 }
+                PaperGroup {
+                    Toggle(l("触感反馈", "Haptic feedback"), isOn: $hapticsEnabled)
+                        .dayText(.body).frame(minHeight: DayDesign.rowHeight)
+                        .accessibilityIdentifier("haptic-feedback")
+                }
                 Text(l("资料和日子保存在这台设备。使用完整备份可迁移到其他设备。", "Your profile and days stay on this device. Use a full backup to move them to another device.")).dayText(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
@@ -34,6 +40,7 @@ struct ProfileView: View {
             ProfileNameEditor(initialName: store.snapshot.preferences.name) { name in
                 var value = store.snapshot.preferences; value.name = name
                 try store.preferences(value)
+                DayHaptics.play(.success)
                 editingName = false
             }
         }
@@ -43,6 +50,7 @@ struct ProfileView: View {
                     if let data = try await item?.loadTransferable(type: Data.self) {
                         var preferences = store.snapshot.preferences; preferences.avatar = try store.storePhoto(data)
                         try store.preferences(preferences)
+                        DayHaptics.play(.success)
                     }
                 } catch { self.error = error.localizedDescription }
             }
@@ -87,7 +95,8 @@ struct LanguageView: View {
                     ForEach(AppLanguage.allCases, id: \.self) { option in
                         Hairline()
                         Button {
-                            store.perform { var p = store.snapshot.preferences; p.language = option; try store.preferences(p) }
+                            guard store.language != option else { return }
+                            store.perform(feedback: .selection) { var p = store.snapshot.preferences; p.language = option; try store.preferences(p) }
                         } label: {
                             SettingsRow(title: option == .system ? translated("跟随系统", "System") : option == .zh ? "简体中文" : "English") {
                                 Image(systemName: store.language == option ? "checkmark.circle.fill" : "circle").foregroundStyle(store.language == option ? DayDesign.accent : Color.secondary.opacity(0.25))
@@ -134,7 +143,7 @@ struct AboutView: View {
                     }.buttonStyle(.plain)
                     Hairline()
                     SettingsRow(title: l("版本", "Version")) {
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.2").foregroundStyle(.secondary)
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.0").foregroundStyle(.secondary)
                     }
                 }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)

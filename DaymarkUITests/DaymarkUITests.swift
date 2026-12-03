@@ -1,6 +1,50 @@
 import XCTest
 
 final class DaymarkUITests: XCTestCase {
+    @MainActor func testEditorCancellationAndHapticPreference() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        app.buttons["add-day"].tap()
+        let date = app.buttons["date-select"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        let originalDate = date.label
+        date.tap()
+        XCTAssertTrue(app.buttons["date-cancel"].waitForExistence(timeout: 5))
+        app.pickerWheels.firstMatch.swipeUp()
+        capture("23-date-selection")
+        app.buttons["date-cancel"].tap()
+        XCTAssertEqual(date.label, originalDate)
+        app.textFields["day-name"].tap()
+        app.textFields["day-name"].typeText("未保存的日子\n")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 5))
+        capture("24-unsaved-changes")
+        app.buttons["继续编辑"].tap()
+        XCTAssertEqual(app.textFields["day-name"].value as? String, "未保存的日子")
+        app.buttons["back"].tap()
+        app.buttons["放弃修改"].tap()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["day-未保存的日子"].exists)
+        app.buttons["open-sidebar"].tap()
+        app.buttons.matching(identifier: "sidebar-profile").firstMatch.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+        let haptics = app.switches["haptic-feedback"]
+        XCTAssertTrue(haptics.waitForExistence(timeout: 5))
+        let original = haptics.value as? String
+        haptics.tap()
+        let changed = haptics.value as? String
+        XCTAssertNotEqual(changed, original)
+        app.terminate(); app.launch()
+        app.buttons["open-sidebar"].tap()
+        app.buttons.matching(identifier: "sidebar-profile").firstMatch.tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+        XCTAssertTrue(haptics.waitForExistence(timeout: 5))
+        XCTAssertEqual(haptics.value as? String, changed)
+        haptics.tap()
+    }
     @MainActor func testDaysAndScreenshots() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

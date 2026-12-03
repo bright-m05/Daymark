@@ -14,6 +14,8 @@ struct DayEditorView: View {
     @State private var editingStyle = false
     @State private var nameInvalid = false
     @State private var error: String?
+    @State private var baseline: DayRecord?
+    @State private var confirmingDiscard = false
     @State private var choosingDate = false
     @State private var choosingTime = false
     @State private var photo: PhotosPickerItem?
@@ -38,7 +40,7 @@ struct DayEditorView: View {
     }
     private var preview: DayRecord { var value = resolved; if value.name.isEmpty { value.name = l("日子名称", "Day name") }; return value }
     var body: some View {
-        SecondaryScreen(parent: existing == nil ? "Daymark" : l("详情", "Details")) {
+        SecondaryScreen(parent: existing == nil ? "Daymark" : l("详情", "Details"), backAttempt: baseline != nil && resolved != baseline ? { nameFocused = false; confirmingDiscard = true } : nil) {
             Button(existing == nil ? l("添加", "Add") : l("保存", "Save")) { save() }
                 .fontWeight(.semibold).disabled(!store.canSave).accessibilityIdentifier("save-day")
         } content: {
@@ -62,6 +64,11 @@ struct DayEditorView: View {
                     }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 20)
                 }.scrollDismissesKeyboard(.interactively)
             }
+        }
+        .onAppear { if baseline == nil { baseline = resolved } }
+        .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+            Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
+            Button(l("继续编辑", "Keep editing"), role: .cancel) {}
         }
         .sheet(isPresented: $choosingDate) { dateSheet(timeOnly: false) }
         .sheet(isPresented: $choosingTime) { dateSheet(timeOnly: true) }
@@ -132,7 +139,7 @@ struct DayEditorView: View {
         }.onChange(of: draft.kind) { _, kind in if kind == .record { draft.annual = false } }
     }
     private func kindButton(_ kind: DayKind, _ title: String) -> some View {
-        Button { draft.kind = kind } label: {
+        Button { guard draft.kind != kind else { return }; draft.kind = kind; DayHaptics.play(.selection) } label: {
             HStack(spacing: 6) {
                 Image(systemName: draft.kind == kind ? "largecircle.fill.circle" : "circle").foregroundStyle(draft.kind == kind ? DayDesign.accent : Color.secondary.opacity(0.4))
                 Text(title).foregroundStyle(.primary)
@@ -148,21 +155,15 @@ struct DayEditorView: View {
         return l("\(d.year)年\(d.month)月\(d.day)日", "\(d.year)/\(d.month)/\(d.day)")
     }
     private func dateSheet(timeOnly: Bool) -> some View {
-        VStack(spacing: 12) {
-            HStack { Text(timeOnly ? l("选择时间", "Choose time") : l("选择日期", "Choose date")).dayText(.body); Spacer(); Button(l("完成", "Done")) { choosingDate = false; choosingTime = false } }
-            DatePicker("", selection: $selectedDate, displayedComponents: timeOnly ? .hourAndMinute : .date)
-                .datePickerStyle(.wheel).labelsHidden()
-                .environment(\.calendar, Calendar(identifier: !timeOnly && draft.calendarStyle == .lunar ? .chinese : .gregorian))
-            if !timeOnly && draft.calendarStyle == .lunar && draft.annual {
-                Text(l("闰月不存在时使用同名常规月份；没有三十时使用月末。", "Uses the regular month when a leap month is absent, and the last day for short months.")).dayText(.caption).foregroundStyle(.secondary)
-            }
-        }.padding(DayDesign.spacing).presentationDetents([.height(350)]).presentationDragIndicator(.visible)
+        DayDateSheet(initialDate: selectedDate, timeOnly: timeOnly,
+                     lunar: draft.calendarStyle == .lunar, annual: draft.annual) { selectedDate = $0 }
     }
+
     private var styleForm: some View {
         VStack(spacing: 18) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 5), spacing: 8) {
                 ForEach(CalendarTheme.allCases, id: \.self) { theme in
-                    Button { withAnimation(.easeInOut(duration: 0.18)) { draft.appearance.theme = theme } } label: {
+                    Button { guard draft.appearance.theme != theme else { return }; DayHaptics.play(.selection); withAnimation(.easeInOut(duration: 0.18)) { draft.appearance.theme = theme } } label: {
                         Text(themeName(theme)).dayText(.caption).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, minHeight: 44).padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
                             .foregroundStyle(draft.appearance.theme == theme ? DayDesign.onAccent : Color.secondary)
                             .background(draft.appearance.theme == theme ? DayDesign.accent : DayDesign.paper, in: Capsule())
@@ -173,8 +174,8 @@ struct DayEditorView: View {
                 PaperGroup {
                     HStack {
                         ForEach(["F1E7D3", "E4EDF8", "E9EFE8", "F5E4E3", "283E34"], id: \.self) { color in
-                            Button { draft.appearance.background = color; draft.appearance.foreground = color == "283E34" ? "F4F4E9" : "365E99" } label: {
-                                Circle().fill(Color(hex: color)).frame(width: 32, height: 32).overlay { Circle().strokeBorder(draft.appearance.background == color ? DayDesign.accent : Color.primary.opacity(0.12), lineWidth: 2) }.frame(maxWidth: .infinity)
+                            Button { guard draft.appearance.background != color else { return }; DayHaptics.play(.selection); draft.appearance.background = color; draft.appearance.foreground = color == "283E34" ? "F4F4E9" : "365E99" } label: {
+                                Circle().fill(Color(hex: color)).frame(width: 32, height: 32).overlay { Circle().strokeBorder(draft.appearance.background == color ? DayDesign.accent : Color.primary.opacity(0.12), lineWidth: 2) }.frame(maxWidth: .infinity, minHeight: 44)
                             }.buttonStyle(.plain).accessibilityLabel(color)
                         }
                     }.padding(.vertical, 16)
@@ -210,7 +211,7 @@ struct DayEditorView: View {
         switch draft.appearance.theme { case .classic: l("米白纸页 · 经典装订", "Warm paper · classic binding"); case .retro: l("胡桃木纹 · 暖白纸页", "Wood grain · warm paper"); case .minimal: l("蓝白网格 · 简约日历", "Blue grid · simple calendar"); case .solid: l("纯色背景", "Solid background"); case .custom: l("你的照片 · 你的日子", "Your photo · your day") }
     }
     private func save() {
-        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { nameInvalid = true; return }
+        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { nameInvalid = true; nameFocused = true; DayHaptics.play(.warning); return }
         do {
             var value = resolved; value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
             if archive, let existing {
@@ -220,9 +221,10 @@ struct DayEditorView: View {
                 value.chapters = try existing.archiving(at: archiveTime).chapters
             }
             try store.save(value)
+            DayHaptics.play(.success)
             nameFocused = false
             store.message = existing == nil ? l("已添加日子", "Day added") : l("已保存", "Saved")
             dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
     }
 }

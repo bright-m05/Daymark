@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — 2026-12-03
+
+- Add optional, semantic haptics for custom selections, successful saves and validation errors.
+- Protect unsaved day and chapter edits on back navigation, including edge gestures.
+- Make date/time wheel changes transactional, with explicit Cancel and Done.
+- Remove empty organize groups and prioritize counts in chapter and organize rows.
+
 ## 1.2.2 — 2026-12-01
 
 - Keep the home list count visible first; titles use the remaining width and truncate to one line with an ellipsis.

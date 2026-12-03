@@ -132,7 +132,10 @@ final class DayStore {
         disk = shared; storageIssue = nil; mirrorSharedLibrary(); reload()
         WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
     }
-    func perform(_ action: () throws -> Void) { do { try action() } catch { message = error.localizedDescription } }
+    func perform(feedback: DayHaptics.Event? = nil, _ action: () throws -> Void) {
+        do { try action(); if let feedback { DayHaptics.play(feedback) } }
+        catch { message = error.localizedDescription; DayHaptics.play(.error) }
+    }
     func refreshWidgets() { WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay"); reload() }
     func imageURL(_ name: String?) -> URL? {
         guard let name, DaySnapshot.safeAsset(name) else { return nil }
