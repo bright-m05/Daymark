@@ -77,6 +77,8 @@ struct DayFocusCard: View {
             .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(DayDesign.separator, lineWidth: 0.5) }
         }.buttonStyle(DayCardPressStyle()).accessibilityElement(children: .ignore)
             .accessibilityLabel(day.name + ", " + spokenValue)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
             .accessibilityHint(l("查看详情", "Open details")).accessibilityIdentifier("focus-day")
     }
     private var heading: some View {

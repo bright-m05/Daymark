@@ -162,7 +162,7 @@ final class DaymarkUITests: XCTestCase {
             app.buttons["save-day"].tap()
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5))
         }
-        XCTAssertTrue(app.buttons["focus-day"].exists)
+        XCTAssertTrue(app.buttons["focus-day"].waitForExistence(timeout: 5))
         app.buttons["filter-record"].tap()
         XCTAssertTrue(app.buttons["day-下一次旅行"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["day-每天阅读"].exists)
