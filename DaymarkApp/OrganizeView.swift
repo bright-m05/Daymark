@@ -12,6 +12,7 @@ struct OrganizeView: View {
                 if store.snapshot.events.contains(where: \.pinned) { group(pinned: true, title: l("置顶", "Pinned")) }
                 if store.snapshot.events.contains(where: { !$0.pinned }) { group(pinned: false, title: l("其他", "Other")) }
             }.listStyle(.insetGrouped).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent).scrollContentBackground(.hidden)
+                .overlay { if store.snapshot.events.isEmpty { DayEmptyState(title: l("还没有需要整理的日子", "Nothing to organize yet"), message: l("添加日子后，可在这里长按排序或置顶。", "Add a day, then drag to reorder or pin it here.")).allowsHitTesting(false) } }
                 .environment(\.editMode, .constant(.active)).animation(DayDesign.motion, value: store.snapshot.events)
         }
     }

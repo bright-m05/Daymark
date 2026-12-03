@@ -126,7 +126,10 @@ struct AboutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Daymark").font(.system(size: 30, weight: .medium, design: .rounded))
+                    HStack(spacing: 12) {
+                        Text("Daymark").font(.system(size: 38, weight: .medium))
+                        DaymarkEmblem().fill(DayDesign.accent).frame(width: 30, height: 28)
+                    }
                     Text("Days since. Days until.").dayText(.secondary).foregroundStyle(.secondary)
                 }.padding(.top, 16).padding(.bottom, 4)
                 PaperGroup {
@@ -143,7 +146,7 @@ struct AboutView: View {
                     }.buttonStyle(.plain)
                     Hairline()
                     SettingsRow(title: l("版本", "Version")) {
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.0").foregroundStyle(.secondary)
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.0").foregroundStyle(.secondary)
                     }
                 }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)

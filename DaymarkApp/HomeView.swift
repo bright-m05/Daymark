@@ -123,8 +123,8 @@ struct HomeView: View {
                             Text(item.title).dayText(.navigation)
                             Spacer(minLength: 0)
                         }.padding(.vertical, 13).padding(.horizontal, 16).frame(minHeight: 48)
-                            .foregroundStyle(page == item ? DayDesign.accent : Color.secondary)
-                            .background(page == item ? DayDesign.selected : .clear, in: Capsule())
+                            .foregroundStyle(page == item ? DayDesign.onAccent : DayDesign.ink)
+                            .background(page == item ? DayDesign.accent : .clear, in: Capsule())
                             .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("sidebar-" + item.rawValue)
                 }
@@ -149,10 +149,28 @@ struct DaysListView: View {
     @Bindable var store: DayStore
     @Binding var path: [DayRoute]
     @State private var deleting: DayRecord?
+    @State private var filter = DayListFilter.all
+    private var visibleDays: [DayRecord] { store.snapshot.orderedEvents.filter(filter.includes) }
     var body: some View {
         List {
             if let issue = store.storageIssue { Text(issue).font(.footnote).foregroundStyle(.red).listRowBackground(Color.clear) }
-            ForEach(store.snapshot.orderedEvents) { event in
+            if !store.snapshot.events.isEmpty {
+                Section {
+                    if let focus = visibleDays.first {
+                        TimelineView(.periodic(from: .now, by: 60)) { context in
+                            DayFocusCard(day: focus, now: context.date) { path.append(.detail(focus.id)) }
+                        }
+                    }
+                    DayFilterBar(selection: $filter, days: store.snapshot.events)
+                }.listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            if visibleDays.isEmpty && !store.snapshot.events.isEmpty {
+                DayEmptyState(title: l("还没有这类日子", "No days here yet"), message: l("点击右下角，记下一个新的日子。", "Tap + to add a new day."))
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            Section {
+            ForEach(visibleDays) { event in
                 Button { path.append(.detail(event.id)) } label: {
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         DaySummaryRow(event: event, now: context.date)
@@ -166,14 +184,18 @@ struct DaysListView: View {
                         Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
                     }
             }
+            }
         }
-        .listStyle(.insetGrouped).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent)
+        .listStyle(.insetGrouped).listSectionSpacing(12).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent)
         .contentMargins(.top, 8).scrollContentBackground(.hidden)
+        .onChange(of: store.snapshot.events.count) { previous, current in
+            if current > previous { filter = .all }
+        }
         .overlay { if store.snapshot.events.isEmpty && store.storageIssue == nil { DayEmptyState().allowsHitTesting(false) } }
         .safeAreaInset(edge: .bottom, alignment: .trailing) {
             Button { path.append(.add) } label: {
-                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onAccent).frame(width: 58, height: 58)
-                    .background(DayDesign.accent, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
+                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onInk).frame(width: 58, height: 58)
+                    .background(DayDesign.ink, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
                     .shadow(color: .black.opacity(0.04), radius: 2, x: 0, y: 1)
             }.buttonStyle(.plain).disabled(!store.canSave).accessibilityIdentifier("add-day").accessibilityLabel(l("添加日子", "Add day"))
                 .padding(.trailing, 24).padding(.bottom, 18)

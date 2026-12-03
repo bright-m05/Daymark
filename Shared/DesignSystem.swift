@@ -7,16 +7,19 @@ func l(_ chinese: String, _ english: String, language: AppLanguage? = nil) -> St
     return isEnglish ? english : chinese
 }
 enum DayDesign {
-    static let accent = adaptive(0x5275AF, 0xA5BEE9)
-    static let onAccent = adaptive(0xFFFFFF, 0x172334)
+    static let ink = adaptive(0x181818, 0xF5F4EF)
+    static let onInk = adaptive(0xFFFFFF, 0x151515)
+    static let accentSolid = Color(hex: "6262CA")
+    static let accent = adaptive(0x5354BE, 0xB1AFF8)
+    static let onAccent = adaptive(0xFFFFFF, 0x19182A)
     static let countdown = adaptive(0xAF825A, 0xD5AC87)
     static let record = adaptive(0x527FA4, 0x92B8D5)
     static let today = adaptive(0x789369, 0xA5BE97)
-    static let canvas = adaptive(0xF6F8FC, 0x111318)
-    static let paper = adaptive(0xFFFFFF, 0x1C1F26)
-    static let selected = adaptive(0xE9EFF8, 0x293345)
-    static let pinned = adaptive(0xF5F7FB, 0x222832)
-    static let separator = adaptive(0xE9ECF1, 0x333842)
+    static let canvas = adaptive(0xF1F1EF, 0x111111)
+    static let paper = adaptive(0xFFFFFF, 0x1D1D20)
+    static let selected = adaptive(0xE8E7F5, 0x302E46)
+    static let pinned = adaptive(0xF4F3F9, 0x262530)
+    static let separator = adaptive(0xE5E5E2, 0x36363A)
     static let cardRadius: CGFloat = 24
     static let rowHeight: CGFloat = 60
     private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
@@ -47,6 +50,7 @@ struct PaperGroup<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .padding(.horizontal, 18).background(DayDesign.paper, in: RoundedRectangle(cornerRadius: DayDesign.cardRadius, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: DayDesign.cardRadius, style: .continuous).strokeBorder(DayDesign.separator.opacity(0.55), lineWidth: 0.5).allowsHitTesting(false) }
     }
 }
 struct Hairline: View {
@@ -120,14 +124,16 @@ struct GroupCaption: View {
     }
 }
 struct DayEmptyState: View {
+    var title: String = l("从一个日子开始", "Start with a day")
+    var message: String = l("记录走过的时光，期待下一次相遇。", "Remember a moment. Look forward to the next.")
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "calendar").font(.system(size: 28, weight: .light))
                 .foregroundStyle(DayDesign.accent).frame(width: 72, height: 72)
                 .background(DayDesign.selected, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .accessibilityHidden(true)
-            Text(l("从一个日子开始", "Start with a day")).dayText(.title)
-            Text(l("记录走过的时光，期待下一次相遇。", "Remember a moment. Look forward to the next."))
+            Text(title).dayText(.title)
+            Text(message)
                 .dayText(.secondary).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
     }

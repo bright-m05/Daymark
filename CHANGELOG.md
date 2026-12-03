@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-12-03
+
+- Paper-white, charcoal and violet visual system across native surfaces.
+- Focus-day ticket with original pixel numerals and a shared graphic mark.
+- Animated, accessible all/countdown/record filters with real counts and matching focus content.
+- Preserve calendar themes, swipe actions, ordering, sidebar and native editing safety.
+- Add useful empty states to filtered and organize views.
+
 ## 1.3.0 — 2026-12-03
 
 - Add optional, semantic haptics for custom selections, successful saves and validation errors.
