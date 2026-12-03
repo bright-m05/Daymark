@@ -68,7 +68,8 @@ struct DayEditorView: View {
         .onAppear { if baseline == nil { baseline = resolved } }
         .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
-            Button(l("继续编辑", "Keep editing"), role: .cancel) {}
+            // Keep this explicit: popover presentations omit cancel-role buttons.
+            Button(l("继续编辑", "Keep editing")) {}
         }
         .sheet(isPresented: $choosingDate) { dateSheet(timeOnly: false) }
         .sheet(isPresented: $choosingTime) { dateSheet(timeOnly: true) }
