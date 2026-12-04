@@ -26,33 +26,45 @@ struct CalendarBookView: View {
     }
     private func text(_ zh: String, _ en: String) -> String { l(zh, en, language: language) }
     var body: some View {
-        GeometryReader { proxy in
-            let compact = density == .compact
-            VStack(alignment: .leading, spacing: 0) {
-                if compact {
-                    HStack(alignment: .lastTextBaseline, spacing: 16) {
-                        Text(day.name).font(.system(size: 16)).lineLimit(1).truncationMode(.tail)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        count(height: 42).fixedSize(horizontal: false, vertical: true)
-                    }.frame(maxHeight: .infinity)
-                } else {
-                    Text(day.name).font(.system(size: density == .widget ? 13 : 18)).lineLimit(1).truncationMode(.tail)
-                        .padding(.bottom, 8)
-                    count(height: density == .widget ? (precise ? 33 : 42) : 56)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                }
-                Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, 10)
-                Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
-                    .lineLimit(1).minimumScaleFactor(0.7).frame(height: 28, alignment: .bottomLeading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(.horizontal, density == .regular ? 20 : 16)
-                .padding(.vertical, density == .compact ? 12 : density == .widget ? 16 : 20)
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .foregroundStyle(ink).background { background }
-                .clipShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
-        }.accessibilityElement(children: .ignore)
-            .accessibilityLabel(day.name + ", " + direction + " " + (value?.state == .today ? text("就是今天", "Today") : (value?.days ?? "—") + text("天", " days")) + ", " + dateLabel)
+        face
+            .padding(.horizontal, density == .regular ? 20 : 16)
+            .padding(.vertical, density == .compact ? 12 : density == .widget ? 16 : 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(ink).background { background }
+            .clipShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
+            .accessibilityElement(children: .ignore).accessibilityLabel(spokenValue)
             .accessibilityIdentifier("calendar-book")
+    }
+    private var spokenValue: String {
+        let duration: String
+        if value?.state == .today { duration = text("就是今天", "Today") }
+        else if precise, let value { duration = "\(value.totalMinutes / 1440)" + text("天", " days") + " \(value.totalMinutes % 1440 / 60)" + text("时", " hours") + " \(value.totalMinutes % 60)" + text("分", " minutes") }
+        else { duration = (value?.days ?? "—") + text("天", " days") }
+        return day.name + ", " + direction + " " + duration + ", " + dateLabel
+    }
+    private var face: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if density == .compact { compactFace }
+            else { regularFace }
+            Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, 10)
+            Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
+                .lineLimit(1).minimumScaleFactor(0.7).frame(height: 28, alignment: .bottomLeading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    private var compactFace: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 16) {
+            Text(day.name).font(.system(size: 16)).lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            count(height: 42).fixedSize(horizontal: false, vertical: true)
+        }.frame(maxHeight: .infinity)
+    }
+    private var regularFace: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(day.name).font(.system(size: density == .widget ? 13 : 18)).lineLimit(1).truncationMode(.tail).padding(.bottom, 8)
+            count(height: density == .widget ? (precise ? 33 : 42) : 56)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
     }
     @ViewBuilder private func count(height: CGFloat) -> some View {
         if let value {
