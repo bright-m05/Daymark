@@ -201,6 +201,7 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
         app.buttons["edit-day"].tap()
         app.buttons["edit-style"].tap()
+        for _ in 0..<4 where !app.buttons["theme-custom"].exists { app.swipeUp() }
         XCTAssertTrue(app.buttons["theme-custom"].waitForExistence(timeout: 5))
         capture("21-style-accessibility-text")
         app.terminate()
@@ -452,13 +453,14 @@ final class DaymarkUITests: XCTestCase {
             throw XCTSkip("System widget picker search field is not exposed by this iOS version; see screenshot/tree")
         }
         search.tap(); search.typeText("Daymark")
-        let resultButton = springboard.buttons["Daymark"].firstMatch
-        let resultText = springboard.staticTexts["Daymark"].firstMatch
-        if resultButton.waitForExistence(timeout: 5) { resultButton.tap() }
-        else {
-            XCTAssertTrue(resultText.waitForExistence(timeout: 10), "Daymark extension must be registered in the real widget picker")
-            resultText.tap()
-        }
+        capture("widgetkit-search-results")
+        let resultCell = springboard.cells["Daymark"].firstMatch
+        XCTAssertTrue(resultCell.waitForExistence(timeout: 10), "Daymark extension must be registered in the real widget picker")
+        // SpringBoard exposes the label through a remote view; its text reports no
+        // hit point. Use the actual result cell bounds supplied by accessibility.
+        let resultFrame = resultCell.frame
+        XCTAssertFalse(resultFrame.isEmpty)
+        resultCell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         capture("widgetkit-system-picker")
         // Daymark supports only systemSmall, so the initial page is the small widget.
         guard let install = systemButton(["Add Widget", "添加小组件", "添加小部件"]) else {
