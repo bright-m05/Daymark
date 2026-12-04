@@ -28,3 +28,8 @@
 - Native visual port implemented; child detail/precise compact/archived timezone/delete flow corrected after independent code review.
 - First CI exposed SwiftUI type-check complexity; split CalendarBookView into named subviews and reran. Native acceptance remains pending actual CI results.
 - User added icon request: redrawn reference hatch square in1024px opaque sRGB, standard/dark/tinted variants.
+- First native build succeeded: run47291121837 (48d6006), locally verified version1.5.0, iOS26 and SHA256; icon3variants actual1024RGB.
+- First UI run47291127088:7 tests/3 failures (settings old heading; focus button AX lookup; widget setup localized title).45 named native screenshots extracted to build/acceptance-1.5.0/review-r1. First4 functional/visual tests passed. Native actual WidgetKit host test did not reach SpringBoard yet.
+- Fix pass34d88bc: restore Choose language heading; stable default-widget ID; explicit focus button trait plus scoped return-to-top; dismiss iOS keyboard first-use tutorial during screenshot capture; correct new-event exact-time default to now; replace faulty boolean hatch paths with explicit clipped polygons; child editing respects saved timezone. Native version1.5.0 build2.
+- Build47294188783 succeeded. Final UI run47294193555 in progress. Older c1a0bd4 preview47291915478 failed with pre-fix test issues; no need to re-download unless diagnostic gaps.
+- Await final UI evidence, all-page independent screenshot review, only severe fixes, final package download and report. No aesthetic threshold applies after user stopped HTML UI/UX iteration.

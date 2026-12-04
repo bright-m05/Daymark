@@ -17,7 +17,7 @@ final class DaymarkUITests: XCTestCase {
         capture("23-date-selection")
         app.buttons["date-cancel"].tap()
         XCTAssertEqual(date.label, originalDate)
-        app.textFields["day-name"].tap()
+        app.textFields["day-name"].tap(); dismissKeyboardTutorial(in: app)
         app.textFields["day-name"].typeText("未保存的日子\n")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.48))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.48)))
@@ -68,7 +68,7 @@ final class DaymarkUITests: XCTestCase {
         capture("03-name-validation")
         app.buttons["kind-record"].tap()
         XCTAssertEqual(app.buttons["kind-record"].value as? String, "已选择")
-        app.textFields["day-name"].tap()
+        app.textFields["day-name"].tap(); dismissKeyboardTutorial(in: app)
         app.textFields["day-name"].typeText("开始跑步\n")
         app.buttons["edit-style"].tap()
         XCTAssertTrue(app.buttons["theme-retro"].waitForExistence(timeout: 5))
@@ -160,7 +160,7 @@ final class DaymarkUITests: XCTestCase {
             app.buttons["add-day"].tap()
             XCTAssertTrue(app.textFields["day-name"].waitForExistence(timeout: 5))
             if name != "下一次旅行" { app.buttons["kind-record"].tap() }
-            app.textFields["day-name"].tap()
+            app.textFields["day-name"].tap(); dismissKeyboardTutorial(in: app)
             app.textFields["day-name"].typeText(name + "\n")
             app.buttons["save-day"].tap()
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5))
@@ -217,7 +217,7 @@ final class DaymarkUITests: XCTestCase {
         let name = "给未来的自己留下一段值得记住的时光"
         let field = app.textFields["day-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap(); field.typeText(name + "\n")
+        field.tap(); dismissKeyboardTutorial(in: app); field.typeText(name + "\n")
         app.buttons["kind-record"].tap()
         let precise = app.switches["precise-time"]
         XCTAssertTrue(precise.waitForExistence(timeout: 5))
@@ -298,7 +298,7 @@ final class DaymarkUITests: XCTestCase {
             app.buttons["add-day"].tap()
             let field = app.textFields["day-name"]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap(); field.typeText(name + "\n")
+            field.tap(); dismissKeyboardTutorial(in: app); field.typeText(name + "\n")
             app.buttons["save-day"].tap()
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5), "Widget data must save successfully")
         }
@@ -318,11 +318,21 @@ final class DaymarkUITests: XCTestCase {
             return nil
         }
         let icon = springboard.icons["Daymark"].firstMatch
-        for _ in 0..<3 where !icon.isHittable { springboard.swipeLeft() }
-        guard icon.waitForExistence(timeout: 5), icon.isHittable else {
-            throw XCTSkip("SpringBoard layout unsupported: Daymark app icon unavailable after three Home Screen pages; see screenshot/tree")
+        let visibleIcon = NSPredicate { _, _ in
+            guard icon.exists else { return false }
+            let frame = icon.frame
+            return !frame.isEmpty && !frame.isNull && !frame.isInfinite && springboard.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
-        icon.press(forDuration: 2)
+        var foundIcon = false
+        for attempt in 0..<4 {
+            let wait = XCTNSPredicateExpectation(predicate: visibleIcon, object: nil)
+            if XCTWaiter.wait(for: [wait], timeout: 4) == .completed { foundIcon = true; break }
+            if attempt < 3 { springboard.swipeLeft() }
+        }
+        guard foundIcon else {
+            throw XCTSkip("SpringBoard layout unsupported: no visible Daymark app icon after three Home Screen pages; see screenshot/tree")
+        }
+        icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 2)
         guard let editHome = systemButton(["Edit Home Screen", "编辑主屏幕"]) else {
             throw XCTSkip("SpringBoard context menu has no recognized Edit Home Screen action; see screenshot/tree")
         }
@@ -377,11 +387,13 @@ final class DaymarkUITests: XCTestCase {
         choice.tap()
     }
 
-    @MainActor private func capture(_ name: String) {
-        let app = XCUIApplication()
-        // Dismiss Apple's first-use keyboard tutorial, not a Daymark dialog.
+    @MainActor private func dismissKeyboardTutorial(in app: XCUIApplication) {
         let tutorial = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Speed up your typing")).firstMatch
         if tutorial.exists && app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+    }
+
+    @MainActor private func capture(_ name: String) {
+        dismissKeyboardTutorial(in: XCUIApplication())
         // Snapshot after the longest app transition (480 ms) settles.
         Thread.sleep(forTimeInterval: 0.6)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

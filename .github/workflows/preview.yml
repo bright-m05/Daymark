@@ -1,6 +1,12 @@
 name: Preview Daymark on iPhone Simulator
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Test scope
+        type: choice
+        default: all
+        options: [all, regressions]
 permissions:
   contents: read
 jobs:
@@ -22,6 +28,8 @@ jobs:
           retention-days: 7
       - name: Exercise native pages
         timeout-minutes: 20
+        env:
+          DAYMARK_TEST_SCOPE: ${{ inputs.scope }}
         run: bash scripts/preview-ios.sh test
       - name: Capture dark appearance
         if: always() && steps.prepare.outcome == 'success'
@@ -36,6 +44,12 @@ jobs:
         if: always()
         with:
           name: Daymark-iPhone-Preview
-          path: build/preview/
+          path: |
+            build/preview/screenshots/*.png
+            build/preview/screenshots/*.txt
+            build/preview/screenshots/manifest.json
+            build/preview/Daymark*.png
+            build/preview/device.txt
+            build/preview/devices.json
           retention-days: 7
           if-no-files-found: error

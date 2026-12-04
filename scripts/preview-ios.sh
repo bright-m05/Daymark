@@ -37,12 +37,17 @@ xcrun simctl terminate "$device" app.daymark.ios
 run_tests() {
 local device
  device=$(tail -n 1 build/preview/device.txt)
+local filters=()
+if [ "${DAYMARK_TEST_SCOPE:-all}" = regressions ]; then
+  filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testVisualHierarchyAndLongNames")
+  filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetKitHomeScreenInstallationAndScreenshot")
+fi
 # Exercise the same booted device; avoid a second boot cycle.
 # Preserve named screenshot attachments from real UI interactions.
 xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug \
   -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview \
   -resultBundlePath build/preview/UITests.xcresult CODE_SIGNING_ALLOWED=NO \
-  -parallel-testing-enabled NO -test-timeouts-enabled YES \
+  "${filters[@]}" -parallel-testing-enabled NO -test-timeouts-enabled YES \
   -maximum-test-execution-time-allowance 300 -default-test-execution-time-allowance 300
 }
 finish() {
