@@ -24,7 +24,7 @@ struct DayDetailView: View {
                         PaperGroup {
                             Button { guard store.snapshot.defaultDayID != id else { return }; store.perform(feedback: .success) { try store.setDefault(id); store.message = l("已设为默认小组件日子", "Default widget day updated") } } label: {
                                 SettingsRow(title: l("默认小组件", "Default widget")) { Image(systemName: store.snapshot.defaultDayID == id ? "checkmark.circle.fill" : "circle").foregroundStyle(DayDesign.accent) }
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityIdentifier("set-default-widget")
                             if event.kind == .record {
                                 Hairline()
                                 Button { path.append(.archive(id)) } label: {
@@ -91,8 +91,10 @@ struct ChapterEditorView: View {
                         TextField(l("子日历名称", "Chapter name"), text: $name).dayText(.body).frame(minHeight: 64)
                         Hairline()
                         DatePicker(l("开始", "Start"), selection: $start, displayedComponents: chapter?.precise == true ? [.date, .hourAndMinute] : [.date]).frame(minHeight: 64)
+                            .environment(\.timeZone, chapter?.timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current)
                         Hairline()
                         DatePicker(l("结束", "End"), selection: $end, in: start..., displayedComponents: chapter?.precise == true ? [.date, .hourAndMinute] : [.date]).frame(minHeight: 64)
+                            .environment(\.timeZone, chapter?.timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current)
                     }
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                     Button(l("删除子日历", "Delete chapter"), role: .destructive) { deleting = true }.padding()

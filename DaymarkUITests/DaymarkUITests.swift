@@ -165,6 +165,10 @@ final class DaymarkUITests: XCTestCase {
             app.buttons["save-day"].tap()
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5))
         }
+        for _ in 0..<4 where !app.buttons["focus-day"].exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+        }
+        let homeTree = XCTAttachment(string: app.debugDescription); homeTree.name = "home-focus-accessibility"; homeTree.lifetime = .keepAlways; add(homeTree)
         XCTAssertTrue(app.buttons["focus-day"].waitForExistence(timeout: 5))
         selectFilter("record", in: app)
         XCTAssertTrue(app.buttons["day-下一次旅行"].waitForNonExistence(timeout: 5))
@@ -299,7 +303,7 @@ final class DaymarkUITests: XCTestCase {
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5), "Widget data must save successfully")
         }
         app.buttons["day-" + name].tap()
-        let defaultWidget = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "默认小组件")).firstMatch
+        let defaultWidget = app.buttons["set-default-widget"]
         XCTAssertTrue(defaultWidget.waitForExistence(timeout: 5))
         for _ in 0..<3 where !defaultWidget.isHittable { app.swipeUp() }
         XCTAssertTrue(defaultWidget.isHittable)
@@ -374,6 +378,10 @@ final class DaymarkUITests: XCTestCase {
     }
 
     @MainActor private func capture(_ name: String) {
+        let app = XCUIApplication()
+        // Dismiss Apple's first-use keyboard tutorial, not a Daymark dialog.
+        let tutorial = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Speed up your typing")).firstMatch
+        if tutorial.exists && app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
         // Snapshot after the longest app transition (480 ms) settles.
         Thread.sleep(forTimeInterval: 0.6)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

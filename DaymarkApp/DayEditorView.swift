@@ -29,7 +29,7 @@ struct DayEditorView: View {
         self.store = store; self.existing = existing; self.archive = archive
         let value = existing ?? DayRecord(name: "", kind: .countdown, date: CivilDate(Date(), calendar: Calendar(identifier: .gregorian)))
         _draft = State(initialValue: value)
-        _selectedDate = State(initialValue: archive ? Date() : ((try? value.date.resolved(in: Calendar(identifier: .gregorian), time: value.time)) ?? Date()))
+        _selectedDate = State(initialValue: archive || existing == nil ? Date() : ((try? value.date.resolved(in: Calendar(identifier: .gregorian), time: value.time)) ?? Date()))
         _precise = State(initialValue: value.time != nil)
     }
     private var resolved: DayRecord {

@@ -96,7 +96,7 @@ struct LanguageView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text(translated("语言", "Language")).font(.title2.weight(.semibold)).padding(.top, 20)
+                Text(translated("选择语言", "Choose language")).font(.title2.weight(.semibold)).padding(.top, 20)
                 PaperGroup {
                     ForEach(AppLanguage.allCases, id: \.self) { option in
                         Hairline()

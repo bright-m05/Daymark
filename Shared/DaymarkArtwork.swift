@@ -11,13 +11,32 @@ struct DaymarkEmblem: Shape {
         path.addRect(CGRect(x: rect.minX, y: rect.minY, width: edge, height: rect.height))
         path.addRect(CGRect(x: rect.maxX-edge, y: rect.minY, width: edge, height: rect.height))
         let stripe = rect.width * 0.07
-        for step in -8...8 {
-            let x = rect.minX + CGFloat(step) * rect.width * 0.25
-            var diagonal = Path()
-            diagonal.move(to: CGPoint(x: x, y: rect.minY))
-            diagonal.addLine(to: CGPoint(x: x + rect.width, y: rect.maxY))
-            let stroked = diagonal.strokedPath(StrokeStyle(lineWidth: stripe))
-            path.addPath(stroked.intersection(Path(inset)))
+        let side = inset.width
+        // Clip each stripe polygon explicitly; boolean Shape paths can merge
+        // the stroked contours into a solid square at small render sizes.
+        for step in -5...5 {
+            let x = CGFloat(step) * rect.width * 0.25
+            var points = [CGPoint(x: x, y: 0), CGPoint(x: x + stripe, y: 0),
+                          CGPoint(x: x + stripe + side, y: side), CGPoint(x: x + side, y: side)]
+            for boundary in [CGFloat(0), side] {
+                var clipped: [CGPoint] = []
+                for index in points.indices {
+                    let p = points[index], q = points[(index + 1) % points.count]
+                    let pIn = boundary == 0 ? p.x >= 0 : p.x <= side
+                    let qIn = boundary == 0 ? q.x >= 0 : q.x <= side
+                    if pIn { clipped.append(p) }
+                    if pIn != qIn {
+                        let t = (boundary - p.x) / (q.x - p.x)
+                        clipped.append(CGPoint(x: boundary, y: p.y + t * (q.y - p.y)))
+                    }
+                }
+                points = clipped
+            }
+            if let first = points.first {
+                path.move(to: CGPoint(x: inset.minX + first.x, y: inset.minY + first.y))
+                for point in points.dropFirst() { path.addLine(to: CGPoint(x: inset.minX + point.x, y: inset.minY + point.y)) }
+                path.closeSubpath()
+            }
         }
         return path
     }

@@ -80,7 +80,7 @@ struct DayFocusCard: View {
                 if day.kind == .record { DayHistoryGrid(day: day, now: now).padding(.top, 8) }
             }.foregroundStyle(DayDesign.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
         }.buttonStyle(.plain).accessibilityElement(children: .ignore)
-            .accessibilityLabel(day.name + ", " + spokenValue).accessibilityIdentifier("focus-day")
+            .accessibilityLabel(day.name + ", " + spokenValue).accessibilityAddTraits(.isButton).accessibilityIdentifier("focus-day")
     }
 }
 

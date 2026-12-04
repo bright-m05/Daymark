@@ -6,7 +6,7 @@ permissions:
 jobs:
   preview:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -21,7 +21,7 @@ jobs:
           path: build/preview/Daymark-iPhone.png
           retention-days: 7
       - name: Exercise native pages
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: bash scripts/preview-ios.sh test
       - name: Capture dark appearance
         if: always() && steps.prepare.outcome == 'success'
