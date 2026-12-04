@@ -367,7 +367,7 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue((dayPicker.label + " " + (dayPicker.value as? String ?? "")).contains(eventName))
         XCTAssertEqual(detailed.value as? String, "0")
         capture("37-widget-configuration-relaunch")
-        app.buttons["back"].tap()
+        app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "back", "小组件")).firstMatch.tap()
         let connection = app.descendants(matching: .any).matching(identifier: "widget-connection-details").firstMatch
         reveal(connection)
         connection.tap()
@@ -463,7 +463,7 @@ final class DaymarkUITests: XCTestCase {
         resultCell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         capture("widgetkit-system-picker")
         // Daymark supports only systemSmall, so the initial page is the small widget.
-        guard let install = systemButton(["Add Widget", "添加小组件", "添加小部件"]) else {
+        guard let install = systemButton([" Add Widget", "Add Widget", "添加小组件", "添加小部件"]) else {
             XCTFail("Daymark was found, but its widget could not be added; see screenshot/tree")
             return
         }

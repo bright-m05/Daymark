@@ -38,7 +38,10 @@ run_tests() {
 local device
  device=$(tail -n 1 build/preview/device.txt)
 local filters=("-parallel-testing-enabled" "NO")
-if [ "${DAYMARK_TEST_SCOPE:-all}" = regressions ]; then
+if [ "${DAYMARK_TEST_SCOPE:-all}" = widgets ]; then
+  filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetConfigurationAndScreenshots")
+  filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetKitHomeScreenInstallationAndScreenshot")
+elif [ "${DAYMARK_TEST_SCOPE:-all}" = regressions ]; then
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testVisualHierarchyAndLongNames")
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetKitHomeScreenInstallationAndScreenshot")
 elif [ "${DAYMARK_TEST_SCOPE:-all}" = configurations ]; then
