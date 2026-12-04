@@ -7,21 +7,21 @@ func l(_ chinese: String, _ english: String, language: AppLanguage? = nil) -> St
     return isEnglish ? english : chinese
 }
 enum DayDesign {
-    static let ink = adaptive(0x181818, 0xF5F4EF)
+    static let ink = adaptive(0x191919, 0xF5F4EF)
     static let onInk = adaptive(0xFFFFFF, 0x151515)
-    static let accentSolid = Color(hex: "6262CA")
-    static let accent = adaptive(0x5354BE, 0xB1AFF8)
+    static let accentSolid = Color(hex: "6265AE")
+    static let accent = adaptive(0x6265AE, 0xB1AFF8)
     static let onAccent = adaptive(0xFFFFFF, 0x19182A)
     static let countdown = adaptive(0xAF825A, 0xD5AC87)
     static let record = adaptive(0x527FA4, 0x92B8D5)
     static let today = adaptive(0x789369, 0xA5BE97)
-    static let canvas = adaptive(0xF1F1EF, 0x111111)
+    static let canvas = adaptive(0xF4F4F1, 0x111111)
     static let paper = adaptive(0xFFFFFF, 0x1D1D20)
     static let selected = adaptive(0xE8E7F5, 0x302E46)
     static let pinned = adaptive(0xF4F3F9, 0x262530)
-    static let separator = adaptive(0xE5E5E2, 0x36363A)
+    static let separator = adaptive(0xD7D7D0, 0x36363A)
     static let cardRadius: CGFloat = 24
-    static let rowHeight: CGFloat = 60
+    static let rowHeight: CGFloat = 64
     private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(uiColor: UIColor { traits in
             let value = traits.userInterfaceStyle == .dark ? dark : light
@@ -29,7 +29,7 @@ enum DayDesign {
         })
     }
     static let motion = Animation.timingCurve(0.18, 0.8, 0.24, 1, duration: 0.48)
-    static let spacing: CGFloat = 22
+    static let spacing: CGFloat = 18
     static func color(_ state: DayState) -> Color {
         switch state { case .countdown, .past: countdown; case .record: record; case .today: today }
     }
@@ -49,8 +49,8 @@ struct PaperGroup<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(spacing: 0) { content }
-            .padding(.horizontal, 18).background(DayDesign.paper, in: RoundedRectangle(cornerRadius: DayDesign.cardRadius, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: DayDesign.cardRadius, style: .continuous).strokeBorder(DayDesign.separator.opacity(0.55), lineWidth: 0.5).allowsHitTesting(false) }
+            .overlay(alignment: .top) { Hairline() }
+            .overlay(alignment: .bottom) { Hairline() }
     }
 }
 struct Hairline: View {
@@ -111,7 +111,7 @@ extension View {
 }
 struct RowChevron: View {
     var body: some View {
-        Image(systemName: "chevron.right").font(.system(size: 11, weight: .regular)).foregroundStyle(.tertiary).accessibilityHidden(true)
+        Image(systemName: "chevron.right").font(.system(size: 14, weight: .regular)).foregroundStyle(.tertiary).accessibilityHidden(true)
     }
 }
 struct GroupCaption: View {
@@ -145,4 +145,17 @@ private struct TopBarActionStyle: ButtonStyle {
         configuration.label.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             .opacity(!enabled ? 0.35 : configuration.isPressed ? 0.65 : 1)
     }
+}
+
+struct BrandLockup: View {
+    var fontSize: CGFloat = 28
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("daymark").font(.system(size: fontSize, weight: .semibold)).tracking(-1)
+            DaymarkEmblem().fill(DayDesign.accent).frame(width: fontSize * 0.7, height: fontSize * 0.7)
+        }.accessibilityElement(children: .ignore).accessibilityLabel("Daymark")
+    }
+}
+extension Date {
+    static var daymarkMinute: Date { Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970 / 60) * 60) }
 }

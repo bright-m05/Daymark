@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Daymark — diagonal hatched square</title>
+  <desc>Vector redraw from the supplied reference. Opaque paper-white canvas; no outer rounded mask. Geometry matches scripts/generate-icon.swift.</desc>
+  <defs><clipPath id="frame"><rect x="232" y="232" width="560" height="560"/></clipPath></defs>
+  <rect width="1024" height="1024" fill="#F4F4F1"/>
+  <g clip-path="url(#frame)" fill="none" stroke="#6265AE" stroke-width="24" stroke-linecap="butt">
+    <path d="M-216 232L344 792 M-104 232L456 792 M8 232L568 792 M120 232L680 792 M232 232L792 792 M344 232L904 792 M456 232L1016 792 M568 232L1128 792 M680 232L1240 792"/>
+  </g>
+  <rect x="232" y="232" width="560" height="560" fill="none" stroke="#6265AE" stroke-width="28"/>
+</svg>

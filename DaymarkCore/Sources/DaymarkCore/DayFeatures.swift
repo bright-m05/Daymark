@@ -53,8 +53,22 @@ extension DayRecord {
         let start = try date.resolved(in: civil, time: time)
         guard kind == .record else { throw DaymarkError.invalidSnapshot }
         var copy = self
-        let numbers = chapters.compactMap { Int($0.name.replacingOccurrences(of: "子日历_", with: "")) }
-        let number = max(chapters.count, numbers.max() ?? 0) + 1
+        let prefix = "子日历_"
+        let numbers = Set(chapters.compactMap { chapter -> Int? in
+            guard chapter.name.hasPrefix(prefix) else { return nil }
+            let suffix = chapter.name.dropFirst(prefix.count)
+            guard !suffix.isEmpty, suffix.allSatisfy({ $0.isASCII && $0.isNumber }),
+                  let number = Int(suffix), number > 0 else { return nil }
+            return number
+        })
+        var number = chapters.count + 1
+        if let highest = numbers.max(), highest < Int.max {
+            number = max(number, highest + 1)
+        } else if numbers.contains(Int.max) {
+            // At most chapters.count numbers are occupied, so a free positive
+            // number always exists at or below chapters.count + 1.
+            while numbers.contains(number) { number -= 1 }
+        }
         copy.chapters.append(try DayChapter(name: "子日历_\(number)", start: start, end: end, precise: time != nil, calendar: civil))
         copy.date = CivilDate(end, calendar: civil)
         if time != nil { copy.time = ClockTime(hour: civil.component(.hour, from: end), minute: civil.component(.minute, from: end)) }

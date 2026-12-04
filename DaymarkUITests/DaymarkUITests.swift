@@ -80,11 +80,11 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["save-day"].tap()
         XCTAssertTrue(app.buttons["day-开始跑步"].waitForExistence(timeout: 5))
         capture("05-home-record")
-        app.buttons["filter-countdown"].tap()
+        selectFilter("countdown", in: app)
         XCTAssertTrue(app.staticTexts["还没有这类日子"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["add-day"].isEnabled)
         capture("26-filter-empty")
-        app.buttons["filter-all"].tap()
+        selectFilter("all", in: app)
         app.buttons["day-开始跑步"].tap()
         XCTAssertTrue(app.buttons["create-chapter"].waitForExistence(timeout: 5))
         capture("06-detail")
@@ -94,9 +94,12 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["子日历_1"].waitForExistence(timeout: 5))
         capture("07-chapters")
         app.staticTexts["子日历_1"].tap()
+        XCTAssertTrue(app.buttons["edit-chapter"].waitForExistence(timeout: 5))
+        capture("07b-chapter-detail")
+        app.buttons["edit-chapter"].tap()
         XCTAssertTrue(app.buttons["save-chapter"].waitForExistence(timeout: 5))
         capture("08-chapter-editor")
-        app.buttons["back"].tap(); app.buttons["back"].tap()
+        app.buttons["back"].tap(); app.buttons["back"].tap(); app.buttons["back"].tap()
         app.buttons["organize"].tap()
         XCTAssertTrue(app.buttons["organize-done"].waitForExistence(timeout: 5))
         capture("09-organize")
@@ -163,18 +166,18 @@ final class DaymarkUITests: XCTestCase {
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5))
         }
         XCTAssertTrue(app.buttons["focus-day"].waitForExistence(timeout: 5))
-        app.buttons["filter-record"].tap()
+        selectFilter("record", in: app)
         XCTAssertTrue(app.buttons["day-下一次旅行"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["day-每天阅读"].exists)
         capture("25-record-filter")
-        app.buttons["filter-countdown"].tap()
+        selectFilter("countdown", in: app)
         XCTAssertTrue(app.buttons["day-下一次旅行"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["day-每天阅读"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["focus-day"].label.contains("下一次旅行"))
         app.buttons["focus-day"].tap()
         XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
         app.buttons["back"].tap()
-        app.buttons["filter-all"].tap()
+        selectFilter("all", in: app)
         app.buttons["day-下一次旅行"].swipeLeft()
         XCTAssertTrue(app.buttons["置顶"].waitForExistence(timeout: 5))
         app.buttons["置顶"].tap()
@@ -200,6 +203,82 @@ final class DaymarkUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
     }
+    @MainActor func testLongPreciseEditorDraftAndScreenshots() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        app.buttons["add-day"].tap()
+        let name = "给未来的自己留下一段值得记住的时光"
+        let field = app.textFields["day-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap(); field.typeText(name + "\n")
+        app.buttons["kind-record"].tap()
+        let precise = app.switches["precise-time"]
+        XCTAssertTrue(precise.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !precise.isHittable { app.swipeUp() }
+        XCTAssertTrue(precise.isHittable)
+        precise.tap()
+        XCTAssertEqual(precise.value as? String, "1")
+        let time = app.buttons["time-select"]
+        for _ in 0..<3 where !time.isHittable { app.swipeUp() }
+        XCTAssertTrue(time.isHittable)
+        time.tap()
+        XCTAssertTrue(app.buttons["date-cancel"].waitForExistence(timeout: 5))
+        capture("27-editor-time-sheet")
+        app.buttons["date-cancel"].tap()
+        for _ in 0..<3 where !app.buttons["edit-style"].isHittable { app.swipeDown() }
+        let preview = app.descendants(matching: .any).matching(identifier: "toggle-precision").firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        preview.tap()
+        capture("28-editor-long-precise-info")
+        app.buttons["edit-style"].tap()
+        XCTAssertTrue(app.buttons["theme-retro"].waitForExistence(timeout: 5))
+        app.buttons["theme-retro"].tap()
+        capture("29-editor-long-precise-style")
+        app.buttons["edit-info"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, name)
+        XCTAssertEqual(precise.value as? String, "1")
+        // Discard through the real editor confirmation, leaving no sample record.
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["放弃修改"].waitForExistence(timeout: 5))
+        app.buttons["放弃修改"].tap()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testNativeSharedCalendarAcceptanceGallery() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-design-acceptance", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let states = ["record-128", "countdown-24", "today", "zero", "precise"]
+        let cases = ["regular", "compact", "widget"].flatMap { density in states.map { density + "-" + $0 } }
+            + ["classic", "retro", "minimal", "solid", "custom"].map { "widget-theme-" + $0 }
+        for (index, name) in cases.enumerated() {
+            let marker = app.staticTexts["acceptance-case"]
+            XCTAssertTrue(marker.waitForExistence(timeout: 10))
+            let expected = NSPredicate(format: "label == %@", name)
+            expectation(for: expected, evaluatedWith: marker)
+            waitForExpectations(timeout: 5)
+            XCTAssertTrue(app.otherElements["calendar-book"].exists)
+            // These attachments show the production SwiftUI renderer in the app,
+            // not WidgetKit installation, extension timelines, or system tinting.
+            capture("native-shared-" + name)
+            if index < cases.count - 1 { app.buttons["acceptance-next"].tap() }
+        }
+        XCTAssertFalse(app.buttons["acceptance-next"].isEnabled)
+    }
+
+    @MainActor private func selectFilter(_ filter: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["filter-menu"].waitForExistence(timeout: 5))
+        app.buttons["filter-menu"].tap()
+        let choice = app.buttons["filter-" + filter]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.tap()
+    }
+
     @MainActor private func capture(_ name: String) {
         // Snapshot after the longest app transition (480 ms) settles.
         Thread.sleep(forTimeInterval: 0.6)

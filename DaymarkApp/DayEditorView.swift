@@ -8,6 +8,7 @@ struct DayEditorView: View {
     var archive = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var previewHeight: CGFloat = 128
     @State private var draft: DayRecord
     @State private var selectedDate: Date
     @State private var precise: Bool
@@ -21,6 +22,8 @@ struct DayEditorView: View {
     @State private var photo: PhotosPickerItem?
     @State private var archiveTime = Date()
     @FocusState private var nameFocused: Bool
+    @AccessibilityFocusState private var dateTriggerFocused: Bool
+    @AccessibilityFocusState private var timeTriggerFocused: Bool
 
     init(store: DayStore, existing: DayRecord?, archive: Bool = false) {
         self.store = store; self.existing = existing; self.archive = archive
@@ -44,26 +47,18 @@ struct DayEditorView: View {
             Button(existing == nil ? l("添加", "Add") : l("保存", "Save")) { save() }
                 .fontWeight(.semibold).disabled(!store.canSave).accessibilityIdentifier("save-day")
         } content: {
-            GeometryReader { geometry in
-                ScrollView {
-                    VStack(spacing: 16) {
-                        CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language)
-                            .frame(width: min(260, max(195, geometry.size.height * 0.34)), height: min(260, max(195, geometry.size.height * 0.34)))
-                            .onTapGesture { if precise { draft.detailed.toggle() } }
-                            .padding(.top, 8)
-                        HStack {
-                            Text(editingStyle ? themeDescription : " ").dayText(.caption).foregroundStyle(.secondary)
-                            Spacer()
-                            Button(editingStyle ? l("编辑信息", "Edit info") : l("编辑样式", "Edit style")) {
-                                nameFocused = false
-                                withAnimation(.easeInOut(duration: 0.2)) { editingStyle.toggle() }
-                            }.dayText(.caption).accessibilityIdentifier("edit-style")
-                        }
-                        if editingStyle { styleForm } else { informationForm }
-                        if let error { Text(error).dayText(.caption).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading) }
-                    }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 20)
-                }.scrollDismissesKeyboard(.interactively)
-            }
+            ScrollView {
+                VStack(spacing: 16) {
+                    CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
+                        .frame(height: max(128, previewHeight))
+                        .onTapGesture { if precise { draft.detailed.toggle() } }
+                        .accessibilityIdentifier("toggle-precision")
+                        .padding(.top, 8)
+                    EditorModeTabs(selection: $editingStyle, first: l("信息", "Info"), second: l("样式", "Style"))
+                    if editingStyle { styleForm } else { informationForm }
+                    if let error { Text(error).dayText(.caption).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading) }
+                }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 20)
+            }.scrollDismissesKeyboard(.interactively)
         }
         .onAppear { if baseline == nil { baseline = resolved } }
         .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
@@ -71,8 +66,8 @@ struct DayEditorView: View {
             // Keep this explicit: popover presentations omit cancel-role buttons.
             Button(l("继续编辑", "Keep editing")) {}
         }
-        .sheet(isPresented: $choosingDate) { dateSheet(timeOnly: false) }
-        .sheet(isPresented: $choosingTime) { dateSheet(timeOnly: true) }
+        .sheet(isPresented: $choosingDate, onDismiss: { dateTriggerFocused = true }) { dateSheet(timeOnly: false) }
+        .sheet(isPresented: $choosingTime, onDismiss: { timeTriggerFocused = true }) { dateSheet(timeOnly: true) }
         .onChange(of: photo) { _, item in
             Task {
                 do { if let data = try await item?.loadTransferable(type: Data.self) { draft.appearance.photo = try store.storePhoto(data) } }
@@ -80,6 +75,7 @@ struct DayEditorView: View {
             }
         }
     }
+    private var fieldLayout: AnyLayout { typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16)) }
     private var informationForm: some View {
         PaperGroup {
             HStack(spacing: 12) {
@@ -88,19 +84,24 @@ struct DayEditorView: View {
                 kindButton(.countdown, l("倒数日", "Countdown"))
                 verticalLine
                 kindButton(.record, l("记录日", "Record"))
-            }.frame(minHeight: 60)
+            }.frame(minHeight: 64)
             Hairline()
             VStack(alignment: .leading, spacing: 8) {
                 Text(l("名称", "Name")).dayText(.caption).foregroundStyle(.secondary)
                 HStack {
                     TextField(l("日子名称", "Day name"), text: $draft.name).dayText(.body).focused($nameFocused)
                         .textInputAutocapitalization(.never).submitLabel(.done).onSubmit { nameFocused = false }.accessibilityIdentifier("day-name")
-                        .onChange(of: draft.name) { _, _ in nameInvalid = false }
+                        .onChange(of: draft.name) { _, value in if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { nameInvalid = false } }
+                        .accessibilityHint(nameInvalid ? l("请输入日子名称", "Enter a day name") : "")
                     if nameInvalid { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.red.opacity(0.65)).accessibilityLabel(l("请输入名称", "Name is required")) }
                 }
             }.padding(.vertical, 12).frame(minHeight: 72)
-            Rectangle().fill(nameInvalid ? Color.red.opacity(0.45) : DayDesign.separator).frame(height: 0.5)
-            HStack(spacing: 16) {
+            Rectangle().fill(nameInvalid ? Color.red.opacity(0.45) : nameFocused ? DayDesign.accent : DayDesign.separator).frame(height: nameFocused ? 1 : 0.5)
+            if nameInvalid {
+                Text(l("请输入日子名称", "Enter a day name")).dayText(.caption).foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8).accessibilityIdentifier("day-name-error")
+            }
+            fieldLayout {
                 VStack(alignment: .leading, spacing: 9) {
                     caption(l("历法", "Calendar"))
                     Menu {
@@ -111,25 +112,25 @@ struct DayEditorView: View {
                             .dayText(.body).foregroundStyle(.primary).contentShape(Rectangle())
                     }.accessibilityIdentifier("calendar-select")
                 }.frame(maxWidth: .infinity)
-                verticalLine
+                if !typeSize.isAccessibilitySize { verticalLine }
                 VStack(alignment: .leading, spacing: 9) {
                     caption(l("日期", "Date"))
                     Button { nameFocused = false; choosingDate = true } label: {
                         Text(dateLabel).dayText(.body).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
-                    }.accessibilityIdentifier("date-select")
+                    }.accessibilityIdentifier("date-select").accessibilityFocused($dateTriggerFocused)
                 }.frame(maxWidth: .infinity)
-            }.frame(minHeight: 78)
+            }.frame(minHeight: 80).padding(.vertical, typeSize.isAccessibilitySize ? 12 : 0)
             Hairline()
-            HStack(spacing: 16) {
-                Toggle(isOn: $precise) { caption(l("精确到时分", "Exact time")) }.tint(DayDesign.accent)
-                verticalLine
+            fieldLayout {
+                Toggle(isOn: $precise) { caption(l("精确到时分", "Exact time")) }.tint(DayDesign.accent).accessibilityIdentifier("precise-time")
+                if !typeSize.isAccessibilitySize { verticalLine }
                 Toggle(isOn: $draft.annual) { caption(l("每年重复", "Every year")) }.tint(DayDesign.accent).disabled(draft.kind == .record)
-            }.frame(minHeight: 64)
+            }.frame(minHeight: 64).padding(.vertical, typeSize.isAccessibilitySize ? 12 : 0)
             if precise {
                 Hairline()
                 Button { nameFocused = false; choosingTime = true } label: {
                     SettingsRow(title: l("时间", "Time")) { Text(selectedDate, format: .dateTime.hour().minute()).foregroundStyle(.secondary) }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.plain).accessibilityIdentifier("time-select").accessibilityFocused($timeTriggerFocused)
             }
             Hairline()
             VStack(alignment: .leading, spacing: 8) {
@@ -162,51 +163,41 @@ struct DayEditorView: View {
 
     private var styleForm: some View {
         VStack(spacing: 18) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 2 : 5), spacing: 8) {
-                ForEach(CalendarTheme.allCases, id: \.self) { theme in
-                    Button { guard draft.appearance.theme != theme else { return }; DayHaptics.play(.selection); withAnimation(.easeInOut(duration: 0.18)) { draft.appearance.theme = theme } } label: {
-                        Text(themeName(theme)).dayText(.caption).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, minHeight: 44).padding(.vertical, typeSize.isAccessibilitySize ? 8 : 0)
-                            .foregroundStyle(draft.appearance.theme == theme ? DayDesign.onAccent : Color.secondary)
-                            .background(draft.appearance.theme == theme ? DayDesign.accent : DayDesign.paper, in: Capsule())
-                    }.buttonStyle(.plain).accessibilityIdentifier("theme-" + theme.rawValue)
-                }
-            }
+            ThemeChoices(day: preview, assetDirectory: store.assets, language: store.language, selected: $draft.appearance.theme)
+            Text(themeDescription).dayText(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             if draft.appearance.theme == .solid {
                 PaperGroup {
                     HStack {
                         ForEach(["F1E7D3", "E4EDF8", "E9EFE8", "F5E4E3", "283E34"], id: \.self) { color in
                             Button { guard draft.appearance.background != color else { return }; DayHaptics.play(.selection); draft.appearance.background = color; draft.appearance.foreground = color == "283E34" ? "F4F4E9" : "365E99" } label: {
-                                Circle().fill(Color(hex: color)).frame(width: 32, height: 32).overlay { Circle().strokeBorder(draft.appearance.background == color ? DayDesign.accent : Color.primary.opacity(0.12), lineWidth: 2) }.frame(maxWidth: .infinity, minHeight: 44)
+                                Circle().fill(Color(hex: color)).frame(width: 28, height: 28).overlay { Circle().strokeBorder(draft.appearance.background == color ? DayDesign.accent : Color.primary.opacity(0.12), lineWidth: 2) }.frame(maxWidth: .infinity, minHeight: 44)
                             }.buttonStyle(.plain).accessibilityLabel(color)
                         }
                     }.padding(.vertical, 16)
                     Hairline()
-                    ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 60).dayText(.body)
+                    ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 64).dayText(.body)
                 }
             }
             if draft.appearance.theme == .custom {
                 PaperGroup {
                     PhotosPicker(selection: $photo, matching: .images) {
-                        HStack { Text(l("从相册选择", "Choose photo")); Spacer(); Image(systemName: "photo").foregroundStyle(DayDesign.accent) }.frame(minHeight: 60)
+                        HStack { Text(l("从相册选择", "Choose photo")); Spacer(); Image(systemName: "photo").foregroundStyle(DayDesign.accent) }.frame(minHeight: 64)
                     }.dayText(.body).buttonStyle(.plain)
                     if draft.appearance.photo != nil {
                         Hairline()
                         Button(l("移除背景图片", "Remove photo")) { draft.appearance.photo = nil }.frame(maxWidth: .infinity, minHeight: 60)
                     }
                     Hairline()
-                    ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 60).dayText(.body)
+                    ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 64).dayText(.body)
                 }
             }
             if draft.appearance.theme == .custom || draft.appearance.theme == .solid {
-                PaperGroup { ColorPicker(l("文字颜色", "Text color"), selection: colorBinding(\.foreground), supportsOpacity: false).frame(minHeight: 60).dayText(.body) }
+                PaperGroup { ColorPicker(l("文字颜色", "Text color"), selection: colorBinding(\.foreground), supportsOpacity: false).frame(minHeight: 64).dayText(.body) }
             }
         }
     }
     private func colorBinding(_ key: WritableKeyPath<DayAppearance, String>) -> Binding<Color> {
         Binding(get: { Color(hex: draft.appearance[keyPath: key]) }, set: { draft.appearance[keyPath: key] = $0.rgbHex })
-    }
-    private func themeName(_ theme: CalendarTheme) -> String {
-        switch theme { case .classic: l("经典", "Classic"); case .retro: l("复古", "Wood"); case .minimal: l("简约", "Minimal"); case .solid: l("纯色", "Solid"); case .custom: l("自定义", "Custom") }
     }
     private var themeDescription: String {
         switch draft.appearance.theme { case .classic: l("米白纸页 · 经典装订", "Warm paper · classic binding"); case .retro: l("胡桃木纹 · 暖白纸页", "Wood grain · warm paper"); case .minimal: l("蓝白网格 · 简约日历", "Blue grid · simple calendar"); case .solid: l("纯色背景", "Solid background"); case .custom: l("你的照片 · 你的日子", "Your photo · your day") }
@@ -227,5 +218,66 @@ struct DayEditorView: View {
             store.message = existing == nil ? l("已添加日子", "Day added") : l("已保存", "Saved")
             dismiss()
         } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
+    }
+}
+
+/// Both modes retain the same preview and draft; the selected underline is structural.
+struct EditorModeTabs: View {
+    @Binding var selection: Bool
+    let first: String
+    let second: String
+    var body: some View {
+        HStack(spacing: 32) {
+            tab(first, value: false)
+            tab(second, value: true)
+            Spacer(minLength: 0)
+        }.overlay(alignment: .bottom) { Hairline() }
+    }
+    private func tab(_ title: String, value: Bool) -> some View {
+        Button { selection = value } label: {
+            Text(title).dayText(.secondary).foregroundStyle(selection == value ? Color.primary : Color.secondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .overlay(alignment: .bottom) { if selection == value { Rectangle().fill(DayDesign.ink).frame(height: 2) } }
+        }.buttonStyle(.plain).accessibilityIdentifier(value ? "edit-style" : "edit-info")
+            .accessibilityAddTraits(selection == value ? [.isSelected] : [])
+    }
+}
+
+struct ThemeChoices: View {
+    let day: DayRecord
+    let assetDirectory: URL?
+    let language: AppLanguage
+    @Binding var selected: CalendarTheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(l("日历样式", "Calendar style")).dayText(.caption).foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 2 : 5), spacing: 12) {
+                ForEach(CalendarTheme.allCases, id: \.self) { theme in
+                    Button { guard selected != theme else { return }; selected = theme; DayHaptics.play(.selection) } label: {
+                        VStack(spacing: 8) {
+                            GeometryReader { proxy in
+                                CalendarBookView(day: sample(theme), assetDirectory: assetDirectory, language: language, density: .widget)
+                                    .frame(width: 170, height: 170)
+                                    .scaleEffect(proxy.size.width / 170, anchor: .topLeading)
+                                    .accessibilityHidden(true)
+                            }.aspectRatio(1, contentMode: .fit)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                .padding(3)
+                                .overlay { RoundedRectangle(cornerRadius: 10).stroke(selected == theme ? DayDesign.accent : Color.clear, lineWidth: 1) }
+                            Text(name(theme)).dayText(.caption).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.7)
+                                .foregroundStyle(selected == theme ? DayDesign.accent : Color.secondary)
+                        }.padding(.horizontal, 1).padding(.top, 3).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("theme-" + theme.rawValue)
+                        .accessibilityLabel(name(theme)).accessibilityAddTraits(selected == theme ? [.isSelected] : [])
+                }
+            }
+        }
+    }
+    private func sample(_ theme: CalendarTheme) -> DayRecord {
+        var result = day; result.appearance.theme = theme; return result
+    }
+    private func name(_ theme: CalendarTheme) -> String {
+        switch theme { case .classic: l("经典", "Classic"); case .retro: l("复古", "Wood"); case .minimal: l("简约", "Minimal"); case .solid: l("纯色", "Solid"); case .custom: l("自定义", "Custom") }
     }
 }

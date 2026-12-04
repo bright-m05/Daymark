@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 indirect enum DayRoute: Hashable {
-    case add, edit(UUID), detail(UUID), organize, chapter(UUID, UUID), archive(UUID), widgets, backup
+    case add, edit(UUID), detail(UUID), organize, editChapter(UUID, UUID), chapter(UUID, UUID), archive(UUID), widgets, backup
 }
 enum PrimaryPage: String, CaseIterable { case home, profile, language, about
     var title: String { switch self { case .home: "Daymark"; case .profile: l("个人信息", "Profile"); case .language: l("语言", "Language"); case .about: l("关于", "About") } }
@@ -23,23 +23,24 @@ struct HomeView: View {
             let top = geometry.safeAreaInsets.top
             let bottom = geometry.safeAreaInsets.bottom
             let screenHeight = geometry.size.height + top + bottom
-            let travel = geometry.size.width * 0.66
+            let travel = geometry.size.width * 0.86
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
-                sidebar.frame(width: geometry.size.width * 0.70, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                sidebar.frame(width: geometry.size.width * 0.80, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
                     .accessibilityHidden(drawer < 0.5)
                 NavigationStack(path: $path) {
                     VStack(spacing: 0) {
                         DayTopBar {
                             Button { setDrawer(drawer > 0.5 ? 0 : 1) } label: {
                                 Group {
-                                if page == .profile { Image(systemName: "line.3.horizontal") }
+                                if page == .home { BrandLockup(fontSize: 24) }
+                                else if page == .profile { Image(systemName: "line.3.horizontal") }
                                 else {
                                     AvatarView(file: store.imageURL(store.snapshot.preferences.avatar), size: 36)
                                         .matchedGeometryEffect(id: "avatar", in: avatarSpace, isSource: drawer < 0.5)
                                         .opacity(drawer > 0.5 ? 0 : 1).frame(width: 44, height: 44)
                                 }
-                                }.frame(width: 44, height: 44).contentShape(Rectangle())
+                                }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                             }.buttonStyle(.plain).accessibilityLabel(l("打开侧栏", "Open sidebar")).accessibilityIdentifier("open-sidebar")
                         } trailing: {
                             if page == .home { Button(l("整理", "Organize")) { path.append(.organize) }.accessibilityIdentifier("organize") }
@@ -67,8 +68,8 @@ struct HomeView: View {
                 .shadow(color: .black.opacity(drawer == 0 ? 0 : 0.12), radius: 14, x: -3, y: 5)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .center)
-                .scaleEffect(1 - 0.14 * drawer, anchor: .center)
-                .offset(x: travel * drawer, y: (bottom - top) / 2 + 10 * drawer)
+                .scaleEffect(1 - 0.04 * drawer, anchor: .center)
+                .offset(x: travel * drawer, y: (bottom - top) / 2 + 20 * drawer)
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
@@ -123,8 +124,8 @@ struct HomeView: View {
                             Text(item.title).dayText(.navigation)
                             Spacer(minLength: 0)
                         }.padding(.vertical, 13).padding(.horizontal, 16).frame(minHeight: 48)
-                            .foregroundStyle(page == item ? DayDesign.onAccent : DayDesign.ink)
-                            .background(page == item ? DayDesign.accent : .clear, in: Capsule())
+                            .foregroundStyle(page == item ? DayDesign.accent : DayDesign.ink)
+                            .background(page == item ? DayDesign.selected : .clear, in: RoundedRectangle(cornerRadius: 12))
                             .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("sidebar-" + item.rawValue)
                 }
@@ -139,7 +140,8 @@ struct HomeView: View {
         case .archive(let id): if let event = store.snapshot.events.first(where: { $0.id == id }) { DayEditorView(store: store, existing: event, archive: true) }
         case .detail(let id): DayDetailView(store: store, id: id, path: $path)
         case .organize: OrganizeView(store: store)
-        case .chapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child)
+        case .chapter(let id, let child): ChapterDetailView(store: store, parentID: id, chapterID: child, path: $path)
+        case .editChapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child)
         case .widgets: SharingStatusView(store: store)
         case .backup: BackupView(store: store)
         }
@@ -157,7 +159,7 @@ struct DaysListView: View {
             if !store.snapshot.events.isEmpty {
                 Section {
                     if let focus = visibleDays.first {
-                        TimelineView(.periodic(from: .now, by: 60)) { context in
+                        TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
                             DayFocusCard(day: focus, now: context.date) { path.append(.detail(focus.id)) }
                         }
                     }
@@ -172,13 +174,13 @@ struct DaysListView: View {
             Section {
             ForEach(visibleDays) { event in
                 Button { path.append(.detail(event.id)) } label: {
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                    TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
                         DaySummaryRow(event: event, now: context.date)
                     }
                 }.buttonStyle(.plain).accessibilityIdentifier("day-" + event.name)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                     .listRowSeparatorTint(DayDesign.separator)
-                    .listRowBackground(event.pinned ? DayDesign.pinned : DayDesign.paper)
+                    .listRowBackground(event.pinned ? DayDesign.pinned : DayDesign.canvas)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) { deleting = event } label: { Label(l("删除", "Delete"), systemImage: "trash") }
                         Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
@@ -186,7 +188,7 @@ struct DaysListView: View {
             }
             }
         }
-        .listStyle(.insetGrouped).listSectionSpacing(12).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent)
+        .listStyle(.plain).listSectionSpacing(12).contentMargins(.horizontal, DayDesign.spacing, for: .scrollContent)
         .contentMargins(.top, 8).scrollContentBackground(.hidden)
         .onChange(of: store.snapshot.events.count) { previous, current in
             if current > previous { filter = .all }
@@ -194,7 +196,7 @@ struct DaysListView: View {
         .overlay { if store.snapshot.events.isEmpty && store.storageIssue == nil { DayEmptyState().allowsHitTesting(false) } }
         .safeAreaInset(edge: .bottom, alignment: .trailing) {
             Button { path.append(.add) } label: {
-                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onInk).frame(width: 58, height: 58)
+                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onInk).frame(width: 48, height: 48)
                     .background(DayDesign.ink, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
                     .shadow(color: .black.opacity(0.04), radius: 2, x: 0, y: 1)
             }.buttonStyle(.plain).disabled(!store.canSave).accessibilityIdentifier("add-day").accessibilityLabel(l("添加日子", "Add day"))

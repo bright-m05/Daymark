@@ -1,14 +1,23 @@
 import SwiftUI
 
-/// Original compact mark: four advancing blocks, echoing the passage of days.
+/// Shared hatched day-square mark, matching the approved paper study.
 struct DaymarkEmblem: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        let unit = min(rect.width / 5, rect.height / 5)
-        for index in 0..<4 {
-            path.addRect(CGRect(x: rect.minX + CGFloat(index) * unit,
-                                y: rect.minY + CGFloat(3 - index) * unit,
-                                width: unit * 1.7, height: unit * 1.7))
+        let inset = rect.insetBy(dx: rect.width * 0.10, dy: rect.height * 0.10)
+        let edge = rect.width * 0.06
+        path.addRect(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: edge))
+        path.addRect(CGRect(x: rect.minX, y: rect.maxY-edge, width: rect.width, height: edge))
+        path.addRect(CGRect(x: rect.minX, y: rect.minY, width: edge, height: rect.height))
+        path.addRect(CGRect(x: rect.maxX-edge, y: rect.minY, width: edge, height: rect.height))
+        let stripe = rect.width * 0.07
+        for step in -8...8 {
+            let x = rect.minX + CGFloat(step) * rect.width * 0.25
+            var diagonal = Path()
+            diagonal.move(to: CGPoint(x: x, y: rect.minY))
+            diagonal.addLine(to: CGPoint(x: x + rect.width, y: rect.maxY))
+            let stroked = diagonal.strokedPath(StrokeStyle(lineWidth: stripe))
+            path.addPath(stroked.intersection(Path(inset)))
         }
         return path
     }
@@ -18,17 +27,17 @@ struct DaymarkEmblem: Shape {
 struct PixelDayNumber: Shape {
     var text: String
     private static let digits: [Character: [String]] = [
-        "0": ["01110","11011","11011","11011","11011","11011","01110"],
-        "1": ["00110","01110","00110","00110","00110","00110","01111"],
-        "2": ["01110","11011","00011","00110","01100","11000","11111"],
-        "3": ["11110","00011","00011","01110","00011","00011","11110"],
-        "4": ["11011","11011","11011","11111","00011","00011","00011"],
-        "5": ["11111","11000","11000","11110","00011","00011","11110"],
-        "6": ["01110","11000","11000","11110","11011","11011","01110"],
-        "7": ["11111","00011","00110","00110","01100","01100","01100"],
-        "8": ["01110","11011","11011","01110","11011","11011","01110"],
-        "9": ["01110","11011","11011","01111","00011","00011","01110"],
-        ".": ["00","00","00","00","00","11","11"]
+        "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+        "1": ["00100", "01100", "00100", "00100", "00100", "00100", "11111"],
+        "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+        "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+        "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+        "5": ["11111", "10000", "10000", "11110", "00001", "00001", "11110"],
+        "6": ["01110", "10000", "10000", "11110", "10001", "10001", "01110"],
+        "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+        "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+        "9": ["01110", "10001", "10001", "01111", "00001", "00001", "01110"],
+        ".": ["0", "0", "0", "0", "0", "0", "1"]
     ]
     func path(in rect: CGRect) -> Path {
         let glyphs = text.compactMap { Self.digits[$0] }

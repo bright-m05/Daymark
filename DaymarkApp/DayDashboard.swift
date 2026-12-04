@@ -18,27 +18,17 @@ struct DayFilterBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Namespace private var indicator
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(DayListFilter.allCases, id: \.self) { filter in
-                Button {
-                    guard selection != filter else { return }
-                    DayHaptics.play(.selection)
-                    withAnimation(reduced ? nil : .easeInOut(duration: 0.22)) { selection = filter }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(filter.title).dayText(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(String(days.filter(filter.includes).count)).dayText(.caption).monospacedDigit().opacity(0.6)
-                    }.frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(selection == filter ? DayDesign.onInk : DayDesign.ink)
-                        .background {
-                            if selection == filter {
-                                Capsule().fill(DayDesign.ink).matchedGeometryEffect(id: "filter", in: indicator)
-                            }
-                        }.contentShape(Capsule())
-                }.buttonStyle(.plain).accessibilityIdentifier("filter-" + filter.rawValue)
-                    .accessibilityAddTraits(selection == filter ? .isSelected : [])
-            }
-        }.padding(4).background(DayDesign.paper, in: Capsule())
+        HStack {
+            Text(l("其他", "Other") + " " + String(max(0, days.filter(selection.includes).count - 1))).dayText(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Menu {
+                ForEach(DayListFilter.allCases, id: \.self) { filter in
+                    Button { selection = filter; DayHaptics.play(.selection) } label: { Text(filter.title) }
+                        .accessibilityIdentifier("filter-" + filter.rawValue)
+                }
+            } label: { HStack(spacing: 6) { Text(selection.title); Image(systemName: "chevron.down").font(.system(size: 10)) }.dayText(.caption).frame(minHeight: 44) }
+                .accessibilityIdentifier("filter-menu")
+        }
     }
 }
 
@@ -62,55 +52,36 @@ struct DayFocusCard: View {
     }
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 14) {
-                    heading
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(direction).dayText(.caption).foregroundStyle(.secondary)
-                        counter
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(20)
-                footer
-            }
-            .background(DayDesign.paper)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(DayDesign.separator, lineWidth: 0.5) }
-        }.buttonStyle(DayCardPressStyle()).accessibilityElement(children: .ignore)
-            .accessibilityLabel(day.name + ", " + spokenValue)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
-            .accessibilityHint(l("查看详情", "Open details")).accessibilityIdentifier("focus-day")
-    }
-    private var heading: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(day.name).dayText(.body).foregroundStyle(DayDesign.ink).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 8)
-            DaymarkEmblem().fill(DayDesign.accent).frame(width: 24, height: 22)
-        }
-    }
-    @ViewBuilder private var counter: some View {
-        if let value {
-            if value.state == .today {
-                Text(l("就是今天", "Today")).font(.system(size: 20)).foregroundStyle(DayDesign.today).frame(height: 66, alignment: .center)
-            } else {
-                HStack(alignment: .bottom, spacing: 8) {
-                    PixelDayNumber(text: value.days).fill(DayDesign.ink).frame(width: numberWidth, height: 66)
-                    Text(l("天", "DAYS")).dayText(.caption).foregroundStyle(.secondary).padding(.bottom, 2)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(now.formatted(.dateTime.year().month(.wide))).dayText(.caption).foregroundStyle(.secondary)
+                HStack {
+                    ForEach(0..<7, id: \.self) { index in
+                        let cal = Calendar.current
+                        let week = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+                        let date = cal.date(byAdding: .day, value: index, to: week) ?? now
+                        VStack(spacing: 8) {
+                            Text(date.formatted(.dateTime.weekday(.narrow))).dayText(.caption).foregroundStyle(.secondary)
+                            Text(date.formatted(.dateTime.day(.twoDigits))).font(.system(size: 16, design: .monospaced))
+                            Rectangle().fill(cal.isDateInToday(date) ? DayDesign.accent : .clear).frame(width: 6, height: 6)
+                        }.frame(maxWidth: .infinity)
+                    }
+                }.padding(.bottom, 8)
+                Text(day.name).font(.system(size: 20, weight: .medium)).lineLimit(1).truncationMode(.tail)
+                Text(direction).dayText(.caption).foregroundStyle(.secondary)
+                if let value {
+                    if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: 20)).frame(height: 77) }
+                    else {
+                        HStack(alignment: .bottom, spacing: 8) {
+                            PixelDayNumber(text: value.days).fill(DayDesign.ink).frame(width: min(290, numberWidth * 77 / 66), height: 77)
+                            Text(l("天", "d")).dayText(.body)
+                        }
+                    }
                 }
-            }
-        }
+                if day.kind == .record { DayHistoryGrid(day: day, now: now).padding(.top, 8) }
+            }.foregroundStyle(DayDesign.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+        }.buttonStyle(.plain).accessibilityElement(children: .ignore)
+            .accessibilityLabel(day.name + ", " + spokenValue).accessibilityIdentifier("focus-day")
     }
-    private var footer: some View {
-        HStack {
-            Text(day.kind == .record ? "DAYS SINCE." : "DAYS UNTIL.")
-                .font(.system(size: 10, weight: .medium, design: .monospaced)).tracking(1.6)
-            Spacer()
-            Text(l("查看日子", "Open day")).dayText(.caption)
-            Image(systemName: "arrow.up.right").font(.system(size: 12))
-        }.foregroundStyle(.white).padding(.horizontal, 20).frame(minHeight: 44)
-            .background(DayDesign.accentSolid)
-    }
-
 }
 
 struct DayCardPressStyle: ButtonStyle {

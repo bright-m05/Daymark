@@ -3,6 +3,7 @@ import SwiftUI
 /// The wheel edits a temporary value; dismissal never commits accidentally.
 struct DayDateSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var date: Date
     let timeOnly: Bool
     let lunar: Bool
@@ -30,6 +31,6 @@ struct DayDateSheet: View {
             }
             Spacer(minLength: 0)
         }.padding(.top, 12).background(DayDesign.canvas)
-            .presentationDetents([.height(390)]).presentationDragIndicator(.visible)
+            .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(390)]).presentationDragIndicator(.visible)
     }
 }

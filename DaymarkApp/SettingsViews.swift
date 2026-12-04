@@ -12,12 +12,13 @@ struct ProfileView: View {
     var body: some View {
         let avatarURL = store.imageURL(store.snapshot.preferences.avatar)
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 24) {
                 PhotosPicker(selection: $photo, matching: .images) {
                     AvatarView(file: avatarURL, size: 78)
                         .overlay(alignment: .bottomTrailing) { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) }
                 }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 16)
-                Text(store.snapshot.preferences.name).dayText(.title).padding(.top, -8)
+                Text(store.snapshot.preferences.name).font(.title2.weight(.semibold)).padding(.top, -8)
+                Text(l("本机资料", "Local profile")).dayText(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 PaperGroup {
                     Button { editingName = true } label: {
                         SettingsRow(title: l("用户名", "Name")) { Text(store.snapshot.preferences.name).foregroundStyle(.secondary).lineLimit(1); RowChevron() }
@@ -60,6 +61,9 @@ struct ProfileView: View {
 private struct ProfileNameEditor: View {
     @State private var name: String
     @State private var error: String?
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     let save: (String) throws -> Void
     init(initialName: String, save: @escaping (String) throws -> Void) {
         _name = State(initialValue: initialName); self.save = save
@@ -67,22 +71,24 @@ private struct ProfileNameEditor: View {
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text(l("修改用户名", "Edit name")).font(.system(size: 17))
-                Spacer()
+            DayTopBar {
+                Button(l("取消", "Cancel")) { focused = false; dismiss() }
+            } trailing: {
                 Button(l("完成", "Done")) {
-                    do { try save(trimmed) } catch { self.error = error.localizedDescription }
-                }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    .disabled(trimmed.isEmpty || trimmed.count > 60).accessibilityIdentifier("save-profile-name")
-            }
-            TextField(l("用户名", "Name"), text: $name).dayText(.body)
+                    do { focused = false; try save(trimmed) } catch { self.error = error.localizedDescription }
+                }.disabled(trimmed.isEmpty || trimmed.count > 60).accessibilityIdentifier("save-profile-name")
+            }.padding(.horizontal, -24)
+            Text(l("修改用户名", "Edit name")).font(.title2.weight(.semibold))
+            TextField(l("用户名", "Name"), text: $name).dayText(.body).focused($focused)
+                .submitLabel(.done).onChange(of: name) { _, _ in error = nil }
                 .padding(.vertical, 12).overlay(alignment: .bottom) { Hairline() }.accessibilityIdentifier("profile-name")
             Text(error ?? l("最多 60 个字符", "Up to 60 characters")).dayText(.caption).foregroundStyle(.secondary)
             Spacer()
-        }.padding(24).presentationDetents([.height(260)]).presentationDragIndicator(.visible)
+        }.padding(24).background(DayDesign.canvas).presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(320)]).presentationDragIndicator(.visible)
     }
 }
 struct LanguageView: View {
+    @ScaledMetric(relativeTo: .body) private var previewHeight: CGFloat = 184
     @Bindable var store: DayStore
     private func translated(_ chinese: String, _ english: String) -> String {
         l(chinese, english, language: store.language)
@@ -90,8 +96,8 @@ struct LanguageView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                Text(translated("语言", "Language")).font(.title2.weight(.semibold)).padding(.top, 20)
                 PaperGroup {
-                    GroupCaption(translated("选择语言", "Choose language"))
                     ForEach(AppLanguage.allCases, id: \.self) { option in
                         Hairline()
                         Button {
@@ -99,26 +105,26 @@ struct LanguageView: View {
                             store.perform(feedback: .selection) { var p = store.snapshot.preferences; p.language = option; try store.preferences(p) }
                         } label: {
                             SettingsRow(title: option == .system ? translated("跟随系统", "System") : option == .zh ? "简体中文" : "English") {
-                                Image(systemName: store.language == option ? "checkmark.circle.fill" : "circle").foregroundStyle(store.language == option ? DayDesign.accent : Color.secondary.opacity(0.25))
+                                Image(systemName: "checkmark").foregroundStyle(DayDesign.accent).opacity(store.language == option ? 1 : 0)
                             }
                         }.buttonStyle(.plain).accessibilityIdentifier("language-" + option.rawValue)
                     }
                 }
-                PaperGroup {
+                VStack(alignment: .leading, spacing: 12) {
                     GroupCaption(translated("切换示例", "Preview"))
-                    Hairline()
-                    SettingsRow(title: translated("下一次旅行", "Next adventure")) {
-                        Text(translated("还有 28 天", "28 days until")).foregroundStyle(DayDesign.countdown)
-                    }
-                    Hairline()
-                    SettingsRow(title: translated("开始跑步", "Started running")) {
-                        Text(translated("已经 16 天", "16 days since")).foregroundStyle(DayDesign.record)
-                    }
+                    CalendarBookView(day: languagePreview, language: store.language)
+                        .frame(height: max(184, previewHeight))
                 }
             }.padding(DayDesign.spacing)
         }
     }
+    private var languagePreview: DayRecord {
+        let calendar = Calendar(identifier: .gregorian)
+        let date = calendar.date(byAdding: .day, value: 28, to: Date()) ?? Date()
+        return DayRecord(name: translated("下一次旅行", "Next adventure"), kind: .countdown, date: CivilDate(date, calendar: calendar))
+    }
 }
+
 struct AboutView: View {
     @Bindable var store: DayStore
     @Binding var path: [DayRoute]
@@ -126,12 +132,9 @@ struct AboutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 12) {
-                        Text("Daymark").font(.system(size: 38, weight: .medium))
-                        DaymarkEmblem().fill(DayDesign.accent).frame(width: 30, height: 28)
-                    }
+                    BrandLockup(fontSize: 44)
                     Text("Days since. Days until.").dayText(.secondary).foregroundStyle(.secondary)
-                }.padding(.top, 16).padding(.bottom, 4)
+                }.padding(.top, 40).padding(.bottom, 12)
                 PaperGroup {
                     Button { path.append(.widgets) } label: {
                         SettingsRow(title: l("小组件", "Widgets")) { chevron }
@@ -172,9 +175,19 @@ struct BackupView: View {
     var body: some View {
         SecondaryScreen(parent: l("关于", "About")) { EmptyView() } content: {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(l("数据备份", "Data backup")).font(.title2.weight(.semibold))
+                        Text(l("保存一份完整记录。\n换了设备，日子也不会丢。", "Keep a complete copy.\nBring your days to a new device.")).dayText(.secondary).foregroundStyle(.secondary)
+                    }.padding(.top, 20)
                     PaperGroup {
-                        GroupCaption(l("完整备份", "Full backup"))
+                        GroupCaption(l("本机资料", "Local library"))
+                        Text(l("\(store.snapshot.events.count) 个日子 · \(store.snapshot.events.reduce(0) { $0 + $1.chapters.count }) 个子日历", "\(store.snapshot.events.count) days · \(store.snapshot.events.reduce(0) { $0 + $1.chapters.count }) chapters"))
+                            .dayText(.title).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(l("含日历样式与个人头像", "Includes calendar styles and profile photo")).dayText(.caption).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+                    }
+                    PaperGroup {
                         Hairline()
                         Button {
                             do { document = BackupDocument(data: try store.backup()); exporting = true }

@@ -13,12 +13,13 @@ struct DayDetailView: View {
             ScrollView {
                 if let event {
                     VStack(spacing: 24) {
-                        TimelineView(.periodic(from: .now, by: 60)) { context in
+                        TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
                             CalendarBookView(day: event, now: context.date, assetDirectory: store.assets, language: store.language)
-                                .frame(width: 280, height: 280)
+                                .frame(height: event.time != nil && event.detailed ? 208 : 184)
                                 .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform(feedback: .selection) { try store.save(copy) } } }
                                 .accessibilityHint(event.time != nil ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
                         }.padding(.top, 12)
+                        if event.kind == .record { DayHistoryGrid(day: event).padding(.horizontal, 16) }
                         if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
                         PaperGroup {
                             Button { guard store.snapshot.defaultDayID != id else { return }; store.perform(feedback: .success) { try store.setDefault(id); store.message = l("已设为默认小组件日子", "Default widget day updated") } } label: {
@@ -110,5 +111,41 @@ struct ChapterEditorView: View {
             event.chapters[index] = try event.chapters[index].edited(name: name.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end)
             try store.save(event); DayHaptics.play(.success); dismiss()
         } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
+    }
+}
+
+struct ChapterDetailView: View {
+    @Bindable var store: DayStore
+    let parentID: UUID
+    let chapterID: UUID
+    @Binding var path: [DayRoute]
+    private var parent: DayRecord? { store.snapshot.events.first { $0.id == parentID } }
+    private var chapter: DayChapter? { parent?.chapters.first { $0.id == chapterID } }
+    var body: some View {
+        SecondaryScreen(parent: l("详情", "Details")) {
+            Button(l("编辑", "Edit")) { path.append(.editChapter(parentID, chapterID)) }.accessibilityIdentifier("edit-chapter")
+        } content: {
+            ScrollView {
+                if let parent, let chapter {
+                    let calendar = chapterCalendar(chapter)
+                    let day = chapterDay(parent, chapter, calendar)
+                    VStack(spacing: 24) {
+                        CalendarBookView(day: day, now: chapter.end, assetDirectory: store.assets, language: store.language, endDate: chapter.end, frozenValue: chapter.value)
+                            .frame(height: chapter.precise ? 208 : 184)
+                        DayHistoryGrid(day: day, now: chapter.end, archived: true)
+                    }.padding(DayDesign.spacing)
+                }
+            }
+        }
+    }
+    private func chapterCalendar(_ chapter: DayChapter) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = chapter.timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+        return calendar
+    }
+    private func chapterDay(_ parent: DayRecord, _ chapter: DayChapter, _ calendar: Calendar) -> DayRecord {
+        var day = DayRecord(name: chapter.name, kind: .record, date: CivilDate(chapter.start, calendar: calendar), time: chapter.precise ? ClockTime(hour: calendar.component(.hour, from: chapter.start), minute: calendar.component(.minute, from: chapter.start)) : nil, detailed: chapter.precise)
+        day.appearance = parent.appearance
+        return day
     }
 }

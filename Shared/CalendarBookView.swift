@@ -1,102 +1,115 @@
 import SwiftUI
 import DaymarkCore
 
-/// Shared by editor, detail and WidgetKit. No page-specific calendar variants.
+enum CalendarBookDensity { case regular, compact, widget }
+
+/// One face and appearance model across editing, details and the actual extension.
 struct CalendarBookView: View {
     let day: DayRecord
     var now: Date = Date()
     var assetDirectory: URL? = nil
     var language: AppLanguage = .system
+    var density: CalendarBookDensity = .regular
+    var endDate: Date? = nil
+    var frozenValue: DayValue? = nil
     private var theme: CalendarTheme { day.appearance.theme }
+    private var value: DayValue? { frozenValue ?? (try? DayCounter.value(for: day, now: endDate ?? now)) }
+    private var precise: Bool { day.detailed && day.time != nil }
     private var ink: Color {
-        if theme == .custom || theme == .solid { return Color(hex: day.appearance.foreground) }
-        return theme == .retro ? Color(hex: "634735") : theme == .classic ? Color(hex: "474A4D") : Color(hex: "365E99")
+        switch theme {
+        case .classic: DayDesign.ink
+        case .retro: Color(hex: "FFF1DF")
+        case .minimal: Color(hex: "45667B")
+        case .solid, .custom: Color(hex: day.appearance.foreground)
+        }
     }
-    private var value: DayValue? { try? DayCounter.value(for: day, now: now) }
     private func text(_ zh: String, _ en: String) -> String { l(zh, en, language: language) }
     var body: some View {
-        GeometryReader { geometry in
-            let size = geometry.size
+        GeometryReader { proxy in
+            let compact = density == .compact
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    Text(day.name).lineLimit(1).minimumScaleFactor(0.7)
-                    Spacer(minLength: 0)
-                    if theme == .classic { Image(systemName: "calendar").font(.system(size: 12)) }
-                }
-                .font(.system(size: 15, weight: .regular))
-                .padding(.horizontal, 16)
-                .frame(height: size.height * 0.24)
-                .background(header)
-                Hairline()
-                VStack(spacing: 6) {
-                    Text(direction).font(.system(size: 12)).opacity(0.7)
-                    if let value {
-                        if value.state == .today { Text(text("就是今天", "Today")).font(.system(size: 20)) }
-                        else {
-                            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                                if day.detailed && day.time != nil {
-                                    number(String(value.totalMinutes / 1440), unit: text("天", "d"), size: size.height * 0.26)
-                                    number(String(value.totalMinutes % 1440 / 60), unit: text("时", "h"), size: size.height * 0.26)
-                                    number(String(value.totalMinutes % 60), unit: text("分", "m"), size: size.height * 0.26)
-                                } else { number(value.days, unit: text("天", "d"), size: size.height * 0.26) }
-                            }.lineLimit(1).minimumScaleFactor(0.32).padding(.horizontal, 12)
-                        }
-                    } else { Text(text("日期暂不可用", "Date unavailable")).font(.caption) }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack {
-                    Text(day.calendarStyle == .lunar ? text("农历", "Lunar") : "DAYMARK")
-                    Spacer()
-                    Image(systemName: day.kind == .record ? "sun.max" : "sparkle")
-                }.font(.system(size: 10, weight: .medium)).tracking(1.5).opacity(0.65)
-                    .padding(.horizontal, 16).frame(height: size.height * 0.15)
-                    .overlay(alignment: .top) { Rectangle().fill(ink.opacity(0.15)).frame(height: 0.5).padding(.horizontal, 14) }
-                    .background(ink.opacity(0.035))
-            }
-            .foregroundStyle(ink)
-            .background { background }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(ink.opacity(0.18), lineWidth: 0.7) }
-            .overlay(alignment: .bottom) {
-                if theme != .custom {
-                    Capsule().fill(ink.opacity(0.12)).frame(height: 1).padding(.horizontal, 18).offset(y: -4)
-                }
-            }
-        }.accessibilityElement(children: .combine).accessibilityIdentifier("calendar-book")
-    }
-    private func number(_ value: String, unit: String, size: CGFloat) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(value).font(.system(size: size, weight: .light, design: .rounded)).monospacedDigit()
-            Text(unit).font(.system(size: 11))
-        }
-    }
-    private var header: Color {
-        theme == .classic ? Color(hex: "D7C7AC").opacity(0.35) : ink.opacity(theme == .retro ? 0.08 : 0.045)
-    }
-    @ViewBuilder private var background: some View {
-        if theme == .custom, let photo = day.appearance.photo, let root = assetDirectory,
-           let image = UIImage(contentsOfFile: root.appendingPathComponent(photo).path) {
-            GeometryReader { proxy in Image(uiImage: image).resizable().scaledToFill().frame(width: proxy.size.width, height: proxy.size.height).clipped() }
-        } else {
-            (theme == .retro ? Color(hex: "EFE4D0") : theme == .classic ? Color(hex: "FFFCF5") : theme == .solid || theme == .custom ? Color(hex: day.appearance.background) : Color(hex: "F9FCFF"))
-        }
-        if theme == .minimal || theme == .retro {
-            Canvas { context, canvas in
-                var lines = Path()
-                if theme == .minimal {
-                    for x in stride(from: CGFloat(0), through: canvas.width, by: 10) { lines.move(to: CGPoint(x: x, y: 0)); lines.addLine(to: CGPoint(x: x, y: canvas.height)) }
-                    for y in stride(from: CGFloat(0), through: canvas.height, by: 10) { lines.move(to: CGPoint(x: 0, y: y)); lines.addLine(to: CGPoint(x: canvas.width, y: y)) }
+                if compact {
+                    HStack(alignment: .lastTextBaseline, spacing: 16) {
+                        Text(day.name).font(.system(size: 16)).lineLimit(1).truncationMode(.tail)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        count(height: 42).fixedSize(horizontal: false, vertical: true)
+                    }.frame(maxHeight: .infinity)
                 } else {
-                    for row in 0..<60 {
-                        let y = CGFloat(row) * 6
-                        lines.move(to: CGPoint(x: 0, y: y))
-                        lines.addCurve(to: CGPoint(x: canvas.width, y: y + 3), control1: CGPoint(x: canvas.width * 0.33, y: y - CGFloat(row % 5) * 4), control2: CGPoint(x: canvas.width * 0.7, y: y + CGFloat(row % 7) * 3))
+                    Text(day.name).font(.system(size: density == .widget ? 13 : 18)).lineLimit(1).truncationMode(.tail)
+                        .padding(.bottom, 8)
+                    count(height: density == .widget ? (precise ? 33 : 42) : 56)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+                Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, 10)
+                Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(height: 28, alignment: .bottomLeading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }.padding(density == .widget ? 16 : 20)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .foregroundStyle(ink).background { background }
+                .clipShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
+        }.accessibilityElement(children: .ignore)
+            .accessibilityLabel(day.name + ", " + direction + " " + (value?.state == .today ? text("就是今天", "Today") : (value?.days ?? "—") + text("天", " days")) + ", " + dateLabel)
+            .accessibilityIdentifier("calendar-book")
+    }
+    @ViewBuilder private func count(height: CGFloat) -> some View {
+        if let value {
+            if value.state == .today {
+                HStack(spacing: 12) {
+                    DaymarkEmblem().fill(ink).frame(width: 42, height: 42)
+                    Text(text("就是今天", "Today")).font(.system(size: 20))
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(direction).font(.system(size: density == .widget ? 11 : 12))
+                    HStack(alignment: .bottom, spacing: 6) {
+                        let number = precise ? String(value.totalMinutes / 1440) : value.days
+                        PixelDayNumber(text: number).fill(ink)
+                            .frame(width: min(numberWidth(number, height: height), density == .widget ? 120 : density == .compact ? 150 : 270), height: height)
+                        Text(text("天", "d")).font(.system(size: 12)).padding(.bottom, 1)
+                    }
+                    if precise && density != .compact {
+                        Text("\(value.totalMinutes % 1440 / 60) " + text("时", "h") + "  \(value.totalMinutes % 60) " + text("分", "m"))
+                            .font(.system(size: 16, design: .monospaced)).lineLimit(1)
                     }
                 }
-                context.stroke(lines, with: .color(ink.opacity(theme == .retro ? 0.10 : 0.065)), lineWidth: 0.5)
+            }
+        } else { Text(text("日期暂不可用", "Date unavailable")).font(.caption) }
+    }
+    private func numberWidth(_ number: String, height: CGFloat) -> CGFloat {
+        CGFloat(number.reduce(0) { $0 + ($1 == "." ? 2 : 6) } - 1) * height / 7
+    }
+    private var dateLabel: String {
+        let d = day.date
+        let first = String(format: "%04d.%02d.%02d", d.year, d.month, d.day)
+        guard let endDate else { return first }
+        let end = CivilDate(endDate)
+        return first + " — " + String(format: "%04d.%02d.%02d", end.year, end.month, end.day)
+    }
+    @ViewBuilder private var background: some View {
+        switch theme {
+        case .classic: DayDesign.paper
+        case .solid: Color(hex: day.appearance.background)
+        case .retro:
+            GeometryReader { g in Image("WalnutTexture").resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped() }
+            Color(hex: "76513A").opacity(0.70)
+        case .custom:
+            if let photo = day.appearance.photo, let root = assetDirectory,
+               let image = UIImage(contentsOfFile: root.appendingPathComponent(photo).path) {
+                GeometryReader { g in Image(uiImage: image).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped() }
+                LinearGradient(colors: [.black.opacity(0.40), .black.opacity(0.15), .black.opacity(0.45)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            } else { Color(hex: day.appearance.background) }
+        case .minimal:
+            Color(hex: "F0F6FA")
+            Canvas { context, size in
+                var path = Path()
+                for x in stride(from: CGFloat(0), through: size.width, by: 12) { path.move(to: CGPoint(x: x,y: 0)); path.addLine(to: CGPoint(x: x,y: size.height)) }
+                for y in stride(from: CGFloat(0), through: size.height, by: 12) { path.move(to: CGPoint(x: 0,y: y)); path.addLine(to: CGPoint(x: size.width,y: y)) }
+                context.stroke(path, with: .color(Color(hex: "45667B").opacity(0.14)), lineWidth: 0.5)
             }.accessibilityHidden(true)
         }
     }
     private var direction: String {
-        switch value?.state { case .countdown: text("还有", "Until"); case .record: text("已经", "Since"); case .past: text("过去", "Past"); default: " " }
+        switch value?.state { case .countdown: text("还有", "Until"); case .record: text("已经", "Since"); case .past: text("过去", "Past"); default: "" }
     }
 }

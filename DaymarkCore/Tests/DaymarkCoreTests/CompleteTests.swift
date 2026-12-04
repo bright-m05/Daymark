@@ -136,3 +136,27 @@ import Testing
     #expect(result.widgetProfiles[1].dayID == result.events[1].id)
     #expect(result.widgetProfiles[1].dayID != original.id)
 }
+
+@Test func chapterNumberingIgnoresCustomNamesAndHandlesIntegerLimit() throws {
+    var e = try day().archiving(at: date("2026-12-10 12:00"), calendar: calendar())
+    e.chapters[0].name = "1234"
+    #expect(try e.archiving(at: date("2026-12-12 12:00"), calendar: calendar()).chapters.last?.name == "子日历_2")
+    e.chapters[0].name = "子日历_\(Int.max)"
+    #expect(try e.archiving(at: date("2026-12-12 12:00"), calendar: calendar()).chapters.last?.name == "子日历_2")
+    e.chapters[0].name = "子日历_12"
+    #expect(try e.archiving(at: date("2026-12-12 12:00"), calendar: calendar()).chapters.last?.name == "子日历_13")
+}
+
+@Test func chapterNumberingRejectsMalformedPrefixesAndAvoidsFallbackCollisions() throws {
+    var e = try day().archiving(at: date("2026-12-10 12:00"), calendar: calendar())
+    for name in ["1234", "训练子日历_1234", "子日历_子日历_1234", "子日历_+1234", "子日历_-1", "子日历_0", "子日历_１２３４", "子日历_999999999999999999999999"] {
+        e.chapters[0].name = name
+        #expect(try e.archiving(at: date("2026-12-12 12:00"), calendar: calendar()).chapters.last?.name == "子日历_2")
+    }
+    e.chapters[0].name = "子日历_\(Int.max)"
+    var other = e.chapters[0]; other.id = UUID(); other.name = "子日历_3"
+    e.chapters.append(other)
+    let result = try e.archiving(at: date("2026-12-12 12:00"), calendar: calendar())
+    #expect(result.chapters.last?.name == "子日历_2")
+    #expect(Set(result.chapters.map(\.name)).count == result.chapters.count)
+}

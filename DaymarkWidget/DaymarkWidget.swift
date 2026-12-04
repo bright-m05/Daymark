@@ -67,7 +67,7 @@ struct DayWidgetView: View {
         .widgetURL(entry.day.flatMap { URL(string: "daymark://day/" + $0.id.uuidString) })
     }
     private func face(_ day: DayRecord) -> some View {
-        CalendarBookView(day: day, now: entry.date, assetDirectory: SharedAccess.resolve().directory?.appendingPathComponent("assets"), language: entry.language)
+        CalendarBookView(day: day, now: entry.date, assetDirectory: SharedAccess.resolve().directory?.appendingPathComponent("assets"), language: entry.language, density: .widget)
     }
 }
 @main
