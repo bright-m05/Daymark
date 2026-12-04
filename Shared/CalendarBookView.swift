@@ -69,10 +69,7 @@ struct CalendarBookView: View {
     @ViewBuilder private func count(height: CGFloat) -> some View {
         if let value {
             if value.state == .today {
-                HStack(spacing: 12) {
-                    DaymarkEmblem().fill(ink).frame(width: 42, height: 42)
-                    Text(text("就是今天", "Today")).font(.system(size: 20))
-                }
+                Text(text("就是今天", "Today")).font(.system(size: 20))
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(direction).font(.system(size: density == .widget ? 11 : 12))

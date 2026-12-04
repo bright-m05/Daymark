@@ -1,3 +1,7 @@
+## 1.5.1 — 2026-12-04
+
+- Remove the decorative hatch mark beside Today in the shared calendar face; keep the 20pt text and App icon.
+
 ## 1.5.0 — 2026-12-04
 
 - Port the paper/grid HTML design to shared native app and widget components.
