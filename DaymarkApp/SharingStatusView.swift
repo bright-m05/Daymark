@@ -36,7 +36,7 @@ struct SharingStatusView: View {
                         ForEach(store.snapshot.widgetProfiles) { profile in
                             Button { selectedProfile = profile; editingProfile = true } label: {
                                 SettingsRow(title: profile.name) { RowChevron() }
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityIdentifier("widget-profile-" + profile.name)
                             Hairline()
                         }
                         Button { selectedProfile = nil; editingProfile = true } label: {
@@ -53,7 +53,7 @@ struct SharingStatusView: View {
                             if let receipt = store.receipt { Text(l("小组件读取：", "Widget read: ") + String(receipt.revision.uuidString.prefix(8))) }
                             Text(l("SideStore 安装时保留小组件扩展。续签和更新请覆盖安装，不要先卸载。", "Keep the widget extension when installing with SideStore. Renew or update in place without uninstalling."))
                         }.dayText(.caption).foregroundStyle(.secondary).padding(.top, 12).frame(maxWidth: .infinity, alignment: .leading)
-                    }.dayText(.secondary)
+                    }.dayText(.secondary).accessibilityIdentifier("widget-connection-details")
                 }.padding(DayDesign.spacing)
             }
         }.confirmationDialog(l("选择用于小组件的数据", "Choose the widget library"), isPresented: $resolving, titleVisibility: .visible) {
@@ -110,7 +110,7 @@ struct WidgetProfileEditor: View {
                     try store.saveWidget(WidgetProfile(id: existing?.id ?? UUID(), name: name.trimmingCharacters(in: .whitespacesAndNewlines), dayID: dayID, detailed: detailed))
                     nameFocused = false; dismiss()
                 } catch { self.error = error.localizedDescription }
-            }.disabled(dayID == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }.disabled(dayID == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("save-widget-profile")
         } content: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
@@ -123,15 +123,15 @@ struct WidgetProfileEditor: View {
                     PaperGroup {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(l("配置名称", "Configuration name")).dayText(.caption).foregroundStyle(.secondary)
-                            TextField(l("配置名称", "Configuration name"), text: $name).dayText(.body).focused($nameFocused).frame(minHeight: 44)
+                            TextField(l("配置名称", "Configuration name"), text: $name).dayText(.body).focused($nameFocused).frame(minHeight: 44).accessibilityIdentifier("widget-profile-name")
                         }.padding(.vertical, 12)
                         Hairline()
                         Picker(l("展示日子", "Day"), selection: $dayID) {
                             ForEach(store.snapshot.events) { event in Text(event.name).tag(Optional(event.id)) }
-                        }.pickerStyle(.menu).dayText(.body).frame(minHeight: 64).tint(DayDesign.accent)
+                        }.pickerStyle(.menu).dayText(.body).frame(minHeight: 64).tint(DayDesign.accent).accessibilityIdentifier("widget-profile-day")
                         Hairline()
                         Toggle(l("显示完整时间", "Show full time"), isOn: $detailed).dayText(.body).frame(minHeight: 64)
-                            .tint(DayDesign.accent).disabled(selectedDay?.time == nil)
+                            .tint(DayDesign.accent).disabled(selectedDay?.time == nil).accessibilityIdentifier("widget-profile-detailed")
                     }
                     Text(l("仅精确到时分的日子支持完整时间。每个小组件可以单独设置。", "Full time is available for days with an exact time. Each widget can have its own configuration.")).dayText(.secondary).foregroundStyle(.secondary)
                     if let error { Text(error).dayText(.caption).foregroundStyle(.red) }

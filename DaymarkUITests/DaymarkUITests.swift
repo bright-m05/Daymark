@@ -275,6 +275,105 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertFalse(app.buttons["acceptance-next"].isEnabled)
     }
 
+    @MainActor func testWidgetConfigurationAndScreenshots() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        // Create through the actual editor: exact-time data is required to test the toggle.
+        let eventName = "配置验收日子-" + String(UUID().uuidString.prefix(4))
+        app.buttons["add-day"].tap()
+        let eventField = app.textFields["day-name"]
+        XCTAssertTrue(eventField.waitForExistence(timeout: 5))
+        eventField.tap(); dismissKeyboardTutorial(in: app); eventField.typeText(eventName + "\n")
+        let precise = app.switches["precise-time"]
+        for _ in 0..<4 where !precise.isHittable { app.swipeUp() }
+        XCTAssertTrue(precise.isHittable)
+        precise.tap()
+        XCTAssertEqual(precise.value as? String, "1")
+        app.buttons["save-day"].tap()
+        XCTAssertTrue(app.buttons["day-" + eventName].waitForExistence(timeout: 5))
+
+        func openConfigurations() {
+            app.buttons["open-sidebar"].tap()
+            XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
+            app.buttons["sidebar-about"].tap()
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+            XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
+            app.buttons["about-widgets"].tap()
+            XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 5))
+        }
+        func reveal(_ element: XCUIElement) {
+            for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+            XCTAssertTrue(element.isHittable)
+        }
+        openConfigurations()
+        capture("30-sharing-guide")
+        let addProfile = app.buttons["add-widget-profile"]
+        reveal(addProfile)
+        capture("31-sharing-status-and-configurations")
+        addProfile.tap()
+        let field = app.textFields["widget-profile-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        capture("32-widget-configuration-create")
+        let dayPicker = app.buttons["widget-profile-day"]
+        reveal(dayPicker)
+        dayPicker.tap()
+        let dayChoice = app.buttons[eventName]
+        XCTAssertTrue(dayChoice.waitForExistence(timeout: 5))
+        capture("33-widget-configuration-day-picker")
+        dayChoice.tap()
+        let detailed = app.switches["widget-profile-detailed"]
+        reveal(detailed)
+        XCTAssertTrue(detailed.isEnabled)
+        XCTAssertEqual(detailed.value as? String, "0")
+        detailed.tap()
+        XCTAssertEqual(detailed.value as? String, "1")
+        let originalName = try XCTUnwrap(field.value as? String)
+        capture("34-widget-configuration-precise")
+        app.buttons["save-widget-profile"].tap()
+        let saved = app.buttons["widget-profile-" + originalName]
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        reveal(saved)
+        capture("35-widget-configuration-saved")
+        saved.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, originalName)
+        XCTAssertTrue((dayPicker.label + " " + (dayPicker.value as? String ?? "")).contains(eventName))
+        XCTAssertEqual(detailed.value as? String, "1")
+        field.tap(); dismissKeyboardTutorial(in: app); field.typeText("验收")
+        let editedName = try XCTUnwrap(field.value as? String)
+        XCTAssertNotEqual(editedName, originalName)
+        // A real scroll dismisses the keyboard, exposing the full-time control.
+        app.swipeUp()
+        reveal(detailed)
+        detailed.tap()
+        XCTAssertEqual(detailed.value as? String, "0")
+        capture("36-widget-configuration-edit")
+        app.buttons["save-widget-profile"].tap()
+        let edited = app.buttons["widget-profile-" + editedName]
+        XCTAssertTrue(edited.waitForExistence(timeout: 5))
+        XCTAssertFalse(saved.exists)
+        // Relaunch proves the configuration was persisted, not just locally displayed.
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
+        openConfigurations()
+        reveal(edited)
+        edited.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, editedName)
+        XCTAssertTrue((dayPicker.label + " " + (dayPicker.value as? String ?? "")).contains(eventName))
+        XCTAssertEqual(detailed.value as? String, "0")
+        capture("37-widget-configuration-relaunch")
+        app.buttons["back"].tap()
+        let connection = app.descendants(matching: .any).matching(identifier: "widget-connection-details").firstMatch
+        reveal(connection)
+        connection.tap()
+        app.swipeUp()
+        capture("38-sharing-connection-details")
+    }
+
     /// Real systemSmall WidgetKit installation, independent of the in-app gallery.
     /// Uses only public XCTest UI interaction; system UI drift is reported as skip.
     @MainActor func testWidgetKitHomeScreenInstallationAndScreenshot() throws {
