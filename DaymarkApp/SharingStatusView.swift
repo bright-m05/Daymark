@@ -4,8 +4,7 @@ import DaymarkCore
 struct SharingStatusView: View {
     @Bindable var store: DayStore
     @State private var resolving = false
-    @State private var editingProfile = false
-    @State private var selectedProfile: WidgetProfile?
+    @State private var profileRoute: WidgetProfileRoute?
     var body: some View {
         SecondaryScreen(parent: l("关于", "About")) { EmptyView() } content: {
             ScrollView {
@@ -34,12 +33,12 @@ struct SharingStatusView: View {
                     }
                     PaperGroup {
                         ForEach(store.snapshot.widgetProfiles) { profile in
-                            Button { selectedProfile = profile; editingProfile = true } label: {
+                            Button { profileRoute = WidgetProfileRoute(existing: profile) } label: {
                                 SettingsRow(title: profile.name) { RowChevron() }
                             }.buttonStyle(.plain).accessibilityIdentifier("widget-profile-" + profile.name)
                             Hairline()
                         }
-                        Button { selectedProfile = nil; editingProfile = true } label: {
+                        Button { profileRoute = WidgetProfileRoute(existing: nil) } label: {
                             SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
                         }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
                     }
@@ -60,8 +59,16 @@ struct SharingStatusView: View {
             Button(l("使用本机数据", "Use local data")) { store.perform { try store.resolveStorageConflict(useLocal: true) } }
             Button(l("使用共享数据", "Use shared data")) { store.perform { try store.resolveStorageConflict(useLocal: false) } }
         } message: { Text(l("请先导出当前备份。被替换的原数据文件会保留；如需两份都保留，请先通过备份合并。", "Export a backup first. Replaced files are retained. To keep both, merge using backup import first.")) }
-        .sheet(isPresented: $editingProfile) { WidgetProfileEditor(store: store, existing: selectedProfile) }
+        .sheet(item: $profileRoute) { route in
+            WidgetProfileEditor(store: store, existing: route.existing).id(route.id)
+        }
     }
+}
+
+/// The presentation and its payload change atomically, including the first edit after launch.
+private struct WidgetProfileRoute: Identifiable {
+    let id = UUID()
+    let existing: WidgetProfile?
 }
 
 /// The guide and connection surfaces use one 16/12/24 spacing and 14/12 type system.

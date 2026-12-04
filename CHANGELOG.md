@@ -3,6 +3,7 @@
 - Port the paper/grid HTML design to shared native app and widget components.
 - Add frozen chapter detail before editing; align app counter refresh to minute boundaries.
 - Fix integer overflow caused by user-edited chapter numbering.
+- Preserve the selected widget configuration when opening its editor after relaunch.
 - Expand native screenshot and regression coverage. See docs/native-migration-plan.md for acceptance status.
 
 # Changelog
