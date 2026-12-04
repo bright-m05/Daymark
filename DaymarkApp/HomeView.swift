@@ -141,7 +141,7 @@ struct HomeView: View {
         case .detail(let id): DayDetailView(store: store, id: id, path: $path)
         case .organize: OrganizeView(store: store)
         case .chapter(let id, let child): ChapterDetailView(store: store, parentID: id, chapterID: child, path: $path)
-        case .editChapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child)
+        case .editChapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child, onDeleted: { path.removeLast(min(2, path.count)) })
         case .widgets: SharingStatusView(store: store)
         case .backup: BackupView(store: store)
         }

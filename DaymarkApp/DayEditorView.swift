@@ -50,7 +50,7 @@ struct DayEditorView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
-                        .frame(height: max(128, previewHeight))
+                        .frame(height: max(precise ? 156 : 128, previewHeight))
                         .onTapGesture { if precise { draft.detailed.toggle() } }
                         .accessibilityIdentifier("toggle-precision")
                         .padding(.top, 8)

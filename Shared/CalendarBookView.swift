@@ -12,6 +12,7 @@ struct CalendarBookView: View {
     var density: CalendarBookDensity = .regular
     var endDate: Date? = nil
     var frozenValue: DayValue? = nil
+    var calendar: Calendar = Calendar(identifier: .gregorian)
     private var theme: CalendarTheme { day.appearance.theme }
     private var value: DayValue? { frozenValue ?? (try? DayCounter.value(for: day, now: endDate ?? now)) }
     private var precise: Bool { day.detailed && day.time != nil }
@@ -44,7 +45,8 @@ struct CalendarBookView: View {
                 Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
                     .lineLimit(1).minimumScaleFactor(0.7).frame(height: 28, alignment: .bottomLeading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(density == .widget ? 16 : 20)
+            }.padding(.horizontal, density == .regular ? 20 : 16)
+                .padding(.vertical, density == .compact ? 12 : density == .widget ? 16 : 20)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .foregroundStyle(ink).background { background }
                 .clipShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
@@ -68,7 +70,7 @@ struct CalendarBookView: View {
                             .frame(width: min(numberWidth(number, height: height), density == .widget ? 120 : density == .compact ? 150 : 270), height: height)
                         Text(text("天", "d")).font(.system(size: 12)).padding(.bottom, 1)
                     }
-                    if precise && density != .compact {
+                    if precise {
                         Text("\(value.totalMinutes % 1440 / 60) " + text("时", "h") + "  \(value.totalMinutes % 60) " + text("分", "m"))
                             .font(.system(size: 16, design: .monospaced)).lineLimit(1)
                     }
@@ -83,7 +85,7 @@ struct CalendarBookView: View {
         let d = day.date
         let first = String(format: "%04d.%02d.%02d", d.year, d.month, d.day)
         guard let endDate else { return first }
-        let end = CivilDate(endDate)
+        let end = CivilDate(endDate, calendar: calendar)
         return first + " — " + String(format: "%04d.%02d.%02d", end.year, end.month, end.day)
     }
     @ViewBuilder private var background: some View {

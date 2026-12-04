@@ -50,7 +50,7 @@ struct DesignAcceptanceGallery: View {
                             .frame(width: 170, height: 170)
                     } else if index / 5 == 1 {
                         CalendarBookView(day: sample, now: reference, assetDirectory: Bundle.main.bundleURL, language: .zh, density: .compact)
-                            .frame(height: 128)
+                            .frame(height: sample.time != nil ? 156 : 128)
                     } else {
                         CalendarBookView(day: sample, now: reference, assetDirectory: Bundle.main.bundleURL, language: .zh, density: .regular)
                             .frame(height: sample.detailed ? 208 : 184)

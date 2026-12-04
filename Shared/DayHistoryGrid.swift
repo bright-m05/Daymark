@@ -6,15 +6,17 @@ struct DayHistoryGrid: View {
     let day: DayRecord
     var now: Date = Date()
     var archived = false
+    var frozenDays: Int? = nil
+    var calendar: Calendar = Calendar(identifier: .gregorian)
     private var dates: [Date] {
         guard day.kind == .record, let value = try? DayCounter.value(for: day, now: now) else { return [] }
-        let count = min(140, value.totalMinutes / 1440)
-        return (0..<count).compactMap { Calendar.current.date(byAdding: .day, value: $0 - count + 1, to: now) }
+        let count = min(140, frozenDays ?? value.totalMinutes / 1440)
+        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0 - count + 1, to: now) }
     }
     private var months: [[Date]] {
         var result: [[Date]] = []
         for date in dates {
-            if let last = result.last?.last, Calendar.current.isDate(last, equalTo: date, toGranularity: .month) { result[result.count - 1].append(date) }
+            if let last = result.last?.last, calendar.isDate(last, equalTo: date, toGranularity: .month) { result[result.count - 1].append(date) }
             else { result.append([date]) }
         }
         return result

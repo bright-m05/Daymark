@@ -60,6 +60,7 @@ struct ChapterEditorView: View {
     @Bindable var store: DayStore
     let parentID: UUID
     let chapterID: UUID
+    var onDeleted: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var start = Date()
@@ -101,7 +102,7 @@ struct ChapterEditorView: View {
                 Button(l("删除", "Delete"), role: .destructive) {
                     guard var event = parent else { return }
                     event.chapters.removeAll { $0.id == chapterID }
-                    do { try store.save(event); DayHaptics.play(.success); dismiss() } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
+                    do { try store.save(event); DayHaptics.play(.success); if let onDeleted { onDeleted() } else { dismiss() } } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
                 }
             }
     }
@@ -130,9 +131,9 @@ struct ChapterDetailView: View {
                     let calendar = chapterCalendar(chapter)
                     let day = chapterDay(parent, chapter, calendar)
                     VStack(spacing: 24) {
-                        CalendarBookView(day: day, now: chapter.end, assetDirectory: store.assets, language: store.language, endDate: chapter.end, frozenValue: chapter.value)
+                        CalendarBookView(day: day, now: chapter.end, assetDirectory: store.assets, language: store.language, endDate: chapter.end, frozenValue: chapter.value, calendar: calendar)
                             .frame(height: chapter.precise ? 208 : 184)
-                        DayHistoryGrid(day: day, now: chapter.end, archived: true)
+                        DayHistoryGrid(day: day, now: chapter.end, archived: true, frozenDays: chapter.value.totalMinutes / 1440, calendar: calendar)
                     }.padding(DayDesign.spacing)
                 }
             }
