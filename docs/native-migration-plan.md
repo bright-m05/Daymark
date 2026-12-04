@@ -14,12 +14,12 @@
 - Fix critical/important failures; record minor visual issues without another aesthetic redesign.
 
 ## Tasks
-- [ ] Audit core requirements; regression tests for confirmed bugs, watch fail then fix and rerun.
-- [ ] Port shared visual components, homepage and details; keep production data bindings and native controls.
-- [ ] Port editor and settings screens to shared style and compact calendar density.
-- [ ] Extend real native screenshot coverage to all relevant screens, states and shared widget renderings; distinguish extension runtime tests from in-app component gallery.
-- [ ] Run core suite and CI iOS builds/UI tests; inspect artifacts and independently review screenshots.
-- [ ] Fix severe findings, report minor findings and platform validation limits; deliver IPA/screenshots.
+- [x] Audit core requirements; regression tests for confirmed bugs, watch fail then fix and rerun.
+- [x] Port shared visual components, homepage and details; keep production data bindings and native controls.
+- [x] Port editor and settings screens to shared style and compact calendar density.
+- [x] Extend real native screenshot coverage to all relevant screens, states and shared widget renderings; distinguish extension runtime tests from in-app component gallery.
+- [x] Run core suite and CI iOS builds/UI tests; inspect artifacts and independently review screenshots.
+- [x] Fix severe findings, report minor findings and platform validation limits; deliver IPA/screenshots.
 
 ## Progress / rulings
 - Existing repository native/ is clean on codex/native-complete; use a dedicated codex branch in that checkout, preserving root HTML work.
@@ -33,3 +33,9 @@
 - Fix pass34d88bc: restore Choose language heading; stable default-widget ID; explicit focus button trait plus scoped return-to-top; dismiss iOS keyboard first-use tutorial during screenshot capture; correct new-event exact-time default to now; replace faulty boolean hatch paths with explicit clipped polygons; child editing respects saved timezone. Native version1.5.0 build2.
 - Build47294188783 succeeded. Final UI run47294193555 in progress. Older c1a0bd4 preview47291915478 failed with pre-fix test issues; no need to re-download unless diagnostic gaps.
 - Await final UI evidence, all-page independent screenshot review, only severe fixes, final package download and report. No aesthetic threshold applies after user stopped HTML UI/UX iteration.
+- Native review:50 screenshots independently scored7.4/10; no visible severe obstruction. Minor issues recorded without redesign.
+- e7ef602 release build47298138109 succeeded; app/widget1.5.0(3), iOS26, IPA ZIP/hash validated. Core30/30 on macOS and Linux.
+- Regression run47297167098 confirmed focus navigation/pinning/detail and accessibility home; failed later because lazy accessibility theme grid requires scroll. Widget picker registered Daymark but label is a non-hittable remote view; switch to observed result cell bounds. ae70d81 targeted rerun47300426192.
+- Configuration run47298151175 exposed real edit-sheet bug after relaunch: existing profile opens as new default. Fix in progress; keep persistence assertion unchanged. All prior create/edit/save steps succeeded, screenshots30–36 obtained.
+
+- Final widget run47303470544:2/2 passed, zero failures. Actual Home Screen reads saved default event; configuration create/edit/relaunch complete. Home/a11y regression passed47300426192. All8 UI methods have scoped passing evidence. Release1.5.0(4) verified; final artifact/report and screenshot review complete subject to documented real-device limits.
