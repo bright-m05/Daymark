@@ -81,6 +81,12 @@ struct ChapterEditorView: View {
         } content: {
             ScrollView {
                 VStack(spacing: 22) {
+                    if let parent, let chapter {
+                        let calendar = savedCalendar(chapter)
+                        let preview = previewDay(parent, chapter, calendar)
+                        CalendarBookView(day: preview, now: end, assetDirectory: store.assets, language: store.language, density: .compact, endDate: end, frozenValue: (try? chapter.edited(name: name, start: start, end: end))?.value ?? chapter.value, calendar: calendar)
+                            .frame(height: chapter.precise ? 156 : 128)
+                    }
                     PaperGroup {
                         TextField(l("子日历名称", "Chapter name"), text: $name).dayText(.body).frame(minHeight: 64)
                         Hairline()
@@ -105,6 +111,16 @@ struct ChapterEditorView: View {
                     do { try store.save(event); DayHaptics.play(.success); if let onDeleted { onDeleted() } else { dismiss() } } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
                 }
             }
+    }
+    private func savedCalendar(_ chapter: DayChapter) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = chapter.timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+        return calendar
+    }
+    private func previewDay(_ parent: DayRecord, _ chapter: DayChapter, _ calendar: Calendar) -> DayRecord {
+        var day = DayRecord(name: name.isEmpty ? chapter.name : name, kind: .record, date: CivilDate(start, calendar: calendar), time: chapter.precise ? ClockTime(hour: calendar.component(.hour, from: start), minute: calendar.component(.minute, from: start)) : nil, detailed: chapter.precise)
+        day.appearance = parent.appearance
+        return day
     }
     private func save() {
         guard var event = parent, let index = event.chapters.firstIndex(where: { $0.id == chapterID }) else { return }

@@ -31,17 +31,25 @@ struct DayHistoryGrid: View {
                     Text(l("每格一天", "One square, one day"))
                     Spacer(minLength: 4)
                     DaymarkEmblem().fill(DayDesign.accent).frame(width: 10, height: 10)
-                    Text((archived ? l("终点 · ", "Ended · ") : l("今天 · ", "Today · ")) + now.formatted(.dateTime.month(.twoDigits).day(.twoDigits)))
+                    Text((archived ? l("终点 · ", "Ended · ") : l("今天 · ", "Today · ")) + label(now, format: "MM.dd"))
                 }.dayText(.caption).foregroundStyle(.secondary)
             }
         }.accessibilityElement(children: .ignore)
             .accessibilityLabel(l("最近记录的天数：", "Recent recorded days: ") + String(dates.count))
     }
+    private func label(_ date: Date, format: String) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = format
+        return formatter.string(from: date)
+    }
     private func grid(cell: CGFloat, gap: CGFloat) -> some View {
         HStack(alignment: .top, spacing: gap) {
             ForEach(Array(months.enumerated()), id: \.offset) { _, month in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(month[0].formatted(.dateTime.month(.twoDigits))).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                    Text(label(month[0], format: "MM")).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
                     HStack(alignment: .top, spacing: 2) {
                         ForEach(0..<((month.count + 6) / 7), id: \.self) { column in
                             VStack(spacing: 4) {
