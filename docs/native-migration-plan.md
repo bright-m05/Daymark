@@ -24,3 +24,7 @@
 ## Progress / rulings
 - Existing repository native/ is clean on codex/native-complete; use a dedicated codex branch in that checkout, preserving root HTML work.
 - Existing HTML/native contract is the accepted scope. No additional approval gate or new design exploration is required.
+- Core audit complete: 30/30 tests pass, including red-to-green Int.max chapter-name crash.
+- Native visual port implemented; child detail/precise compact/archived timezone/delete flow corrected after independent code review.
+- First CI exposed SwiftUI type-check complexity; split CalendarBookView into named subviews and reran. Native acceptance remains pending actual CI results.
+- User added icon request: redrawn reference hatch square in1024px opaque sRGB, standard/dark/tinted variants.

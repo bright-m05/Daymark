@@ -28,5 +28,6 @@ jobs:
             build/Daymark-SideStore.ipa
             build/SHA256SUMS.txt
             build/*-entitlements.plist
+            DaymarkApp/Assets.xcassets/AppIcon.appiconset/*.png
           retention-days: 7
           if-no-files-found: error

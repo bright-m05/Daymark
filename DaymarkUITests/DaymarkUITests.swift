@@ -271,6 +271,100 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertFalse(app.buttons["acceptance-next"].isEnabled)
     }
 
+    /// Real systemSmall WidgetKit installation, independent of the in-app gallery.
+    /// Uses only public XCTest UI interaction; system UI drift is reported as skip.
+    @MainActor func testWidgetKitHomeScreenInstallationAndScreenshot() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        var completed = false
+        defer {
+            if !completed { capture("widgetkit-install-incomplete") }
+            let tree = XCTAttachment(string: springboard.debugDescription)
+            tree.name = "widgetkit-springboard-accessibility-tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+            XCUIDevice.shared.press(.home)
+        }
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        let name = "桌面小组件验收"
+        if !app.buttons["day-" + name].exists {
+            app.buttons["add-day"].tap()
+            let field = app.textFields["day-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap(); field.typeText(name + "\n")
+            app.buttons["save-day"].tap()
+            XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5), "Widget data must save successfully")
+        }
+        app.buttons["day-" + name].tap()
+        let defaultWidget = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "默认小组件")).firstMatch
+        XCTAssertTrue(defaultWidget.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !defaultWidget.isHittable { app.swipeUp() }
+        XCTAssertTrue(defaultWidget.isHittable)
+        defaultWidget.tap()
+        XCUIDevice.shared.press(.home)
+
+        func systemButton(_ labels: [String]) -> XCUIElement? {
+            for label in labels {
+                let button = springboard.buttons[label].firstMatch
+                if button.waitForExistence(timeout: 1), button.isHittable { return button }
+            }
+            return nil
+        }
+        let icon = springboard.icons["Daymark"].firstMatch
+        for _ in 0..<3 where !icon.isHittable { springboard.swipeLeft() }
+        guard icon.waitForExistence(timeout: 5), icon.isHittable else {
+            throw XCTSkip("SpringBoard layout unsupported: Daymark app icon unavailable after three Home Screen pages; see screenshot/tree")
+        }
+        icon.press(forDuration: 2)
+        guard let editHome = systemButton(["Edit Home Screen", "编辑主屏幕"]) else {
+            throw XCTSkip("SpringBoard context menu has no recognized Edit Home Screen action; see screenshot/tree")
+        }
+        editHome.tap()
+        var addWidget = systemButton(["Add Widget", "Add Widgets", "添加小组件", "添加小部件"])
+        if addWidget == nil, let edit = systemButton(["Edit", "编辑"]) {
+            edit.tap()
+            addWidget = systemButton(["Add Widget", "Add Widgets", "添加小组件", "添加小部件"])
+        }
+        // Older Home Screen versions expose the picker as a plus/Add button.
+        if addWidget == nil { addWidget = systemButton(["Add", "添加", "plus"]) }
+        guard let addWidget else {
+            throw XCTSkip("SpringBoard editing controls have no recognized widget-picker entry; see screenshot/tree")
+        }
+        addWidget.tap()
+        let search = springboard.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 5) else {
+            throw XCTSkip("System widget picker search field is not exposed by this iOS version; see screenshot/tree")
+        }
+        search.tap(); search.typeText("Daymark")
+        let resultButton = springboard.buttons["Daymark"].firstMatch
+        let resultText = springboard.staticTexts["Daymark"].firstMatch
+        if resultButton.waitForExistence(timeout: 5) { resultButton.tap() }
+        else {
+            XCTAssertTrue(resultText.waitForExistence(timeout: 10), "Daymark extension must be registered in the real widget picker")
+            resultText.tap()
+        }
+        capture("widgetkit-system-picker")
+        // Daymark supports only systemSmall, so the initial page is the small widget.
+        guard let install = systemButton(["Add Widget", "添加小组件", "添加小部件"]) else {
+            XCTFail("Daymark was found, but its widget could not be added; see screenshot/tree")
+            return
+        }
+        install.tap()
+        if let done = systemButton(["Done", "完成"]) { done.tap() }
+        else { XCUIDevice.shared.press(.home) }
+        XCTAssertTrue(install.waitForNonExistence(timeout: 5), "Widget picker must dismiss before desktop capture")
+        XCTAssertTrue(springboard.icons.firstMatch.waitForExistence(timeout: 5), "Capture must be on the Home Screen")
+        let renderedDay = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(renderedDay.waitForExistence(timeout: 30),
+                      "Installed WidgetKit view must read the saved default event; missing/connection-error widgets are failures")
+        capture("widgetkit-home-system-small")
+        completed = true
+    }
+
     @MainActor private func selectFilter(_ filter: String, in app: XCUIApplication) {
         XCTAssertTrue(app.buttons["filter-menu"].waitForExistence(timeout: 5))
         app.buttons["filter-menu"].tap()
