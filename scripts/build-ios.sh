@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 scripts/check-version.py
 xcodebuild -version
 swift scripts/generate-icon.swift DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 xcodegen generate

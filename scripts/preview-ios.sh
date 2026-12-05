@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 prepare() {
+python3 scripts/check-version.py
 mkdir -p build/preview
 xcodebuild -version
 swift scripts/generate-icon.swift DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png

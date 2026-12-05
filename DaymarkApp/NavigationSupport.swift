@@ -159,7 +159,16 @@ struct MainAreaPan: UIViewRepresentable {
         }
     }
     func makeCoordinator() -> Coordinator { Coordinator(self) }
-    func makeUIView(context: Context) -> ProbeView { ProbeView() }
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        // This background only measures the card and finds its hosting view.
+        // The recognizer is installed on that ancestor; a hittable transparent
+        // probe can steal taps in SwiftUI button-label padding and blank space.
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        view.accessibilityElementsHidden = true
+        return view
+    }
     func updateUIView(_ view: ProbeView, context: Context) {
         context.coordinator.owner = self
         view.install = { [weak view, weak coordinator = context.coordinator] in if let view { coordinator?.install(view) } }

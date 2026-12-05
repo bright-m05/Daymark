@@ -1,0 +1,7 @@
+{
+  "name": "daymark-updates",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": { "directory": "../build/update-mirror/public" },
+  "observability": { "enabled": false }
+}

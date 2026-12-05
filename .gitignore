@@ -14,5 +14,6 @@ build/
 DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 __pycache__/
 .swiftpm/
+.wrangler/
 DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png
 DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon-tinted.png

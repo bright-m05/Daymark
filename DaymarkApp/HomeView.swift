@@ -15,6 +15,7 @@ struct HomeView: View {
     @State private var path: [DayRoute] = []
     @State private var page = PrimaryPage.home
     @State private var drawer: CGFloat = 0
+    @State private var sidebarPresented = false
     @State private var dragOrigin: CGFloat?
     @State private var selectedPage = PrimaryPage.home
     @State private var cardExit: CGFloat = 0
@@ -29,7 +30,14 @@ struct HomeView: View {
             let travel = geometry.size.width * 0.72
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
-                sidebar.frame(width: geometry.size.width * 0.74, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                Group {
+                    // Opacity alone leaves SwiftUI's buttons in the accessibility
+                    // tree. Keep the layout anchors while genuinely hiding the
+                    // closed panel, after its closing animation has finished.
+                    if sidebarPresented { sidebar }
+                    else { sidebar.hidden() }
+                }.frame(width: geometry.size.width * 0.74, height: geometry.size.height)
+                    .offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
                     .accessibilityElement(children: .contain)
                     .accessibilityHidden(drawer < 0.5)
                     .allowsHitTesting(drawer > 0.05)
@@ -69,7 +77,7 @@ struct HomeView: View {
                 .frame(width: geometry.size.width, height: screenHeight)
                 .background(DayDesign.canvas)
                 .background(MainAreaPan(enabled: path.isEmpty && !switchingPage, allowLeft: drawer > 0.5, changed: { translation in
-                    if dragOrigin == nil { dragOrigin = drawer }
+                    if dragOrigin == nil { dragOrigin = drawer; sidebarPresented = true }
                     drawer = min(1, max(0, (dragOrigin ?? 0) + translation / travel))
                 }, ended: { translation, velocity, cancelled in
                     guard let origin = dragOrigin else { return }
@@ -148,7 +156,12 @@ struct HomeView: View {
         }
     }
 
-    private func setDrawer(_ value: CGFloat) { withAnimation(animation) { drawer = value } }
+    private func setDrawer(_ value: CGFloat) {
+        if value > 0 { sidebarPresented = true }
+        withAnimation(animation, completionCriteria: .logicallyComplete) { drawer = value } completion: {
+            if drawer == 0, dragOrigin == nil { sidebarPresented = false }
+        }
+    }
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 20) {
             Button { selectPage(.profile) } label: {

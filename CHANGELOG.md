@@ -10,6 +10,8 @@
 - Add chapter empty states and remove duplicate appearance separators.
 
 - Add public-release update checks with SideStore installation handoff and download fallback.
+- Add verified Gitee and Cloudflare package mirrors; probe download routes concurrently before handing the first reachable route to SideStore.
+- Enforce stable semantic release versions and matching changelog entries before builds.
 
 ## 1.5.1 — 2026-12-04
 

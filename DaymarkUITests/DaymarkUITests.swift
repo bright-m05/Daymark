@@ -521,11 +521,13 @@ final class DaymarkUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: y + 0.01)), withVelocity: .slow, thenHoldForDuration: 0.1)
         }
+        XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5),
+                      "The closed sidebar must not expose invisible VoiceOver actions")
         // A short main-area drag cancels; it must not leave the app between pages.
         drag(0.32, 0.42)
+        capture("39-main-pan-cancelled")
         XCTAssertTrue(app.buttons["add-day"].isHittable)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
-        capture("39-main-pan-cancelled")
         drag(0.22, 0.94)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
         capture("40-main-pan-sidebar")

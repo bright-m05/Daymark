@@ -25,6 +25,10 @@ Physical-device-only acceptance: SideStore install/renewal, entitlement handling
 
 ## Verification updates
 
+- 4e9f0c9 full simulator run 47467150637: 8/10 functional tests passed; child empty-state activation and hidden-sidebar accessibility failed. Keep both assertions and rerun after fixing the transparent gesture probe and closed-sidebar visibility.
+- Public v1.5.1 IPA mirrored to Gitee and Cloudflare; anonymous downloads from both match SHA-256 d8d2bb352b3063a0206085fa63cf670d53682c305fc995a28bbb5c2e9db88526. New 1.6.0 is not published before acceptance.
+- Core suite now includes stable semantic versions, strict source URLs and parallel download-route selection: 43 tests passed locally.
+
 - Production build 47465073096 succeeded for f9ae9b3. IPA ZIP integrity, both app/widget versions (1.6.0/6), and published SHA256 were checked locally.
 - Independent code review found dirty editor deep-link loss, missing widget-editor discard protection, and URL/card-animation race. These were addressed in f9ae9b3; runtime tests remain pending.
 - Minor existing issue retained for reporting: Home filter heading counts “Other” excluding the focus day, but the following list still includes that day (DayDashboard.swift / DaysListView).

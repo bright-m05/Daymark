@@ -174,12 +174,28 @@ struct AboutView: View {
                             Link(destination: url) {
                                 SettingsRow(title: l("下载安装包", "Download IPA")) { Image(systemName: "arrow.down.circle") }
                             }.buttonStyle(.plain)
+                            if let domesticURL = updates.domesticDownloadURL {
+                                Hairline()
+                                Link(destination: domesticURL) {
+                                    SettingsRow(title: l("国内备用下载", "Gitee download")) { Image(systemName: "arrow.down.circle") }
+                                }.buttonStyle(.plain).accessibilityIdentifier("domestic-update-download")
+                            }
+                            if let backupURL = updates.backupDownloadURL {
+                                Hairline()
+                                Link(destination: backupURL) {
+                                    SettingsRow(title: l("备用下载", "Backup download")) { Image(systemName: "arrow.down.circle") }
+                                }.buttonStyle(.plain).accessibilityIdentifier("backup-update-download")
+                            }
                         }
                     } else if updates.showReleases {
                         PaperGroup {
                             Link(destination: AppRelease.releasesURL) {
                                 SettingsRow(title: l("查看发布页面", "View releases")) { chevron }
                             }.buttonStyle(.plain)
+                            Hairline()
+                            Link(destination: AppRelease.domesticReleasesURL) {
+                                SettingsRow(title: l("国内发布页面", "Gitee releases")) { chevron }
+                            }.buttonStyle(.plain).accessibilityIdentifier("domestic-update-releases")
                         }
                     }
                 }
