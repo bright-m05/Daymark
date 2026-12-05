@@ -36,7 +36,7 @@ struct HomeView: View {
             // additional safe-area inset below them.
             let rotationLift = geometry.size.width / 2 * sin(radians)
                 - screenHeight / 2 * (1 - cos(radians))
-            let cardDrop = max(0, top - 12) * drawer + rotationLift
+            let cardDrop = max(28, top - 12) * drawer + rotationLift
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
                 Group {
