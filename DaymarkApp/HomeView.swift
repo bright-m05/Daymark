@@ -29,12 +29,13 @@ struct HomeView: View {
             let bottom = geometry.safeAreaInsets.bottom
             let screenHeight = geometry.size.height + top + bottom
             let travel = geometry.size.width * 0.72
-            let cardScale = 1 - 0.03 * drawer
+            let cardScale = 1 - 0.05 * drawer
             let cardTilt = reduced ? 0 : 2.7 * drawer
             let radians = cardTilt * .pi / 180
-            // Approved HTML pose: 97% scale, 2.7 degrees, 72% horizontal travel.
+            // Refined pose: 95% scale, 2.7 degrees, 72% horizontal travel.
             // Adapt its status-bar clearance to the native safe area. Scaling
-            // already lowers the top edge, so subtract that inset rather than
+            // already lowers the top edge, so subtract that inset to keep its
+            // current vertical position fixed rather than
             // adding a second gap above the card. Raise the resting card 16pt
             // to reveal its lower corner, matching the approved HTML crop.
             let rotationLift = geometry.size.width / 2 * sin(radians)
