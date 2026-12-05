@@ -28,11 +28,11 @@ struct HomeView: View {
             let top = geometry.safeAreaInsets.top
             let bottom = geometry.safeAreaInsets.bottom
             let screenHeight = geometry.size.height + top + bottom
-            let travel = geometry.size.width * 0.72
+            let travel = geometry.size.width * 0.72 - 6
             let cardScale = 1 - 0.05 * drawer
             let cardTilt = reduced ? 0 : 2.7 * drawer
             let radians = cardTilt * .pi / 180
-            // Refined pose: 95% scale, 2.7 degrees, 72% horizontal travel.
+            // Refined pose: 95% scale, 2.7 degrees, 72% horizontal travel minus 6pt.
             // Adapt its status-bar clearance to the native safe area. Scaling
             // already lowers the top edge, so subtract that inset to keep its
             // current vertical position fixed rather than
