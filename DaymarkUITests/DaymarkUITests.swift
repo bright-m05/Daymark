@@ -535,27 +535,29 @@ final class DaymarkUITests: XCTestCase {
     @MainActor func testHorizontalBackLocksVerticalScrolling() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-daymark.guestEntered", "YES"]
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-daymark.guestEntered", "YES",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         app.buttons["add-day"].tap()
-        let date = app.buttons["date-select"]
-        XCTAssertTrue(date.waitForExistence(timeout: 5))
-        let originalY = date.frame.minY
+        // Large text ensures that the form actually overflows the viewport.
+        let marker = app.buttons["edit-style"]
+        XCTAssertTrue(marker.waitForExistence(timeout: 5))
+        let originalY = marker.frame.minY
         // A short diagonal return drag cancels horizontally. Its upward
         // component must never change the form's vertical scroll position.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.42))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.25))
             .press(forDuration: 0.05,
-                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.385)),
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.215)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
-        XCTAssertTrue(date.exists)
-        XCTAssertEqual(date.frame.minY, originalY, accuracy: 3)
+        XCTAssertTrue(marker.exists)
+        XCTAssertEqual(marker.frame.minY, originalY, accuracy: 3)
         // A fresh vertical gesture must still scroll the same form.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.30))
             .press(forDuration: 0.05,
-                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.27)),
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
-        XCTAssertLessThan(date.frame.minY, originalY - 30)
+        XCTAssertLessThan(marker.frame.minY, originalY - 30)
         app.buttons["back"].tap()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 5))
     }

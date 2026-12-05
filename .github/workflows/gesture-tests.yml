@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/native-paper-migration]
-    paths: [DaymarkGestureTests/**, DaymarkApp/NavigationSupport.swift, .github/workflows/gesture-tests.yml]
+    paths: [DaymarkUITests/**, DaymarkGestureTests/**, DaymarkApp/NavigationSupport.swift, .github/workflows/gesture-tests.yml]
 permissions:
   contents: read
 jobs:
@@ -18,3 +18,11 @@ jobs:
         run: |
           device=$(tail -n 1 build/preview/device.txt)
           xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:DaymarkGestureTests -only-testing:DaymarkUITests/DaymarkUITests/testHorizontalBackLocksVerticalScrolling -only-testing:DaymarkUITests/DaymarkUITests/testMainAreaCardNavigation
+      - name: Preserve gesture test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daymark-Gesture-Results
+          path: DerivedData/Preview/Logs/Test/*.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
