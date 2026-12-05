@@ -580,7 +580,11 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["sidebar-home"].waitForExistence(timeout: 5))
         capture("45-profile-avatar-in-sidebar")
         app.buttons["sidebar-home"].tap()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 5))
+        let readyHome = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
+        XCTAssertEqual(XCTWaiter.wait(for: [readyHome], timeout: 5), .completed)
         drag(0.94, 0.34, y: 0.45)
+        XCTAssertTrue(app.buttons["sidebar-home"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["add-day"].isHittable)
     }
 
