@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import SwiftUI
 @testable import Daymark
 
 @MainActor
@@ -20,6 +21,55 @@ final class MainAreaPanTests: XCTestCase {
         scroll.addGestureRecognizer(tap)
         XCTAssertFalse(delegate.gestureRecognizer?(coordinator.pan,
             shouldBeRequiredToFailBy: tap) ?? false)
+    }
+
+    func testReturnCommitsOneLevelWithoutAnotherAnimation() {
+        var routes = [1, 2]
+        var writes = 0
+        let path = Binding<[Int]>(get: { routes }, set: { value, transaction in
+            XCTAssertTrue(transaction.disablesAnimations)
+            XCTAssertNil(transaction.animation)
+            writes += 1; routes = value
+        })
+        let action = NavigationReturnAction(path: path)
+        action.perform()
+        XCTAssertEqual(routes, [1])
+        action.perform()
+        XCTAssertEqual(routes, [1])
+        XCTAssertEqual(writes, 1)
+    }
+    func testLateReturnCannotRemoveAReplacementDestination() {
+        var routes = [1, 2]
+        let path = Binding(get: { routes }, set: { routes = $0 })
+        let action = NavigationReturnAction(path: path)
+        routes = [1, 3]
+        action.perform()
+        XCTAssertEqual(routes, [1, 3])
+    }
+    func testEmptyNavigationReturnDoesNothing() {
+        var writes = 0
+        let path = Binding<[Int]>(get: { [] }, set: { _ in writes += 1 })
+        NavigationReturnAction(path: path).perform()
+        XCTAssertEqual(writes, 0)
+    }
+
+    func testSheetReturnClearsOnlyItsOwnPresentationWithoutAnimation() {
+        struct Item: Identifiable { let id: Int }
+        var current: Item? = Item(id: 1)
+        var writes = 0
+        let item = Binding<Item?>(get: { current }, set: { value, transaction in
+            XCTAssertTrue(transaction.disablesAnimations)
+            XCTAssertNil(transaction.animation)
+            writes += 1; current = value
+        })
+        let action = NavigationReturnAction(item: item)
+        action.perform()
+        XCTAssertNil(current)
+        action.perform()
+        XCTAssertEqual(writes, 1)
+        current = Item(id: 2)
+        action.perform()
+        XCTAssertEqual(current?.id, 2)
     }
 
 }

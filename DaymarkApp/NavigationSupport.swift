@@ -127,6 +127,7 @@ struct MainAreaPan: UIViewRepresentable {
                 if let controller = next as? UIViewController {
                     let navigation = NavigationFrameCache.shared.navigation(in: controller)
                     navigation?.interactivePopGestureRecognizer?.isEnabled = false
+                    navigation?.interactiveContentPopGestureRecognizer?.isEnabled = false
                     if let navigation { NavigationFrameCache.shared.observe(navigation) }
                     let target = controller.view!
                     if surface !== target { surface?.removeGestureRecognizer(pan); target.addGestureRecognizer(pan); surface = target }
@@ -246,6 +247,41 @@ struct ParentScreenPreview: UIViewRepresentable {
     func updateUIView(_ view: Preview, context: Context) {}
 }
 
+/// Commit the already-rendered return directly to the path binding. DismissAction
+/// can schedule a second UIKit pop transition after the custom card animation.
+@MainActor
+struct NavigationReturnAction {
+    let perform: () -> Void
+    init<Route: Equatable>(path: Binding<[Route]>) {
+        let expectedPath = path.wrappedValue
+        perform = {
+            // A late or duplicate completion must never pop the next page.
+            guard !expectedPath.isEmpty, path.wrappedValue == expectedPath else { return }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            path.transaction(transaction).wrappedValue = Array(expectedPath.dropLast())
+        }
+    }
+    init<Item: Identifiable>(item: Binding<Item?>) {
+        let expectedID = item.wrappedValue?.id
+        perform = {
+            guard let expectedID, item.wrappedValue?.id == expectedID else { return }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            item.transaction(transaction).wrappedValue = nil
+        }
+    }
+}
+private struct NavigationReturnKey: EnvironmentKey {
+    static let defaultValue: NavigationReturnAction? = nil
+}
+extension EnvironmentValues {
+    var navigationReturn: NavigationReturnAction? {
+        get { self[NavigationReturnKey.self] }
+        set { self[NavigationReturnKey.self] = newValue }
+    }
+}
+
 struct SecondaryScreen<Trailing: View, Content: View>: View {
     let parent: String
     var backAttempt: (() -> Void)? = nil
@@ -253,6 +289,7 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
     @ViewBuilder var content: Content
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.navigationReturn) private var navigationReturn
     @State private var progress: CGFloat = 0
     @State private var tracking = false
     @State private var settling = false
@@ -302,7 +339,7 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
                 } completion: {
                     if complete {
                         if backAttempt != nil { leave() }
-                        else { var transaction = Transaction(); transaction.disablesAnimations = true; withTransaction(transaction) { dismiss() } }
+                        else { commitReturn() }
                     }
                     if target == 0 { tracking = false; settling = false }
                 }
@@ -315,8 +352,13 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
         tracking = true; settling = true
         withAnimation(reduced ? .easeOut(duration: 0.15) : .spring(duration: 0.38, bounce: 0.08), completionCriteria: .logicallyComplete) {
             progress = 1
-        } completion: {
-            var transaction = Transaction(); transaction.disablesAnimations = true
+        } completion: { commitReturn() }
+    }
+    private func commitReturn() {
+        if let navigationReturn { navigationReturn.perform() }
+        else {
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
             withTransaction(transaction) { dismiss() }
         }
     }

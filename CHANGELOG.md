@@ -1,3 +1,8 @@
+## 1.6.3 — 2026-12-05
+
+- Commit custom tap/swipe returns directly to the navigation path without a second system pop animation.
+- Ignore duplicate or stale return completions and disable both native pop gestures while custom navigation owns the interaction.
+
 ## 1.6.2 — 2026-12-05
 
 - Lock shared horizontal navigation gestures against vertical scrolling until the touch ends.

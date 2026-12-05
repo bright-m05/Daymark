@@ -84,7 +84,10 @@ struct HomeView: View {
                         }
                     }
                     .background(DayDesign.canvas).toolbar(.hidden, for: .navigationBar)
-                    .navigationDestination(for: DayRoute.self) { route in destination(route).toolbar(.hidden, for: .navigationBar) }
+                    .navigationDestination(for: DayRoute.self) { route in
+                        destination(route).toolbar(.hidden, for: .navigationBar)
+                            .environment(\.navigationReturn, NavigationReturnAction(path: $path))
+                    }
                 }
                 // Keep the content at its original layout size, then transform the
                 // complete screen surface (including safe-area background) as one card.
