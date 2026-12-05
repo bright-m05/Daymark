@@ -9,8 +9,8 @@
  {"id":"edit","parent":"detail","title":"编辑日子","type":"三级页面","action":"右上角编辑","screens":["52-edit-day"]},
  {"id":"chapter","parent":"detail","title":"子日历编辑","type":"三级页面","action":"创建 / 点击子日历","screens":["08-chapter-editor"]},
  {"id":"organize","parent":"home","title":"整理日子","type":"二级页面","action":"右上角整理","screens":["09-organize"]},
- {"id":"profile","parent":"sidebar","title":"个人信息","type":"一级页面","action":"头像区域 · 已登录","screens":["11-profile","44-profile-shared-avatar"]},
- {"id":"username","parent":"profile","title":"修改用户名","type":"弹窗 · 真实 iOS 截图（待更新）","action":"点击用户名","screens":["12-profile-edit"]},
+ {"id":"profile","parent":"sidebar","title":"个人信息","type":"一级页面","action":"头像区域 · 游客资料","screens":["11-profile","44-profile-shared-avatar"]},
+ {"id":"username","parent":"profile","title":"修改用户名","type":"弹窗 · 真实 iOS 26","action":"点击用户名","screens":["12-profile-edit"]},
  {"id":"photo","parent":"profile","title":"选择头像","type":"系统相册","action":"点击头像","screens":["46-profile-photo-picker"]},
  {"id":"login","parent":"sidebar","title":"登录","type":"一级页面 · 账号服务待接入","action":"头像区域 · 未登录","screens":["53-login-guest","54-login-unavailable"]},
  {"id":"language","parent":"sidebar","title":"语言","type":"一级页面","action":"Language","screens":["13-language-english"]},
@@ -21,7 +21,7 @@
  {"id":"desktop","parent":"widgets","title":"系统桌面小组件","type":"App 外 · iOS 系统","action":"按指南添加到主屏幕","screens":["widgetkit-home-system-small","widgetkit-search-results","widgetkit-system-picker","widgetkit-tap-day-detail"]},
  {"id":"backup","parent":"profile","title":"数据同步","type":"二级页面","action":"点击数据同步","screens":["16-backup"],"note":"当前只有本地备份与恢复，尚未接入云同步。"},
  {"id":"sync","parent":"backup","title":"云端同步","type":"页内状态 · 云服务待接入","action":"游客同步状态","screens":["55-cloud-sync-guest"]},
- {"id":"discard","parent":"add","title":"放弃修改","type":"弹窗 · 真实 iOS 截图（待更新）","action":"未保存时返回","screens":["24-unsaved-changes"]},
- {"id":"update-result","parent":"about","title":"检查更新结果","type":"弹窗 · 真实 iOS 截图（待更新）","action":"检查更新完成","screens":["51-about-update-check","56-update-available","57-update-failed"]},
- {"id":"draft-protection","parent":"widget-edit","title":"未保存内容保护","type":"弹窗 · 真实 iOS 截图（待更新）","action":"编辑时打开其他日子","screens":["48-widget-link-draft-protection"]}
+ {"id":"discard","parent":"add","title":"放弃修改","type":"弹窗 · 真实 iOS 26","action":"未保存时返回","screens":["24-unsaved-changes"]},
+ {"id":"update-result","parent":"about","title":"检查更新结果","type":"弹窗 · 真实 iOS 26","action":"检查更新完成","screens":["51-about-update-check","56-update-available","57-update-failed"]},
+ {"id":"draft-protection","parent":"widget-edit","title":"未保存内容保护","type":"弹窗 · 真实 iOS 26","action":"编辑时打开其他日子","screens":["48-widget-link-draft-protection"]}
 ]

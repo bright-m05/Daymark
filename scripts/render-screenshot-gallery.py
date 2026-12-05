@@ -25,7 +25,7 @@ for group in json.loads((source / 'manifest.json').read_text()):
             continue
         target = dest / (key + '.png')
         shutil.copyfile(original, target)
-        provenance.append(dict(file=str(target), original=str(original), name=name, timestamp=item.get('timestamp')))
+        provenance.append(dict(file=str(target), original=str(original), name=name, timestamp=item.get('timestamp'), run=item.get('sourceRun')))
 (root / 'screenshot-sources.json').write_text(json.dumps(provenance, ensure_ascii=False, indent=2))
 
 # Order follows the user's journey, not test execution or filename sorting.
@@ -41,9 +41,9 @@ flows = [
 ('navigation','侧栏与页面切换','以下是手势中的关键帧，不是动画录像。',[
 ('10-sidebar','打开侧栏','主卡片向右推开'),('39-main-pan-cancelled','取消打开侧栏','短距离拖动后收回'),('40-main-pan-sidebar','完成打开侧栏','主区域拖动到展开状态'),('41-sidebar-switched-card','切换右侧页面','从侧栏选择页面'),('42-main-back-cancelled','取消返回','当前页面保留'),('43-main-back-completed','完成返回','回到上一级页面')]),
 ('profile','个人信息与设置','头像、个人资料和全局设置。',[
-('11-profile','个人信息','本机资料与触感反馈'),('12-profile-edit','修改用户名','编辑个人名称'),('44-profile-shared-avatar','个人页头像','共享头像回到个人页'),('46-profile-photo-picker','选择头像','系统相册选择器'),('45-profile-avatar-in-sidebar','头像移入侧栏','同一头像跟随页面状态'),('12b-sidebar-from-profile','个人页打开侧栏','头像位置衔接'),('13-language-english','语言设置','切换后的英文界面'),('14-about','关于 Daymark','版本、联系方式与功能入口'),('51-about-update-check','检查更新','当前版本检查结果'),('16-backup','数据备份','本地数据导出与恢复')]),
+('11-profile','个人信息','本机资料与触感反馈'),('12-profile-edit','修改用户名','编辑个人名称'),('44-profile-shared-avatar','个人页头像','共享头像回到个人页'),('46-profile-photo-picker','选择头像','系统相册选择器加载状态'),('45-profile-avatar-in-sidebar','头像移入侧栏','同一头像跟随页面状态'),('12b-sidebar-from-profile','个人页打开侧栏','头像位置衔接'),('13-language-english','语言设置','切换后的英文界面'),('14-about','关于 Daymark','版本、联系方式与功能入口'),('51-about-update-check','检查更新','当前版本检查结果'),('16-backup','数据备份','本地数据导出与恢复')]),
 ('widgets','小组件设置','选择默认日子，再创建、保存或修改小组件。',[
-('15-widget-guide','小组件指南','默认日子与添加说明'),('30-sharing-guide','设置入口','从关于页进入小组件'),('47-widget-default-day','默认展示日子','未单独设置时显示的日子'),('31-sharing-status-and-configurations','共享状态与我的小组件','查看已保存的小组件'),('32-widget-configuration-create','新建小组件','填写小组件名称'),('33-widget-configuration-day-picker','选择展示日子','指定小组件对应的记录'),('34-widget-configuration-precise','精确时间显示','默认显示天、时、分'),('35-widget-configuration-saved','保存小组件','返回已保存列表'),('36-widget-configuration-edit','修改小组件','调整显示方式'),('37-widget-configuration-relaunch','重新打开小组件设置','核对保存结果'),('38-sharing-connection-details','共享连接详情','查看本机与扩展的连接状态')]),
+('15-widget-guide','小组件指南','默认日子与添加说明'),('30-sharing-guide','设置入口','从侧栏 Widgets 进入小组件'),('47-widget-default-day','默认展示日子','未单独设置时显示的日子'),('31-sharing-status-and-configurations','共享状态与我的小组件','查看已保存的小组件'),('32-widget-configuration-create','新建小组件','填写小组件名称'),('33-widget-configuration-day-picker','选择展示日子','指定小组件对应的记录'),('34-widget-configuration-precise','精确时间显示','默认显示天、时、分'),('35-widget-configuration-saved','保存小组件','返回已保存列表'),('36-widget-configuration-edit','修改小组件','调整显示方式'),('37-widget-configuration-relaunch','重新打开小组件设置','核对保存结果'),('38-sharing-connection-details','共享连接详情','查看本机与扩展的连接状态')]),
 ('desktop','iOS 桌面小组件','本组是真正的系统桌面 WidgetKit 截图。',[
 ('widgetkit-search-results','搜索 Daymark','系统小组件库'),('widgetkit-system-picker','添加小号组件','系统组件预览'),('widgetkit-home-system-small','桌面显示效果','已安装在主屏幕上的小组件'),('widgetkit-tap-day-detail','点击进入详情','打开组件对应的日子')]),
 ('protection','跳转与编辑保护','从小组件进入 App 时，保留正在编辑的内容。',[
