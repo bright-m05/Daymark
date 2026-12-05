@@ -1,5 +1,6 @@
 name: Verify single return transition
 on:
+  workflow_dispatch:
   push:
     branches: [codex/native-paper-migration]
     paths: [DaymarkApp/DayEditorView.swift, DaymarkApp/HomeView.swift, DaymarkApp/SharingStatusView.swift, DaymarkApp/NavigationSupport.swift, DaymarkUITests/DaymarkUITests.swift, DaymarkGestureTests/**, .github/workflows/return-tests.yml]
