@@ -16,3 +16,5 @@ Architecture: 复用 SwiftUI 共享组件；一级导航与二级栈分离；系
 执行记录：2026-12-05，提交 7e4f0a0 已推送，设备构建 47491311344、完整模拟器验收 47491313819 已启动。Swift parse 与版本检查通过；本地 Core 首次运行命中旧路径缓存，改用临时 scratch 路径重跑。
 
 验收 b322f8e：设备构建 47491486564 成功；iOS 26 完整测试 47491494368 为 10/11 通过。设置测试唯一失败为系统 Alert TextField 不继承 SwiftUI accessibilityIdentifier；原生 AX 证据显示字段存在且按钮横排。仅改测试为 Alert 内首个 TextField 定位，补测 settings，不改 App 源码。44 项核心测试通过。
+
+设置补测 47494316156 因全新模拟器键盘首次引导失败：XCTest 点击引导 Continue 时自动取消了用户名 Alert。新增测试前置步骤，在普通添加表单先处理系统键盘引导，再执行设置验收；不改 App。

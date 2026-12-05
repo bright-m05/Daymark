@@ -130,6 +130,15 @@ final class DaymarkUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launchArguments += ["-update-test-current"]; app.launch()
+        // A fresh simulator may show keyboard onboarding. Handle it on an
+        // ordinary field before opening a native Alert, so XCTest does not
+        // dismiss that Alert as an interruption while tapping Continue.
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        app.buttons["add-day"].tap()
+        XCTAssertTrue(app.textFields["day-name"].waitForExistence(timeout: 5))
+        app.textFields["day-name"].tap()
+        dismissKeyboardTutorial(in: app)
+        app.buttons["back"].tap()
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
