@@ -398,6 +398,9 @@ final class DaymarkUITests: XCTestCase {
             let field = app.textFields["day-name"]
             XCTAssertTrue(field.waitForExistence(timeout: 5))
             field.tap(); dismissKeyboardTutorial(in: app); field.typeText(name + "\n")
+            let exactTime = app.switches["precise-time"]
+            for _ in 0..<4 where !exactTime.isHittable { app.swipeUp() }
+            if exactTime.value as? String == "0" { exactTime.tap() }
             app.buttons["save-day"].tap()
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5), "Widget data must save successfully")
         }
@@ -415,6 +418,16 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(defaultChoice.waitForExistence(timeout: 5))
         defaultChoice.tap()
         capture("47-widget-default-day")
+        let addProfile = app.buttons["add-widget-profile"]
+        for _ in 0..<6 where !addProfile.isHittable { app.swipeUp() }
+        addProfile.tap()
+        let profileName = "桌面交互验收"
+        let profileField = app.textFields["widget-profile-name"]
+        XCTAssertTrue(profileField.waitForExistence(timeout: 5))
+        profileField.tap()
+        let oldName = profileField.value as? String ?? ""
+        profileField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: oldName.count) + profileName + "\n")
+        app.buttons["save-widget-profile"].tap()
         XCUIDevice.shared.press(.home)
 
         func systemButton(_ labels: [String]) -> XCUIElement? {
@@ -484,6 +497,38 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(renderedDay.waitForExistence(timeout: 30),
                       "Installed WidgetKit view must read the saved default event; missing/connection-error widgets are failures")
         capture("widgetkit-home-system-small")
+        renderedDay.press(forDuration: 2)
+        guard let editWidget = systemButton(["Edit Widget", "编辑小组件"]) else {
+            XCTFail("Installed widget must expose Edit Widget to test interactivity")
+            return
+        }
+        editWidget.tap()
+        capture("widgetkit-edit-options")
+        let configuration = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "显示配置")).firstMatch
+        XCTAssertTrue(configuration.waitForExistence(timeout: 5))
+        configuration.tap()
+        let profileOption = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", profileName)).firstMatch
+        XCTAssertTrue(profileOption.waitForExistence(timeout: 5))
+        profileOption.tap()
+        capture("widgetkit-selected-configuration")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+        XCTAssertTrue(renderedDay.waitForExistence(timeout: 15))
+        let toggle = springboard.buttons[name].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15))
+        XCTAssertEqual(toggle.value as? String, "完整时间")
+        capture("widgetkit-interactive-before")
+        toggle.tap()
+        let toggled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "天数"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [toggled], timeout: 15), .completed,
+                       "The widget must update its displayed time format on the Home Screen")
+        let stayedOnHome = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.state != .runningForeground && springboard.state == .runningForeground
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [stayedOnHome], timeout: 5), .completed,
+                       "Tapping the interactive widget must not launch Daymark")
+        capture("widgetkit-interactive-after")
         completed = true
     }
 

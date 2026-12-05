@@ -57,7 +57,12 @@ struct DayWidgetView: View {
         Group {
             if let day = entry.day {
                 if day.time != nil, let profileID = entry.profileID {
-                    Button(intent: SetWidgetDisplayIntent(profileID: profileID, detailed: !day.detailed)) { face(day) }.buttonStyle(.plain)
+                    Button(intent: SetWidgetDisplayIntent(profileID: profileID, detailed: !day.detailed)) { face(day) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(day.name)
+                        .accessibilityValue(day.detailed ? "完整时间" : "天数")
+                        .accessibilityHint("轻点切换时间显示")
+                        .accessibilityIdentifier("widget-toggle-display")
                 } else { face(day) }
             }
             else {
