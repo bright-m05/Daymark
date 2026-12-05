@@ -5,8 +5,16 @@ public struct WidgetProfile: Identifiable, Codable, Equatable, Sendable {
     public var name: String
     public var dayID: UUID
     public var detailed: Bool
-    public init(id: UUID = UUID(), name: String, dayID: UUID, detailed: Bool = false) {
+    public init(id: UUID = UUID(), name: String, dayID: UUID, detailed: Bool = true) {
         self.id = id; self.name = name; self.dayID = dayID; self.detailed = detailed
+    }
+    enum CodingKeys: String, CodingKey { case id, name, dayID, detailed }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        dayID = try c.decode(UUID.self, forKey: .dayID)
+        detailed = try c.decodeIfPresent(Bool.self, forKey: .detailed) ?? true
     }
 }
 /// Interactive widgets change only their own display file, never the app's library.

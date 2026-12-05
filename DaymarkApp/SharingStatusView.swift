@@ -99,7 +99,7 @@ struct WidgetProfileEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var dayID: UUID?
-    @State private var detailed = false
+    @State private var detailed = true
     @State private var error: String?
     @State private var deleting = false
     @FocusState private var nameFocused: Bool
@@ -110,7 +110,7 @@ struct WidgetProfileEditor: View {
         return day
     }
     var body: some View {
-        SecondaryScreen(parent: l("小组件", "Widgets"), backAttempt: { nameFocused = false; dismiss() }) {
+        SecondaryScreen(parent: l("小组件", "Widgets")) {
             Button(l("保存", "Save")) {
                 guard let dayID else { return }
                 do {
@@ -152,7 +152,7 @@ struct WidgetProfileEditor: View {
         }.onAppear {
             name = existing?.name ?? l("小组件_", "Widget_") + String(store.snapshot.widgetProfiles.count + 1)
             dayID = existing?.dayID ?? store.snapshot.defaultDayID ?? store.snapshot.events.first?.id
-            detailed = existing.map { WidgetDisplayStore(directory: store.directory).detailed(for: $0.id, fallback: $0.detailed) } ?? false
+            detailed = existing.map { WidgetDisplayStore(directory: store.directory).detailed(for: $0.id, fallback: $0.detailed) } ?? true
         }
     }
 }

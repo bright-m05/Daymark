@@ -7,6 +7,17 @@ public struct DayAppearance: Codable, Equatable, Sendable {
     public var theme: CalendarTheme = .minimal
     public var background = "F7FAFF"
     public var foreground = "365E99"
+    /// Absent in old backups: preset themes retain their original ink.
+    public var foregroundOverride: String?
+    public var resolvedForeground: String {
+        if let foregroundOverride { return foregroundOverride }
+        switch theme {
+        case .classic: return "191919"
+        case .retro: return "FFF1DF"
+        case .minimal: return "45667B"
+        case .solid, .custom: return foreground
+        }
+    }
     public var photo: String?
     public init() {}
 }

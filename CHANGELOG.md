@@ -1,3 +1,10 @@
+## 1.6.0 — 2026-12-05
+
+- Add main-area card navigation, bottom-aligned sidebar and shared avatar movement.
+- Use one-line precise counts by default for new exact-time days and widget configurations.
+- Add text-color overrides to every calendar theme and a traditional red-header classic calendar.
+- Tighten homepage list spacing and open child calendars directly in their editable detail.
+
 ## 1.5.1 — 2026-12-04
 
 - Remove the decorative hatch mark beside Today in the shared calendar face; keep the 20pt text and App icon.

@@ -38,7 +38,7 @@ struct DayDetailView: View {
                                 PaperGroup {
                                     ForEach(Array(event.chapters.enumerated()), id: \.element.id) { index, chapter in
                                         if index > 0 { Hairline() }
-                                        Button { path.append(.chapter(id, chapter.id)) } label: {
+                                        Button { path.append(.editChapter(id, chapter.id)) } label: {
                                             HStack(spacing: 12) {
                                                 Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
                                                 Spacer(minLength: 4)
@@ -130,41 +130,5 @@ struct ChapterEditorView: View {
             event.chapters[index] = try event.chapters[index].edited(name: name.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end)
             try store.save(event); DayHaptics.play(.success); dismiss()
         } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
-    }
-}
-
-struct ChapterDetailView: View {
-    @Bindable var store: DayStore
-    let parentID: UUID
-    let chapterID: UUID
-    @Binding var path: [DayRoute]
-    private var parent: DayRecord? { store.snapshot.events.first { $0.id == parentID } }
-    private var chapter: DayChapter? { parent?.chapters.first { $0.id == chapterID } }
-    var body: some View {
-        SecondaryScreen(parent: l("详情", "Details")) {
-            Button(l("编辑", "Edit")) { path.append(.editChapter(parentID, chapterID)) }.accessibilityIdentifier("edit-chapter")
-        } content: {
-            ScrollView {
-                if let parent, let chapter {
-                    let calendar = chapterCalendar(chapter)
-                    let day = chapterDay(parent, chapter, calendar)
-                    VStack(spacing: 24) {
-                        CalendarBookView(day: day, now: chapter.end, assetDirectory: store.assets, language: store.language, endDate: chapter.end, frozenValue: chapter.value, calendar: calendar)
-                            .frame(height: chapter.precise ? 208 : 184)
-                        DayHistoryGrid(day: day, now: chapter.end, archived: true, frozenDays: chapter.value.totalMinutes / 1440, calendar: calendar)
-                    }.padding(DayDesign.spacing)
-                }
-            }
-        }
-    }
-    private func chapterCalendar(_ chapter: DayChapter) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = chapter.timeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
-        return calendar
-    }
-    private func chapterDay(_ parent: DayRecord, _ chapter: DayChapter, _ calendar: Calendar) -> DayRecord {
-        var day = DayRecord(name: chapter.name, kind: .record, date: CivilDate(chapter.start, calendar: calendar), time: chapter.precise ? ClockTime(hour: calendar.component(.hour, from: chapter.start), minute: calendar.component(.minute, from: chapter.start)) : nil, detailed: chapter.precise)
-        day.appearance = parent.appearance
-        return day
     }
 }

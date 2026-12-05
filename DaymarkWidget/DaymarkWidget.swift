@@ -42,7 +42,11 @@ struct DayProvider: AppIntentTimelineProvider {
             if acknowledge { try? store.saveReceipt(WidgetReceipt(revision: snapshot.revision, dayID: chosen?.id, readAt: now)) }
             var displayed = chosen
             displayed?.detailed = configuration.detailed
-            if let profile, let directory = SharedAccess.resolve().directory { displayed?.detailed = WidgetDisplayStore(directory: directory).detailed(for: profile.id, fallback: profile.detailed) }
+            if let profile {
+                displayed?.detailed = SharedAccess.resolve().directory.map {
+                    WidgetDisplayStore(directory: $0).detailed(for: profile.id, fallback: profile.detailed)
+                } ?? profile.detailed
+            }
             return DayEntry(date: now, day: displayed, message: chosen == nil ? "请在编辑小组件中\n选择一个日子" : nil, language: snapshot.preferences.language, profileID: profile?.id.uuidString)
         } catch { return DayEntry(date: now, day: nil, message: "数据暂不可用\n打开 Daymark 检查") }
     }

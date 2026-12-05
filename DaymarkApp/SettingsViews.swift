@@ -6,6 +6,7 @@ import DaymarkCore
 struct ProfileView: View {
     @AppStorage("daymark.haptics") private var hapticsEnabled = true
     @Bindable var store: DayStore
+    var sharesAvatar = false
     @State private var photo: PhotosPickerItem?
     @State private var editingName = false
     @State private var error: String?
@@ -14,8 +15,11 @@ struct ProfileView: View {
         ScrollView {
             VStack(spacing: 24) {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    AvatarView(file: avatarURL, size: 78)
-                        .overlay(alignment: .bottomTrailing) { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) }
+                    Group {
+                        if sharesAvatar { SharedAvatarSlot(slot: .profile, size: 78) }
+                        else { AvatarView(file: avatarURL, size: 78) }
+                    }
+                        .overlay(alignment: .bottomTrailing) { if !sharesAvatar { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) } }
                 }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 16)
                 Text(store.snapshot.preferences.name).font(.title2.weight(.semibold)).padding(.top, -8)
                 Text(l("本机资料", "Local profile")).dayText(.caption).foregroundStyle(.secondary).padding(.top, -16)

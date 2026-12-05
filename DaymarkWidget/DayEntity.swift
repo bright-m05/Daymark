@@ -23,7 +23,7 @@ struct SelectDayIntent: WidgetConfigurationIntent {
     static let description = IntentDescription("一个小组件显示一个日子。留空使用默认日子。")
     @Parameter(title: "显示配置（支持点击切换）") var profile: WidgetProfileEntity?
     @Parameter(title: "日子（未选配置时使用）") var day: DayEntity?
-    @Parameter(title: "显示天、时、分", default: false) var detailed: Bool
+    @Parameter(title: "显示天、时、分", default: true) var detailed: Bool
 }
 
 struct WidgetProfileEntity: AppEntity {

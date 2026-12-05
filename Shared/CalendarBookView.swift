@@ -16,19 +16,26 @@ struct CalendarBookView: View {
     private var theme: CalendarTheme { day.appearance.theme }
     private var value: DayValue? { frozenValue ?? (try? DayCounter.value(for: day, now: endDate ?? now)) }
     private var precise: Bool { day.detailed && day.time != nil }
-    private var ink: Color {
-        switch theme {
-        case .classic: DayDesign.ink
-        case .retro: Color(hex: "FFF1DF")
-        case .minimal: Color(hex: "45667B")
-        case .solid, .custom: Color(hex: day.appearance.foreground)
-        }
-    }
+    private var ink: Color { Color(hex: day.appearance.resolvedForeground) }
     private func text(_ zh: String, _ en: String) -> String { l(zh, en, language: language) }
     var body: some View {
-        face
-            .padding(.horizontal, density == .regular ? 20 : 16)
-            .padding(.vertical, density == .compact ? 12 : density == .widget ? 16 : 20)
+        Group {
+            if theme == .classic {
+                VStack(spacing: 0) {
+                    Text(String(format: "%04d · %02d", day.date.year, day.date.month))
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(day.appearance.foregroundOverride.map { Color(hex: $0) } ?? .white)
+                        .frame(maxWidth: .infinity).frame(height: density == .regular ? 32 : 26)
+                        .background(Color(hex: "BB3435"))
+                    face.padding(.horizontal, density == .regular ? 20 : 16)
+                        .padding(.vertical, 10)
+                }
+            } else {
+                face
+                    .padding(.horizontal, density == .regular ? 20 : 16)
+                    .padding(.vertical, density == .compact ? 12 : density == .widget ? 16 : 20)
+            }
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(ink).background { background }
             .clipShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
@@ -44,11 +51,11 @@ struct CalendarBookView: View {
     }
     private var face: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if density == .compact { compactFace }
+            if density == .compact && !precise { compactFace }
             else { regularFace }
-            Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, 10)
+            Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, density == .regular ? 10 : 8)
             Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
-                .lineLimit(1).minimumScaleFactor(0.7).frame(height: 28, alignment: .bottomLeading)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(height: density == .regular ? 28 : 22, alignment: .bottomLeading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -56,13 +63,13 @@ struct CalendarBookView: View {
         HStack(alignment: .lastTextBaseline, spacing: 16) {
             Text(day.name).font(.system(size: 16)).lineLimit(1).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            count(height: 42).fixedSize(horizontal: false, vertical: true)
+            count(height: theme == .classic ? 30 : 42).fixedSize(horizontal: false, vertical: true)
         }.frame(maxHeight: .infinity)
     }
     private var regularFace: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(day.name).font(.system(size: density == .widget ? 13 : 18)).lineLimit(1).truncationMode(.tail).padding(.bottom, 8)
-            count(height: density == .widget ? (precise ? 33 : 42) : 56)
+            Text(day.name).font(.system(size: density == .widget ? 13 : density == .compact ? 16 : 18)).lineLimit(1).truncationMode(.tail).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
+            count(height: density == .widget ? (precise ? 30 : theme == .classic ? 36 : 42) : density == .compact ? (theme == .classic ? 30 : 36) : (theme == .classic ? 36 : 56))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }
@@ -73,19 +80,50 @@ struct CalendarBookView: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(direction).font(.system(size: density == .widget ? 11 : 12))
-                    HStack(alignment: .bottom, spacing: 6) {
-                        let number = precise ? String(value.totalMinutes / 1440) : value.days
-                        PixelDayNumber(text: number).fill(ink)
-                            .frame(width: min(numberWidth(number, height: height), density == .widget ? 120 : density == .compact ? 150 : 270), height: height)
-                        Text(text("天", "d")).font(.system(size: 12)).padding(.bottom, 1)
-                    }
                     if precise {
-                        Text("\(value.totalMinutes % 1440 / 60) " + text("时", "h") + "  \(value.totalMinutes % 60) " + text("分", "m"))
-                            .font(.system(size: 16, design: .monospaced)).lineLimit(1)
+                        preciseCount(value, height: height)
+                    } else {
+                        HStack(alignment: .lastTextBaseline, spacing: 6) {
+                            PixelDayNumber(text: value.days).fill(ink)
+                                .frame(width: min(numberWidth(value.days, height: height), density == .widget ? 120 : density == .compact ? 150 : 270), height: height)
+                                .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
+                            Text(text("天", "d")).font(.system(size: 12))
+                        }
                     }
                 }
             }
         } else { Text(text("日期暂不可用", "Date unavailable")).font(.caption) }
+    }
+    /// One fitted row keeps every digit on the same baseline, including small widgets.
+    private func preciseCount(_ value: DayValue, height: CGFloat) -> some View {
+        let days = String(value.totalMinutes / 1440)
+        let hours = String(value.totalMinutes % 1440 / 60)
+        let minutes = String(value.totalMinutes % 60)
+        let smallHeight = height
+        let unitWidth: CGFloat = 14
+        let gap: CGFloat = 3
+        let naturalWidth = numberWidth(days, height: height) + numberWidth(hours, height: smallHeight)
+            + numberWidth(minutes, height: smallHeight) + unitWidth * 3 + gap * 5
+        return GeometryReader { geometry in
+            let scale = min(1, max(0, geometry.size.width) / naturalWidth)
+            HStack(alignment: .lastTextBaseline, spacing: gap * scale) {
+                durationNumber(days, height: height * scale)
+                durationUnit(text("天", "d"), width: unitWidth * scale, scale: scale)
+                durationNumber(hours, height: smallHeight * scale)
+                durationUnit(text("时", "h"), width: unitWidth * scale, scale: scale)
+                durationNumber(minutes, height: smallHeight * scale)
+                durationUnit(text("分", "m"), width: unitWidth * scale, scale: scale)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }.frame(height: height)
+    }
+    private func durationNumber(_ number: String, height: CGFloat) -> some View {
+        PixelDayNumber(text: number).fill(ink)
+            .frame(width: numberWidth(number, height: height), height: height)
+            .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
+    }
+    private func durationUnit(_ unit: String, width: CGFloat, scale: CGFloat) -> some View {
+        Text(unit).font(.system(size: 12 * scale)).lineLimit(1)
+            .frame(width: width, alignment: .leading)
     }
     private func numberWidth(_ number: String, height: CGFloat) -> CGFloat {
         CGFloat(number.reduce(0) { $0 + ($1 == "." ? 2 : 6) } - 1) * height / 7
@@ -99,7 +137,7 @@ struct CalendarBookView: View {
     }
     @ViewBuilder private var background: some View {
         switch theme {
-        case .classic: DayDesign.paper
+        case .classic: Color(hex: "FFF9ED")
         case .solid: Color(hex: day.appearance.background)
         case .retro:
             GeometryReader { g in Image("WalnutTexture").resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped() }

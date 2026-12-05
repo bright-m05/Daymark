@@ -22,7 +22,8 @@ public struct DaySnapshot: Codable, Equatable, Sendable {
             _ = try event.date.resolved(in: Calendar(identifier: .gregorian), time: event.time)
             guard event.kind != .record || !event.annual else { throw DaymarkError.invalidSnapshot }
             guard event.note.count <= 4000, Set(event.chapters.map(\.id)).count == event.chapters.count,
-                  Self.safeAsset(event.appearance.photo), Self.hex(event.appearance.background), Self.hex(event.appearance.foreground) else { throw DaymarkError.invalidSnapshot }
+                  Self.safeAsset(event.appearance.photo), Self.hex(event.appearance.background), Self.hex(event.appearance.foreground),
+                  event.appearance.foregroundOverride.map(Self.hex) ?? true else { throw DaymarkError.invalidSnapshot }
             for chapter in event.chapters {
                 guard !chapter.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, chapter.name.count <= 60,
                       chapter.end >= chapter.start, chapter.value.totalMinutes >= 0, (chapter.legacyNote?.count ?? 0) <= 4000,

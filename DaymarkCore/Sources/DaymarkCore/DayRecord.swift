@@ -24,21 +24,36 @@ public struct DayRecord: Identifiable, Codable, Equatable, Sendable {
     public var note = ""
     public var pinned = false
     public var chapters: [DayChapter] = []
-    public var detailed: Bool
-    public init(id: UUID = UUID(), name: String, kind: DayKind, date: CivilDate, time: ClockTime? = nil, annual: Bool = false, detailed: Bool = false) {
+    private var detailedOverride: Bool?
+    /// An absent preference follows precision; explicit user choices survive edits.
+    public var detailed: Bool {
+        get { detailedOverride ?? (time != nil) }
+        set { detailedOverride = newValue }
+    }
+    public init(id: UUID = UUID(), name: String, kind: DayKind, date: CivilDate, time: ClockTime? = nil, annual: Bool = false, detailed: Bool? = nil) {
         self.id = id; self.name = name; self.kind = kind; self.date = date
-        self.time = time; self.annual = annual; self.detailed = detailed
+        self.time = time; self.annual = annual; self.detailedOverride = detailed
     }
 }
 extension DayRecord {
     enum CodingKeys: String, CodingKey { case id, name, kind, date, time, annual, detailed, calendarStyle, appearance, note, pinned, chapters }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(name, forKey: .name)
+        try c.encode(kind, forKey: .kind); try c.encode(date, forKey: .date)
+        try c.encodeIfPresent(time, forKey: .time); try c.encode(annual, forKey: .annual)
+        try c.encodeIfPresent(detailedOverride, forKey: .detailed)
+        try c.encode(calendarStyle, forKey: .calendarStyle); try c.encode(appearance, forKey: .appearance)
+        try c.encode(note, forKey: .note); try c.encode(pinned, forKey: .pinned)
+        try c.encode(chapters, forKey: .chapters)
+    }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
         kind = try c.decode(DayKind.self, forKey: .kind); date = try c.decode(CivilDate.self, forKey: .date)
         time = try c.decodeIfPresent(ClockTime.self, forKey: .time)
         annual = try c.decodeIfPresent(Bool.self, forKey: .annual) ?? false
-        detailed = try c.decodeIfPresent(Bool.self, forKey: .detailed) ?? false
+        detailedOverride = try c.decodeIfPresent(Bool.self, forKey: .detailed)
         calendarStyle = try c.decodeIfPresent(CalendarStyle.self, forKey: .calendarStyle) ?? .solar
         appearance = try c.decodeIfPresent(DayAppearance.self, forKey: .appearance) ?? DayAppearance()
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""

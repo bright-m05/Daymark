@@ -38,7 +38,6 @@ struct DayEditorView: View {
         value.date = CivilDate(selectedDate, calendar: civil)
         value.time = precise ? ClockTime(hour: civil.component(.hour, from: selectedDate), minute: civil.component(.minute, from: selectedDate)) : nil
         value.annual = value.kind == .countdown && value.annual
-        if !precise { value.detailed = false }
         return value
     }
     private var preview: DayRecord { var value = resolved; if value.name.isEmpty { value.name = l("日子名称", "Day name") }; return value }
@@ -51,7 +50,7 @@ struct DayEditorView: View {
                 VStack(spacing: 16) {
                     CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
                         .frame(height: max(precise ? 156 : 128, previewHeight))
-                        .onTapGesture { if precise { draft.detailed.toggle() } }
+                        .onTapGesture { if precise { draft.detailed = !resolved.detailed } }
                         .accessibilityIdentifier("toggle-precision")
                         .padding(.top, 8)
                     EditorModeTabs(selection: $editingStyle, first: l("信息", "Info"), second: l("样式", "Style"))
@@ -191,16 +190,21 @@ struct DayEditorView: View {
                     ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 64).dayText(.body)
                 }
             }
-            if draft.appearance.theme == .custom || draft.appearance.theme == .solid {
-                PaperGroup { ColorPicker(l("文字颜色", "Text color"), selection: colorBinding(\.foreground), supportsOpacity: false).frame(minHeight: 64).dayText(.body) }
+            PaperGroup {
+                ColorPicker(l("文字颜色", "Text color"), selection: foregroundBinding, supportsOpacity: false)
+                    .frame(minHeight: 64).dayText(.body).accessibilityIdentifier("text-color")
             }
         }
+    }
+    private var foregroundBinding: Binding<Color> {
+        Binding(get: { Color(hex: draft.appearance.resolvedForeground) },
+                set: { draft.appearance.foregroundOverride = $0.rgbHex })
     }
     private func colorBinding(_ key: WritableKeyPath<DayAppearance, String>) -> Binding<Color> {
         Binding(get: { Color(hex: draft.appearance[keyPath: key]) }, set: { draft.appearance[keyPath: key] = $0.rgbHex })
     }
     private var themeDescription: String {
-        switch draft.appearance.theme { case .classic: l("米白纸页 · 经典装订", "Warm paper · classic binding"); case .retro: l("胡桃木纹 · 暖白纸页", "Wood grain · warm paper"); case .minimal: l("蓝白网格 · 简约日历", "Blue grid · simple calendar"); case .solid: l("纯色背景", "Solid background"); case .custom: l("你的照片 · 你的日子", "Your photo · your day") }
+        switch draft.appearance.theme { case .classic: l("红色页头 · 暖白纸页", "Red header · warm paper"); case .retro: l("胡桃木纹 · 暖白纸页", "Wood grain · warm paper"); case .minimal: l("蓝白网格 · 简约日历", "Blue grid · simple calendar"); case .solid: l("纯色背景", "Solid background"); case .custom: l("你的照片 · 你的日子", "Your photo · your day") }
     }
     private func save() {
         guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { nameInvalid = true; nameFocused = true; DayHaptics.play(.warning); return }

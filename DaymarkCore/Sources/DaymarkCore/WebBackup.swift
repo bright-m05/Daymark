@@ -39,7 +39,7 @@ enum WebBackup {
             if let bg = appearance["bg"] as? String { event.appearance.background = bg.replacingOccurrences(of: "#", with: "").uppercased() }
             if let fg = appearance["fg"] as? String { event.appearance.foreground = fg.replacingOccurrences(of: "#", with: "").uppercased() }
             event.appearance.photo = try image(appearance["photo"])
-            event.detailed = event.time != nil && (appearance["detail"] as? Bool ?? false)
+            if let detailed = appearance["detail"] as? Bool { event.detailed = detailed }
             for (index, row) in (row["history"] as? [[String: Any]] ?? []).enumerated() {
                 let time = try clock(row["time"])
                 let start = try civil(row["start"]).resolved(in: calendar, time: time)

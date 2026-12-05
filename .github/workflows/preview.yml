@@ -6,7 +6,7 @@ on:
         description: Test scope
         type: choice
         default: all
-        options: [all, regressions, configurations, widgets]
+        options: [all, regressions, configurations, widgets, motion]
 permissions:
   contents: read
 jobs:
@@ -46,6 +46,7 @@ jobs:
           name: Daymark-iPhone-Preview
           path: |
             build/preview/screenshots/*.png
+            build/preview/screenshots/*.mp4
             build/preview/screenshots/*.txt
             build/preview/screenshots/manifest.json
             build/preview/Daymark*.png
