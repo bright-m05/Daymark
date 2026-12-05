@@ -19,15 +19,24 @@ struct SharingStatusView: View {
                             .frame(maxWidth: .infinity)
                     }
                     PaperGroup {
-                        Picker(l("默认展示日子", "Default day"), selection: Binding<UUID?>(
-                            get: { store.snapshot.defaultDayID ?? store.snapshot.events.first?.id },
-                            set: { value in
-                                guard let value, value != store.snapshot.defaultDayID else { return }
-                                store.perform(feedback: .selection) { try store.setDefault(value) }
-                            })) {
-                            if store.snapshot.events.isEmpty { Text(l("暂无日子", "No days yet")).tag(Optional<UUID>.none) }
-                            ForEach(store.snapshot.events) { day in Text(day.name).tag(Optional(day.id)) }
-                        }.pickerStyle(.menu).dayText(.body).frame(minHeight: 64).tint(DayDesign.accent)
+                        Menu {
+                            ForEach(store.snapshot.events) { day in
+                                Button {
+                                    guard day.id != store.snapshot.defaultDayID else { return }
+                                    store.perform(feedback: .selection) { try store.setDefault(day.id) }
+                                } label: {
+                                    if day.id == defaultDay?.id { Label(day.name, systemImage: "checkmark") }
+                                    else { Text(day.name) }
+                                }
+                            }
+                        } label: {
+                            SettingsRow(title: l("默认展示日子", "Default day")) {
+                                Text(defaultDay?.name ?? l("暂无日子", "No days yet"))
+                                    .foregroundStyle(DayDesign.accent).lineLimit(1).truncationMode(.tail)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 11)).foregroundStyle(DayDesign.accent)
+                            }
+                        }.buttonStyle(.plain).frame(maxWidth: .infinity)
                             .disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("default-widget-day")
                     }
                     Text(l("桌面小组件未选择已保存的小组件或日子时，展示这个日子。已单独设置的小组件不受影响。", "Used when no saved widget or day is selected. Individually customized widgets stay unchanged.")).dayText(.caption).foregroundStyle(.secondary)
@@ -83,6 +92,9 @@ struct SharingStatusView: View {
         .sheet(item: $profileRoute) { route in
             WidgetProfileEditor(store: store, existing: route.existing).id(route.id)
         }
+    }
+    private var defaultDay: DayRecord? {
+        store.snapshot.events.first(where: { $0.id == store.snapshot.defaultDayID }) ?? store.snapshot.events.first
     }
     private func profileSummary(_ profile: WidgetProfile) -> String {
         guard let day = store.snapshot.events.first(where: { $0.id == profile.dayID }) else {

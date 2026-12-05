@@ -77,3 +77,52 @@ struct PixelDayNumber: Shape {
         return path
     }
 }
+
+/// The Today state uses the same square-pixel construction as the day digits.
+/// Chinese glyphs use a 15-row grid so their strokes remain distinct at small sizes.
+struct PixelTodayLabel: View {
+    let text: String
+    var height: CGFloat = 28
+    var body: some View {
+        PixelTodayShape(english: text == "Today")
+            .frame(width: height * (text == "Today" ? 29.0 / 7.0 : 66.0 / 15.0), height: height)
+            .accessibilityLabel(text)
+    }
+}
+
+private struct PixelTodayShape: Shape {
+    let english: Bool
+    private static let chinese = [
+        ["000100000010000", "000000000010010", "111111110010001", "000000000010000", "011111101111111", "010000100010000", "010000100010100", "011111100010100", "000100000010100", "000100000110100", "010101000100100", "010100100100100", "100100101000100", "000100010000101", "001100100000011"],
+        ["000111111111000", "000100000001000", "000111111111000", "000100000001000", "000100000001000", "000111111111000", "000000000000000", "111111111111111", "000000010000000", "000010010000000", "000010011111100", "000010010000000", "000101010000000", "001000110000000", "110000011111111"],
+        ["000000010000000", "000000101000000", "000001000100000", "000010000010000", "000100000001000", "001000010000100", "110000001000011", "000000000000000", "000000000000000", "000111111111000", "000000000010000", "000000000100000", "000000001000000", "000000010000000", "000000100000000"],
+        ["000000000000000", "001111111111100", "000000010000000", "000000010000000", "000000010000000", "111111111111111", "000000010000000", "000000010000000", "000000101000000", "000000101000000", "000001000100000", "000010000010000", "000100000001000", "001000000000100", "110000000000011"]
+    ]
+    private static let latin = [
+        ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+        ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+        ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+        ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+        ["10001", "10001", "01010", "00100", "00100", "00100", "00100"]
+    ]
+    func path(in rect: CGRect) -> Path {
+        let glyphs = english ? Self.latin : Self.chinese
+        let rows = english ? 7 : 15
+        let gap = english ? 1 : 2
+        let columns = glyphs.reduce(0) { $0 + $1[0].count + gap } - gap
+        let unit = min(rect.height / CGFloat(rows), rect.width / CGFloat(columns))
+        var path = Path()
+        var offset = 0
+        for glyph in glyphs {
+            for (row, pixels) in glyph.enumerated() {
+                for (column, pixel) in pixels.enumerated() where pixel == "1" {
+                    path.addRect(CGRect(x: rect.minX + CGFloat(offset + column) * unit,
+                                        y: rect.maxY - CGFloat(rows - row) * unit,
+                                        width: unit, height: unit))
+                }
+            }
+            offset += glyph[0].count + gap
+        }
+        return path
+    }
+}

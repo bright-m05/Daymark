@@ -1,3 +1,9 @@
+## 1.6.1 — 2026-12-05
+
+- Match Today lettering to the shared pixel-count style, with smaller Chinese and English glyphs.
+- Make the default widget day a full-width labelled settings row.
+- Present native screenshots as ordered, Chinese-labelled interaction flows.
+
 ## 1.6.0 — 2026-12-05
 
 - Add main-area card navigation, adjusted drawer card position and shared avatar movement.

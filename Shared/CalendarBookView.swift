@@ -76,7 +76,7 @@ struct CalendarBookView: View {
     @ViewBuilder private func count(height: CGFloat) -> some View {
         if let value {
             if value.state == .today {
-                Text(text("就是今天", "Today")).font(.system(size: 20))
+                PixelTodayLabel(text: text("就是今天", "Today"), height: density == .regular ? 28 : 20)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(direction).font(.system(size: density == .widget ? 11 : 12))

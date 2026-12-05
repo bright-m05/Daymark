@@ -69,7 +69,7 @@ struct DayFocusCard: View {
                 Text(day.name).font(.system(size: 20, weight: .medium)).lineLimit(1).truncationMode(.tail)
                 Text(direction).dayText(.caption).foregroundStyle(.secondary)
                 if let value {
-                    if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: 20)).frame(height: 77) }
+                    if value.state == .today { PixelTodayLabel(text: l("就是今天", "Today"), height: 42).frame(height: 77, alignment: .bottomLeading) }
                     else {
                         HStack(alignment: .bottom, spacing: 8) {
                             PixelDayNumber(text: value.days).fill(DayDesign.ink).frame(width: min(290, numberWidth * 77 / 66), height: 77)
