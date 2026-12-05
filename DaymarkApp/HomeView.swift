@@ -123,9 +123,17 @@ struct HomeView: View {
         }.animation(.easeOut(duration: 0.2), value: store.message)
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.reload() } }
         .onOpenURL { url in
-            guard url.scheme == "daymark", url.host == "day", let id = UUID(uuidString: url.lastPathComponent) else { return }
-            store.reload(); setDrawer(0); page = .home; selectedPage = .home
-            if store.snapshot.events.contains(where: { $0.id == id }) { path = [.detail(id)] }
+            guard url.scheme == "daymark" else { return }
+            guard url.host == "widgets" || url.host == "day" else { return }
+            store.reload()
+            setDrawer(0)
+            if url.host == "day", let id = UUID(uuidString: url.lastPathComponent),
+               store.snapshot.events.contains(where: { $0.id == id }) {
+                page = .home; selectedPage = .home; path = [.detail(id)]
+            } else {
+                // Empty or stale widgets always lead to a useful setup screen.
+                page = .about; selectedPage = .about; path = [.widgets]
+            }
         }
     }
     private func setDrawer(_ value: CGFloat) { withAnimation(animation) { drawer = value } }

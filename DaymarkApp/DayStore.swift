@@ -80,7 +80,6 @@ final class DayStore {
         var next = snapshot
         if let i = next.widgetProfiles.firstIndex(where: { $0.id == profile.id }) { next.widgetProfiles[i] = profile }
         else { next.widgetProfiles.append(profile) }
-        try WidgetDisplayStore(directory: directory).setDetailed(profile.detailed, for: profile.id)
         try commit(next)
     }
     func deleteWidget(_ id: UUID) throws { var next = snapshot; next.widgetProfiles.removeAll { $0.id == id }; try commit(next) }
@@ -156,11 +155,7 @@ final class DayStore {
         let names = Set(snapshot.events.compactMap(\.appearance.photo) + [snapshot.preferences.avatar].compactMap { $0 })
         var images: [String: Data] = [:]
         for name in names { images[name] = try Data(contentsOf: assets.appendingPathComponent(name)) }
-        var exported = snapshot
-        for i in exported.widgetProfiles.indices {
-            exported.widgetProfiles[i].detailed = WidgetDisplayStore(directory: directory).detailed(for: exported.widgetProfiles[i].id, fallback: exported.widgetProfiles[i].detailed)
-        }
-        return try DayBackup(snapshot: exported, assets: images).encoded()
+        return try DayBackup(snapshot: snapshot, assets: images).encoded()
     }
     func restore(_ backup: DayBackup, merge: Bool) throws {
         _ = try backup.validated()
@@ -177,7 +172,6 @@ final class DayStore {
         }
         for i in incoming.events.indices { if let name = incoming.events[i].appearance.photo { incoming.events[i].appearance.photo = names[name] } }
         if let name = incoming.preferences.avatar { incoming.preferences.avatar = names[name] }
-        let previousIDs = Set(snapshot.widgetProfiles.map(\.id))
         let next = try merge ? snapshot.merging(incoming) : incoming
         if !canSave && !merge {
             var replacement = next; replacement.revision = UUID(); replacement.savedAt = Date()
@@ -185,9 +179,6 @@ final class DayStore {
             snapshot = replacement; UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
             WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
         } else { try commit(next) }
-        for profile in next.widgetProfiles where !merge || !previousIDs.contains(profile.id) {
-            try WidgetDisplayStore(directory: directory).setDetailed(profile.detailed, for: profile.id)
-        }
         WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
     }
 }

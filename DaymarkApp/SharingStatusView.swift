@@ -55,7 +55,7 @@ struct SharingStatusView: View {
                             SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
                         }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
                     }
-                    Text(l("为每个桌面小组件选择不同的显示配置，即可分别点击切换详细时间并保持。使用同一个配置的小组件共享显示方式。选择配置后，以配置中的日子和显示方式为准；未选配置时，使用桌面编辑中的日子和“显示天、时、分”开关。仅精确到时分的日子可点击切换。", "Choose a different configuration for each widget to toggle and keep its own time format. Widgets using the same configuration share the format. A selected configuration takes priority over the day and time switch in the Home Screen editor. Only days with an exact time can toggle.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("选择显示配置后，以配置中的日子和显示方式为准；未选配置时，使用桌面编辑中的日子和“显示天、时、分”开关。点击小组件打开对应日子的详情；没有可展示的日子时，打开小组件设置。", "A configuration supplies the day and time format. Without one, use the day and time switch in the Home Screen editor. Tap a widget to open its day; an empty widget opens widget settings.")).dayText(.caption).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
                     if let issue = store.access.issue { Text(issue).dayText(.caption).foregroundStyle(.secondary) }
                     DisclosureGroup(l("连接详情", "Connection details")) {
@@ -165,7 +165,7 @@ struct WidgetProfileEditor: View {
         }.onAppear {
             name = existing?.name ?? l("小组件_", "Widget_") + String(store.snapshot.widgetProfiles.count + 1)
             dayID = existing?.dayID ?? store.snapshot.defaultDayID ?? store.snapshot.events.first?.id
-            detailed = existing.map { WidgetDisplayStore(directory: store.directory).detailed(for: $0.id, fallback: $0.detailed) } ?? true
+            detailed = existing?.detailed ?? true
         }
     }
 }
