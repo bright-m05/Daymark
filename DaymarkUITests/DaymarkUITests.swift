@@ -145,6 +145,14 @@ final class DaymarkUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
         XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
         capture("14-about")
+        let updates = app.buttons["check-updates"]
+        for _ in 0..<3 where !updates.isHittable { app.swipeUp() }
+        updates.tap()
+        let status = app.staticTexts["update-status"]
+        XCTAssertTrue(status.waitForExistence(timeout: 25))
+        XCTAssertEqual(status.label, "当前已是最新版本。", "The public stable release must not downgrade this build")
+        capture("51-about-update-check")
+        for _ in 0..<3 where !app.buttons["about-widgets"].isHittable { app.swipeDown() }
         app.buttons["about-widgets"].tap()
         capture("15-widget-guide")
         app.buttons["back"].tap(); app.buttons["about-backup"].tap()

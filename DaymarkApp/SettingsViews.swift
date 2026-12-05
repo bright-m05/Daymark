@@ -130,6 +130,7 @@ struct LanguageView: View {
 }
 
 struct AboutView: View {
+    @State private var updates = AppUpdateChecker()
     @Bindable var store: DayStore
     @Binding var path: [DayRoute]
     var body: some View {
@@ -152,8 +153,34 @@ struct AboutView: View {
                         SettingsRow(title: l("管理员邮箱", "Contact")) { Text("example@example.com").foregroundStyle(.secondary).dayText(.secondary).lineLimit(1).minimumScaleFactor(0.7) }
                     }.buttonStyle(.plain)
                     Hairline()
+                    Button { Task { await updates.check() } } label: {
+                        SettingsRow(title: l("检查更新", "Check for updates")) {
+                            if updates.isChecking { ProgressView() } else { chevron }
+                        }
+                    }.buttonStyle(.plain).disabled(updates.isChecking).accessibilityIdentifier("check-updates")
+                    Hairline()
                     SettingsRow(title: l("版本", "Version")) {
                         Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.0").foregroundStyle(.secondary)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(l("新版本由 SideStore 下载并安装，可能需要在 SideStore 中确认。", "SideStore downloads and installs new versions and may ask for confirmation."))
+                        .dayText(.caption).foregroundStyle(.secondary)
+                    if let message = updates.message {
+                        Text(message).dayText(.secondary).foregroundStyle(.secondary).accessibilityIdentifier("update-status")
+                    }
+                    if let url = updates.downloadURL {
+                        PaperGroup {
+                            Link(destination: url) {
+                                SettingsRow(title: l("下载安装包", "Download IPA")) { Image(systemName: "arrow.down.circle") }
+                            }.buttonStyle(.plain)
+                        }
+                    } else if updates.showReleases {
+                        PaperGroup {
+                            Link(destination: AppRelease.releasesURL) {
+                                SettingsRow(title: l("查看发布页面", "View releases")) { chevron }
+                            }.buttonStyle(.plain)
+                        }
                     }
                 }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)

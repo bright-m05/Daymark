@@ -9,6 +9,8 @@
 - Open day details from desktop widgets, with setup fallback and unsaved-draft protection.
 - Add chapter empty states and remove duplicate appearance separators.
 
+- Add public-release update checks with SideStore installation handoff and download fallback.
+
 ## 1.5.1 — 2026-12-04
 
 - Remove the decorative hatch mark beside Today in the shared calendar face; keep the 20pt text and App icon.
