@@ -14,12 +14,12 @@
 - Sidebar retains original vertical position. User clarified the red stroke marks the desired left edge of the right card; reduce drawer travel to0.72 screen width (2.5degree tilt places the edge near the drawn slanted line).
 
 ## Tasks
-- [ ] Shared calendar, theme color controls and exact-time defaults, with migration/default regression tests (calendar_revision).
-- [ ] Whole-card transitions, custom pans, sidebar placement, shared-avatar overlay and draft safety (navigation_revision).
-- [ ] Remove implicit homepage section spacing, add clear divider; direct child edit route and correct pop depth (root).
-- [ ] Update UI scenarios for direct child editing, main-area cancelled/completed pans, continuous sidebar switches, all-theme text controls and exact-time defaults (root).
-- [ ] Parse all Swift; core tests; macOS build and native UI screenshots; inspect visual result and motion frames; fix serious regressions.
-- [ ] Produce updated IPA/screenshots with evidence and disclose device-only limits.
+- [x] Shared calendar, theme color controls and exact-time defaults, with migration/default regression tests (calendar_revision).
+- [x] Whole-card transitions, custom pans, sidebar placement, shared-avatar overlay and draft safety (navigation_revision).
+- [x] Remove implicit homepage section spacing, add clear divider; direct child edit route and correct pop depth (root).
+- [x] Update UI scenarios for direct child editing, main-area cancelled/completed pans, continuous sidebar switches, all-theme text controls and exact-time defaults (root).
+- [x] Parse all Swift; core tests; macOS build and native UI screenshots; inspect visual result and motion frames; fix serious regressions.
+- [x] Produce updated IPA/screenshots with evidence and disclose device-only limits.
 
 ## Review focus
 Preserved explicit false display state; legacy appearance decoding; broad-pan conflict with List swipe/delete and text selection; rapid page changes and cancelled back; empty/small screen sidebar and long precise values.
