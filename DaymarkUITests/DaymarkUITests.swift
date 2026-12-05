@@ -532,6 +532,34 @@ final class DaymarkUITests: XCTestCase {
         completed = true
     }
 
+    @MainActor func testHorizontalBackLocksVerticalScrolling() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-daymark.guestEntered", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        app.buttons["add-day"].tap()
+        let date = app.buttons["date-select"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5))
+        let originalY = date.frame.minY
+        // A short diagonal return drag cancels horizontally. Its upward
+        // component must never change the form's vertical scroll position.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.42))
+            .press(forDuration: 0.05,
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.385)),
+                   withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(date.exists)
+        XCTAssertEqual(date.frame.minY, originalY, accuracy: 3)
+        // A fresh vertical gesture must still scroll the same form.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+            .press(forDuration: 0.05,
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.27)),
+                   withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertLessThan(date.frame.minY, originalY - 30)
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testMainAreaCardNavigation() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

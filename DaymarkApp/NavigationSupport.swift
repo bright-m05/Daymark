@@ -162,8 +162,15 @@ struct MainAreaPan: UIViewRepresentable {
             return owner.enabled && abs(velocity.x) > abs(velocity.y) * 1.35 && (owner.allowLeft ? velocity.x < 0 : velocity.x > 0)
         }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            // Scroll views must be allowed to reject the horizontal axis themselves.
-            other.view is UIScrollView
+            // A recognized navigation drag owns this touch until it ends.
+            false
+        }
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            // Let shouldBegin choose the axis before a scroll pan can begin.
+            // Vertical drags fail navigation immediately; horizontal navigation
+            // prevents scrolling for the rest of the same touch sequence.
+            guard let scroll = other.view as? UIScrollView else { return false }
+            return other === scroll.panGestureRecognizer
         }
         @objc func handle() {
             let x = pan.translation(in: surface).x
