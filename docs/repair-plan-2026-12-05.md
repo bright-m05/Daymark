@@ -1,0 +1,14 @@
+# 已确认原生修复执行计划
+
+Goal: 实施 docs/screenshot-map.md 的最新确认项，再用同一构建的 iOS 26 全量截图替换原型图。
+Architecture: 复用 SwiftUI 共享组件；一级导航与二级栈分离；系统 Alert 统一双按钮；更新检查与安装分离。
+
+- [ ] HomeView/SettingsViews/SharingStatusView：菜单 Daymark、Widgets、Language、About；头像进入资料；同步/备份移入资料；小组件独立一级页与深链；侧栏头像列对齐和卡片避开状态栏；FAB 48→56。
+- [ ] DayHistoryGrid/DayDetailView：开始日期/目标日期；空子日历明确创建行，已有列表保留加号。
+- [ ] 所有确认弹窗：confirmationDialog→alert，双按钮；用户名使用原生带输入 Alert；保留系统大字号。
+- [ ] AppUpdateChecker/AboutView：刷新图标原位旋转；检查不安装；结果 Alert；用户确认后探测线路、交接 SideStore。
+- [ ] UI 测试：更新导航路径、空状态、原生 Alert 和用户确认更新；覆盖更新成功/最新/失败；截图名全部保留对应真实状态，补独立编辑图。
+- [ ] 本地 Swift parse/Core tests/versioncheck；GitHub Actions 设备构建、iOS 26 完整 UI 测试与 WidgetKit 截图。
+- [ ] 逐张检查截图、全量生成新截图关系图（不混旧图），交付 IPA 和验收记录。
+
+账号服务本轮范围等待用户确认；不能用本地假登录冒充服务。未实现节点保留明确标识。系统极大字号可能调整 Alert 排列，按系统可读性处理。

@@ -5,7 +5,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         app.buttons["add-day"].tap()
         let date = app.buttons["date-select"]
@@ -22,6 +22,8 @@ final class DaymarkUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.24, dy: 0.22))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.24)))
         XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.firstMatch.exists)
+        XCTAssertEqual(app.alerts.buttons["继续编辑"].frame.midY, app.alerts.buttons["放弃修改"].frame.midY, accuracy: 3)
         capture("24-unsaved-changes")
         app.buttons["继续编辑"].tap()
         XCTAssertEqual(app.textFields["day-name"].value as? String, "未保存的日子")
@@ -45,7 +47,7 @@ final class DaymarkUITests: XCTestCase {
         haptics.tap()
         let changed = haptics.value as? String
         XCTAssertNotEqual(changed, original)
-        app.terminate(); app.launch()
+        app.terminate(); app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         app.buttons["open-sidebar"].tap()
         app.buttons.matching(identifier: "sidebar-profile").firstMatch.tap()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
@@ -57,7 +59,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         capture("01-home-empty")
         app.buttons["add-day"].tap()
@@ -89,8 +91,13 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["day-开始跑步"].tap()
         XCTAssertTrue(app.buttons["create-chapter"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["set-default-widget"].exists)
-        XCTAssertTrue(app.staticTexts["创建一个子日历吧"].exists)
+        XCTAssertTrue(app.staticTexts["点击上方，创建第一个子日历"].exists)
         capture("06-detail")
+        app.buttons["edit-day"].tap()
+        XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 5))
+        capture("52-edit-day")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["create-chapter"].waitForExistence(timeout: 5))
         app.buttons["create-chapter"].tap()
         XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 5))
         app.buttons["save-day"].tap()
@@ -113,7 +120,7 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["organize-done"].waitForExistence(timeout: 5))
         capture("09-organize")
         app.buttons["organize-done"].tap()
-        app.terminate(); app.launch()
+        app.terminate(); app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         app.buttons["day-开始跑步"].tap()
         XCTAssertTrue(app.staticTexts["子日历_1"].waitForExistence(timeout: 5))
         capture("17-relaunch-persistence")
@@ -122,7 +129,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
@@ -151,19 +158,22 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["language-zh"].tap()
         app.buttons["open-sidebar"].tap(); app.buttons["sidebar-about"].tap()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
-        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["check-updates"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["about-widgets"].exists)
         capture("14-about")
-        let updates = app.buttons["check-updates"]
-        for _ in 0..<3 where !updates.isHittable { app.swipeUp() }
-        updates.tap()
-        let status = app.staticTexts["update-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 25))
-        XCTAssertEqual(status.label, "当前已是最新版本。", "The public stable release must not downgrade this build")
+        app.buttons["check-updates"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 25))
+        XCTAssertTrue(app.alerts.staticTexts["已是最新版本"].exists)
         capture("51-about-update-check")
-        for _ in 0..<3 where !app.buttons["about-widgets"].isHittable { app.swipeDown() }
-        app.buttons["about-widgets"].tap()
+        app.alerts.buttons["知道了"].tap()
+        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-widgets"].tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+        XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 5))
         capture("15-widget-guide")
-        app.buttons["back"].tap(); app.buttons["about-backup"].tap()
+        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-profile"].tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+        XCTAssertTrue(app.buttons["profile-sync"].waitForExistence(timeout: 5))
+        app.buttons["profile-sync"].tap()
         XCTAssertTrue(app.buttons["export-backup"].waitForExistence(timeout: 5))
         capture("16-backup")
     }
@@ -171,7 +181,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         let longName = "给未来的自己留下一段值得记住的时光"
         for name in ["每天阅读", "下一次旅行", longName] {
             app.buttons["add-day"].tap()
@@ -209,10 +219,9 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["back"].tap()
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["day-" + longName].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["day-" + longName].label.contains("已经"))
-        capture("20-home-accessibility-text")
         if !app.buttons["day-" + longName].isHittable { app.swipeUp() }
         app.buttons["day-" + longName].tap()
         XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
@@ -220,16 +229,15 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["edit-style"].tap()
         for _ in 0..<4 where !app.buttons["theme-custom"].exists { app.swipeUp() }
         XCTAssertTrue(app.buttons["theme-custom"].waitForExistence(timeout: 5))
-        capture("21-style-accessibility-text")
         app.terminate()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
     }
     @MainActor func testLongPreciseEditorDraftAndScreenshots() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         app.buttons["add-day"].tap()
         let name = "给未来的自己留下一段值得记住的时光"
@@ -274,7 +282,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-design-acceptance", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         let states = ["record-128", "countdown-24", "today", "zero", "precise"]
         let cases = ["regular", "compact", "widget"].flatMap { density in states.map { density + "-" + $0 } }
             + ["classic", "retro", "minimal", "solid", "custom"].map { "widget-theme-" + $0 }
@@ -297,7 +305,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         // Create through the actual editor: exact-time data is required to test the toggle.
         let eventName = "晨间跑步"
@@ -315,11 +323,9 @@ final class DaymarkUITests: XCTestCase {
 
         func openConfigurations() {
             app.buttons["open-sidebar"].tap()
-            XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
-            app.buttons["sidebar-about"].tap()
+            XCTAssertTrue(app.buttons["sidebar-widgets"].waitForExistence(timeout: 5))
+            app.buttons["sidebar-widgets"].tap()
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
-            XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
-            app.buttons["about-widgets"].tap()
             XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 5))
         }
         func reveal(_ element: XCUIElement) {
@@ -380,7 +386,7 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(edited.waitForExistence(timeout: 5))
         XCTAssertFalse(saved.exists)
         // Relaunch proves the configuration was persisted, not just locally displayed.
-        app.terminate(); app.launch()
+        app.terminate(); app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
         openConfigurations()
         reveal(edited)
@@ -414,7 +420,7 @@ final class DaymarkUITests: XCTestCase {
             XCUIDevice.shared.press(.home)
         }
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         let name = "开始阅读"
         if !app.buttons["day-" + name].exists {
@@ -429,11 +435,9 @@ final class DaymarkUITests: XCTestCase {
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5), "Widget data must save successfully")
         }
         app.buttons["open-sidebar"].tap()
-        XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
-        app.buttons["sidebar-about"].tap()
+        XCTAssertTrue(app.buttons["sidebar-widgets"].waitForExistence(timeout: 5))
+        app.buttons["sidebar-widgets"].tap()
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
-        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
-        app.buttons["about-widgets"].tap()
         let defaultWidget = app.buttons["default-widget-day"]
         XCTAssertTrue(defaultWidget.waitForExistence(timeout: 5))
         for _ in 0..<3 where !defaultWidget.isHittable { app.swipeUp() }
@@ -523,7 +527,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
         func drag(_ x: CGFloat, _ endX: CGFloat, y: CGFloat = 0.25) {
             app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
@@ -540,32 +544,22 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
         capture("40-main-pan-sidebar")
         app.buttons["sidebar-language"].tap()
-        app.buttons["sidebar-about"].tap()
-        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
+        app.buttons["sidebar-profile"].tap()
+        XCTAssertTrue(app.buttons["profile-sync"].waitForExistence(timeout: 5))
         capture("41-sidebar-switched-card")
-        let readyAbout = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
-        XCTAssertEqual(XCTWaiter.wait(for: [readyAbout], timeout: 5), .completed)
-        drag(0.94, 0.34, y: 0.45)
-        XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["about-widgets"].isHittable)
-        app.buttons["about-widgets"].tap()
-        XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 5))
-        drag(0.30, 0.40, y: 0.25)
-        XCTAssertTrue(app.buttons["add-widget-profile"].exists)
-        capture("42-main-back-cancelled")
-        drag(0.22, 0.94, y: 0.25)
-        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["about-widgets"].isHittable)
-        capture("43-main-back-completed")
-        app.buttons["open-sidebar"].tap()
-        app.buttons.matching(identifier: "sidebar-profile").firstMatch.tap()
-        XCTAssertTrue(app.buttons["edit-profile-name"].waitForExistence(timeout: 5))
-        // The page exists at the midpoint of the whole-card exchange. Wait for
-        // its menu to be enabled before beginning a gesture on the incoming card.
         let readyProfile = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
         XCTAssertEqual(XCTWaiter.wait(for: [readyProfile], timeout: 5), .completed)
         drag(0.94, 0.34, y: 0.45)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
+        app.buttons["profile-sync"].tap()
+        XCTAssertTrue(app.buttons["export-backup"].waitForExistence(timeout: 5))
+        drag(0.30, 0.40, y: 0.25)
+        XCTAssertTrue(app.buttons["export-backup"].exists)
+        capture("42-main-back-cancelled")
+        drag(0.22, 0.94, y: 0.25)
+        XCTAssertTrue(app.buttons["profile-sync"].waitForExistence(timeout: 5))
+        capture("43-main-back-completed")
+        XCTAssertTrue(app.buttons["edit-profile-name"].isHittable)
         capture("44-profile-shared-avatar")
         let avatar = app.buttons["profile-avatar-picker"]
         let avatarReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: avatar)
@@ -592,7 +586,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         app.buttons["add-day"].tap()
         let field = app.textFields["day-name"]
@@ -609,11 +603,50 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["放弃修改"].tap()
         XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 10))
         capture("49-empty-widget-settings-link")
-        app.buttons["back"].tap()
-        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["back"].exists)
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "daymark://day/00000000-0000-0000-0000-000000000000")))
         XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 10))
         capture("50-stale-widget-settings-link")
+    }
+
+    @MainActor func testGuestLoginAndNativeUpdateAlerts() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-daymark.guestEntered", "NO"]
+        app.launch()
+        XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
+        app.buttons["open-sidebar"].tap(); app.buttons["sidebar-profile"].tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+        XCTAssertTrue(app.buttons["continue-guest"].waitForExistence(timeout: 5))
+        capture("53-login-guest")
+        app.buttons["sign-in"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        capture("54-login-unavailable")
+        app.alerts.buttons["知道了"].tap()
+        app.buttons["continue-guest"].tap()
+        XCTAssertTrue(app.buttons["profile-sync"].waitForExistence(timeout: 5))
+        app.buttons["profile-sync"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["cloud-sync-status"].waitForExistence(timeout: 5))
+        capture("55-cloud-sync-guest")
+        app.terminate()
+        for mode in ["available", "failed"] {
+            app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-update-test-" + mode]
+            app.launch()
+            XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
+            app.buttons["open-sidebar"].tap(); app.buttons["sidebar-about"].tap()
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+            XCTAssertTrue(app.buttons["check-updates"].waitForExistence(timeout: 5))
+            app.buttons["check-updates"].tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
+            let left = app.alerts.buttons[mode == "available" ? "稍后" : "取消"]
+            let right = app.alerts.buttons[mode == "available" ? "更新" : "重试"]
+            XCTAssertEqual(left.frame.midY, right.frame.midY, accuracy: 3)
+            XCTAssertLessThan(left.frame.minX, right.frame.minX)
+            capture(mode == "available" ? "56-update-available" : "57-update-failed")
+            left.tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+            app.terminate()
+        }
     }
 
     @MainActor private func selectFilter(_ filter: String, in app: XCUIApplication) {

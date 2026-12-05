@@ -1,5 +1,10 @@
 ## 1.6.1 — 2026-12-05
 
+- Move Widgets to the English sidebar and sync/backup into the guest profile.
+- Add honest guest sign-in and cloud-sync screens without pretending to authenticate.
+- Restore explicit chapter creation, refine drawer alignment, and enlarge the add button.
+- Use native two-action alerts and require confirmation before downloading updates.
+
 - Match Today lettering to the shared pixel-count style, with smaller Chinese and English glyphs.
 - Make the default widget day a full-width labelled settings row.
 - Present native screenshots as ordered, Chinese-labelled interaction flows.

@@ -61,10 +61,10 @@ struct DayEditorView: View {
         }
         .modifier(UnsavedDraftProtection(store: store, hasChanges: baseline != nil && resolved != baseline))
         .onAppear { if baseline == nil { baseline = resolved } }
-        .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+        .alert(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard) {
             Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
-            // Keep this explicit: popover presentations omit cancel-role buttons.
-            Button(l("继续编辑", "Keep editing")) {}
+            // A native two-action Alert uses a horizontal button row at standard text size.
+            Button(l("继续编辑", "Keep editing"), role: .cancel) {}
         }
         .sheet(isPresented: $choosingDate, onDismiss: { dateTriggerFocused = true }) { dateSheet(timeOnly: false) }
         .sheet(isPresented: $choosingTime, onDismiss: { timeTriggerFocused = true }) { dateSheet(timeOnly: true) }

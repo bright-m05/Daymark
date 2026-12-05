@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Render actual simulator attachments as Chinese-labelled, ordered user flows."""
-import argparse, html, json, re
+import argparse, html, json, re, shutil
 from pathlib import Path
-from PIL import Image
 
 parser = argparse.ArgumentParser()
 parser.add_argument('root', type=Path, help='Contains preview/screenshots/manifest.json')
@@ -20,10 +19,11 @@ for group in json.loads((source / 'manifest.json').read_text()):
         if original.suffix.lower() != '.png' or not re.match(r'(\d|native-|widgetkit-)', name):
             continue
         key = re.split(r'_\d+_', name)[0]
-        target = dest / (key + '.jpg')
-        image = Image.open(original).convert('RGB')
-        image.thumbnail((604, 1310))
-        image.save(target, quality=94)
+        # Omit the accessibility audit state from the user-facing page map.
+        if key in {'17-relaunch-persistence', '20-home-accessibility-text', '21-style-accessibility-text'}:
+            continue
+        target = dest / (key + '.png')
+        shutil.copyfile(original, target)
         provenance.append(dict(file=str(target), original=str(original), name=name, timestamp=item.get('timestamp')))
 (root / 'screenshot-sources.json').write_text(json.dumps(provenance, ensure_ascii=False, indent=2))
 
@@ -48,7 +48,7 @@ flows = [
 ('protection','跳转与编辑保护','从小组件进入 App 时，保留正在编辑的内容。',[
 ('48-widget-link-draft-protection','未保存内容保护','跳转前先确认'),('49-empty-widget-settings-link','未选择日子的跳转','打开小组件设置'),('50-stale-widget-settings-link','记录失效后的跳转','回到小组件设置')]),
 ('accessibility','长文字与大字号','检查可读性及滚动布局。',[
-('20-home-accessibility-text','大字号首页','辅助功能文字大小'),('21-style-accessibility-text','大字号样式页','滚动后的预览位置')]),
+('52-edit-day','编辑日子','独立编辑界面'),('53-login-guest','登录与游客入口','账号服务尚未接通'),('54-login-unavailable','登录服务提示','真实系统弹窗'),('55-cloud-sync-guest','游客同步状态','云同步尚未开放'),('56-update-available','发现新版本','原生弹窗，测试版本数据'),('57-update-failed','检查更新失败','原生弹窗，测试网络故障'),('20-home-accessibility-text','大字号首页','辅助功能文字大小'),('21-style-accessibility-text','大字号样式页','滚动后的预览位置')]),
 ]
 for density, title in [('regular','日历本'),('compact','紧凑日历'),('widget','小组件尺寸')]:
     cases = [('countdown-24','倒数 24 天'),('record-128','记录 128 天'),('zero','从 0 天开始'),('today','就是今天'),('precise','完整时间')]

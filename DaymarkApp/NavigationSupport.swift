@@ -366,7 +366,7 @@ struct UnsavedDraftProtection: ViewModifier {
             .onChange(of: confirmingNavigation) { _, showing in
                 if !showing { store.pendingWidgetURL = nil }
             }
-            .confirmationDialog(l("放弃未保存的修改并打开小组件？", "Discard changes and open the widget?"), isPresented: $confirmingNavigation, titleVisibility: .visible) {
+            .alert(l("放弃未保存的修改并打开小组件？", "Discard changes and open the widget?"), isPresented: $confirmingNavigation) {
                 Button(l("放弃修改", "Discard changes"), role: .destructive) {
                     guard let url = store.pendingWidgetURL else { return }
                     store.pendingWidgetURL = nil
@@ -374,7 +374,7 @@ struct UnsavedDraftProtection: ViewModifier {
                     if dismissBeforeNavigation { dismiss() }
                     DispatchQueue.main.async { store.approvedWidgetURL = url }
                 }
-                Button(l("继续编辑", "Keep editing")) { store.pendingWidgetURL = nil }
+                Button(l("继续编辑", "Keep editing"), role: .cancel) { store.pendingWidgetURL = nil }
             }
     }
 }

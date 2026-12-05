@@ -4,14 +4,15 @@ import DaymarkCore
 indirect enum DayRoute: Hashable {
     case add, edit(UUID), detail(UUID), organize, editChapter(UUID, UUID), chapter(UUID, UUID), archive(UUID), widgets, backup
 }
-enum PrimaryPage: String, CaseIterable { case home, profile, language, about
-    var title: String { switch self { case .home: "Daymark"; case .profile: l("个人信息", "Profile"); case .language: l("语言", "Language"); case .about: l("关于", "About") } }
-    var icon: String { switch self { case .home: "calendar"; case .profile: "person"; case .language: "globe"; case .about: "info.circle" } }
+enum PrimaryPage: String, CaseIterable { case home, widgets, profile, login, language, about
+    var title: String { switch self { case .home: "Daymark"; case .widgets: "Widgets"; case .profile: "Profile"; case .login: "Login"; case .language: "Language"; case .about: "About" } }
+    var icon: String { switch self { case .home: "calendar"; case .widgets: "square.grid.2x2"; case .profile: "person"; case .login: "person"; case .language: "globe"; case .about: "info.circle" } }
 }
 struct HomeView: View {
     @Bindable var store: DayStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @AppStorage("daymark.guestEntered") private var guestEntered = false
     @State private var path: [DayRoute] = []
     @State private var page = PrimaryPage.home
     @State private var drawer: CGFloat = 0
@@ -61,7 +62,9 @@ struct HomeView: View {
                         Group {
                             switch page {
                             case .home: DaysListView(store: store, path: $path)
-                            case .profile: ProfileView(store: store, sharesAvatar: true)
+                            case .profile: ProfileView(store: store, path: $path, sharesAvatar: true, openLogin: { selectPage(.login) })
+                            case .widgets: SharingStatusView(store: store)
+                            case .login: LoginView(store: store) { guestEntered = true; selectPage(.profile) }
                             case .language: LanguageView(store: store)
                             case .about: AboutView(store: store, path: $path)
                             }
@@ -91,7 +94,7 @@ struct HomeView: View {
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .center)
                 .scaleEffect(1 - 0.04 * drawer, anchor: .center)
-                .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + 20 * drawer + 130 * cardExit)
+                .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + (top + 12) * drawer + 130 * cardExit)
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
@@ -153,7 +156,7 @@ struct HomeView: View {
            store.snapshot.events.contains(where: { $0.id == id }) {
             page = .home; selectedPage = .home; path = [.detail(id)]
         } else {
-            page = .about; selectedPage = .about; path = [.widgets]
+            page = .widgets; selectedPage = .widgets; path = []
         }
     }
 
@@ -165,15 +168,15 @@ struct HomeView: View {
     }
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Button { selectPage(.profile) } label: {
+            Button { selectPage(guestEntered ? .profile : .login) } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     SharedAvatarSlot(slot: .sidebar, size: 58, file: store.imageURL(store.snapshot.preferences.avatar))
                     Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
-                    Text(l("本机资料", "Local profile")).dayText(.caption).foregroundStyle(.secondary)
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    Text(l("未登录 · 游客", "Guest · Not signed in")).dayText(.caption).foregroundStyle(.secondary)
+                }.padding(.leading, 16).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("sidebar-profile")
             VStack(spacing: 4) {
-                ForEach(PrimaryPage.allCases, id: \.self) { item in
+                ForEach([PrimaryPage.home, .widgets, .language, .about], id: \.self) { item in
                     Button {
                         selectPage(item)
                     } label: {
@@ -275,13 +278,13 @@ struct DaysListView: View {
         .overlay { if store.snapshot.events.isEmpty && store.storageIssue == nil { DayEmptyState().allowsHitTesting(false) } }
         .safeAreaInset(edge: .bottom, alignment: .trailing) {
             Button { path.append(.add) } label: {
-                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onInk).frame(width: 48, height: 48)
+                Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onInk).frame(width: 56, height: 56)
                     .background(DayDesign.ink, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
                     .shadow(color: .black.opacity(0.04), radius: 2, x: 0, y: 1)
             }.buttonStyle(.plain).disabled(!store.canSave).accessibilityIdentifier("add-day").accessibilityLabel(l("添加日子", "Add day"))
                 .padding(.trailing, 24).padding(.bottom, 18)
         }
-        .confirmationDialog(l("删除日子及其全部子日历？", "Delete this day and all its chapters?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+        .alert(l("删除日子及其全部子日历？", "Delete this day and all its chapters?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             Button(l("删除", "Delete"), role: .destructive) { if let event = deleting { store.perform(feedback: .success) { try store.delete(event.id) } }; deleting = nil }
             Button(l("取消", "Cancel"), role: .cancel) { deleting = nil }
         }

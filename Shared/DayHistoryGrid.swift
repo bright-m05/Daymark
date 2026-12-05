@@ -24,7 +24,7 @@ struct DayHistoryGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if dates.isEmpty {
-                HStack(spacing: 8) { DaymarkEmblem().fill(DayDesign.accent).frame(width: 12, height: 12); Text(l("起点", "Starting point")).dayText(.caption).foregroundStyle(.secondary) }
+                HStack(spacing: 8) { DaymarkEmblem().fill(DayDesign.accent).frame(width: 12, height: 12); Text(day.kind == .record ? l("开始日期", "Start date") : l("目标日期", "Target date")).dayText(.caption).foregroundStyle(.secondary) }
             } else {
                 ViewThatFits(in: .horizontal) { grid(cell: 8, gap: 12); grid(cell: 6, gap: 10) }
                 HStack {

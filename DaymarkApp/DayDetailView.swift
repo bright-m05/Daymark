@@ -19,7 +19,7 @@ struct DayDetailView: View {
                                 .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform(feedback: .selection) { try store.save(copy) } } }
                                 .accessibilityHint(event.time != nil ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
                         }.padding(.top, 12)
-                        if event.kind == .record { DayHistoryGrid(day: event).padding(.horizontal, 16) }
+                        DayHistoryGrid(day: event).padding(.horizontal, 16)
                         if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
                         if event.kind == .record || !event.chapters.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
@@ -34,12 +34,17 @@ struct DayDetailView: View {
                                     }
                                 }
                                 if event.chapters.isEmpty {
-                                    Button { path.append(.archive(id)) } label: {
-                                        VStack(spacing: 12) {
-                                            Image(systemName: "calendar.badge.plus").font(.system(size: 24, weight: .regular))
-                                            Text(l("创建一个子日历吧", "Create your first chapter")).dayText(.secondary)
-                                        }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 28).contentShape(Rectangle())
-                                    }.buttonStyle(.plain).accessibilityIdentifier("create-chapter")
+                                    PaperGroup {
+                                        Button { path.append(.archive(id)) } label: {
+                                            SettingsRow(title: l("创建子日历", "Create chapter")) {
+                                                Image(systemName: "plus").foregroundStyle(DayDesign.accent)
+                                            }
+                                        }.buttonStyle(.plain).accessibilityIdentifier("create-chapter")
+                                    }
+                                    VStack(spacing: 12) {
+                                        Image(systemName: "calendar.badge.plus").font(.system(size: 24, weight: .regular))
+                                        Text(l("点击上方，创建第一个子日历", "Tap above to create your first chapter")).dayText(.secondary)
+                                    }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 28)
                                 } else {
                                     PaperGroup {
                                         ForEach(Array(event.chapters.enumerated()), id: \.element.id) { index, chapter in
@@ -109,12 +114,13 @@ struct ChapterEditorView: View {
             }
         }.modifier(UnsavedDraftProtection(store: store, hasChanges: hasChanges))
             .onAppear { if !loaded, let chapter { name = chapter.name; start = chapter.start; end = chapter.end; loaded = true } }
-            .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+            .alert(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard) {
                 Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
-                // Keep this explicit: popover presentations omit cancel-role buttons.
-            Button(l("继续编辑", "Keep editing")) {}
+                // A native two-action Alert uses a horizontal button row at standard text size.
+            Button(l("继续编辑", "Keep editing"), role: .cancel) {}
             }
-            .confirmationDialog(l("删除这个子日历？", "Delete this chapter?"), isPresented: $deleting, titleVisibility: .visible) {
+            .alert(l("删除这个子日历？", "Delete this chapter?"), isPresented: $deleting) {
+                Button(l("取消", "Cancel"), role: .cancel) {}
                 Button(l("删除", "Delete"), role: .destructive) {
                     guard var event = parent else { return }
                     event.chapters.removeAll { $0.id == chapterID }

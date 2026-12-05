@@ -6,7 +6,7 @@ struct SharingStatusView: View {
     @State private var resolving = false
     @State private var profileRoute: WidgetProfileRoute?
     var body: some View {
-        SecondaryScreen(parent: l("关于", "About")) { EmptyView() } content: {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 12) {
@@ -85,7 +85,7 @@ struct SharingStatusView: View {
                     }.dayText(.secondary).accessibilityIdentifier("widget-connection-details")
                 }.padding(DayDesign.spacing)
             }
-        }.confirmationDialog(l("选择用于小组件的数据", "Choose the widget library"), isPresented: $resolving, titleVisibility: .visible) {
+        }.alert(l("选择用于小组件的数据", "Choose the widget library"), isPresented: $resolving) {
             Button(l("使用本机数据", "Use local data")) { store.perform { try store.resolveStorageConflict(useLocal: true) } }
             Button(l("使用共享数据", "Use shared data")) { store.perform { try store.resolveStorageConflict(useLocal: false) } }
         } message: { Text(l("请先导出当前备份。被替换的原数据文件会保留；如需两份都保留，请先通过备份合并。", "Export a backup first. Replaced files are retained. To keep both, merge using backup import first.")) }
@@ -196,11 +196,12 @@ struct WidgetProfileEditor: View {
             }.scrollDismissesKeyboard(.interactively)
         }.modifier(UnsavedDraftProtection(store: store, hasChanges: hasChanges, dismissBeforeNavigation: true))
         .interactiveDismissDisabled(hasChanges)
-        .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+        .alert(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard) {
             Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
-            Button(l("继续编辑", "Keep editing")) {}
+            Button(l("继续编辑", "Keep editing"), role: .cancel) {}
         }
-        .confirmationDialog(l("删除这个小组件？", "Delete this widget?"), isPresented: $deleting, titleVisibility: .visible) {
+        .alert(l("删除这个小组件？", "Delete this widget?"), isPresented: $deleting) {
+            Button(l("取消", "Cancel"), role: .cancel) {}
             Button(l("删除", "Delete"), role: .destructive) { if let existing { store.perform { try store.deleteWidget(existing.id); dismiss() } } }
         }.onAppear {
             guard baseline == nil else { return }
