@@ -1,5 +1,8 @@
 ## 1.6.1 — 2026-12-05
 
+- Restore the name-entry bottom sheet; keep confirmation-only dialogs native.
+- Bold Today lettering and use each day’s saved text color for all counts.
+
 - Move Widgets to the English sidebar and sync/backup into the guest profile.
 - Add honest guest sign-in and cloud-sync screens without pretending to authenticate.
 - Restore explicit chapter creation, refine drawer alignment, and enlarge the add button.

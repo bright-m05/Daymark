@@ -9,7 +9,6 @@ struct ProfileView: View {
     @Binding var path: [DayRoute]
     var sharesAvatar = false
     var openLogin: () -> Void = {}
-    @State private var editedName = ""
     @State private var photo: PhotosPickerItem?
     @State private var editingName = false
     @State private var error: String?
@@ -27,7 +26,7 @@ struct ProfileView: View {
                 Text(store.snapshot.preferences.name).font(.title2.weight(.semibold)).padding(.top, -8)
                 Text(l("未登录 · 游客", "Guest · Not signed in")).dayText(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 PaperGroup {
-                    Button { editedName = store.snapshot.preferences.name; editingName = true } label: {
+                    Button { editingName = true } label: {
                         SettingsRow(title: l("用户名", "Name")) { Text(store.snapshot.preferences.name).foregroundStyle(.secondary).lineLimit(1); RowChevron() }
                     }.buttonStyle(.plain).accessibilityIdentifier("edit-profile-name")
                     Hairline()
@@ -50,15 +49,14 @@ struct ProfileView: View {
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
         }
-        .alert(l("修改用户名", "Edit name"), isPresented: $editingName) {
-            TextField(l("用户名", "Name"), text: $editedName).accessibilityIdentifier("profile-name")
-            Button(l("取消", "Cancel"), role: .cancel) {}
-            Button(l("保存", "Save")) {
-                var value = store.snapshot.preferences; value.name = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-                store.perform(feedback: .success) { try store.preferences(value) }
-            }.disabled(editedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editedName.count > 60)
-                .accessibilityIdentifier("save-profile-name")
-        } message: { Text(l("这个名字会显示在头像下方。", "This name appears below your avatar.")) }
+        .sheet(isPresented: $editingName) {
+            ProfileNameEditor(initialName: store.snapshot.preferences.name) { name in
+                var value = store.snapshot.preferences; value.name = name
+                try store.preferences(value)
+                DayHaptics.play(.success)
+                editingName = false
+            }
+        }
         .onChange(of: photo) { _, item in
             Task {
                 do {
@@ -70,6 +68,35 @@ struct ProfileView: View {
                 } catch { self.error = error.localizedDescription }
             }
         }
+    }
+}
+private struct ProfileNameEditor: View {
+    @State private var name: String
+    @State private var error: String?
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let save: (String) throws -> Void
+    init(initialName: String, save: @escaping (String) throws -> Void) {
+        _name = State(initialValue: initialName); self.save = save
+    }
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            DayTopBar {
+                Button(l("取消", "Cancel")) { focused = false; dismiss() }
+            } trailing: {
+                Button(l("完成", "Done")) {
+                    do { focused = false; try save(trimmed) } catch { self.error = error.localizedDescription }
+                }.disabled(trimmed.isEmpty || trimmed.count > 60).accessibilityIdentifier("save-profile-name")
+            }.padding(.horizontal, -24)
+            Text(l("修改用户名", "Edit name")).font(.title2.weight(.semibold))
+            TextField(l("用户名", "Name"), text: $name).dayText(.body).focused($focused)
+                .submitLabel(.done).onChange(of: name) { _, _ in error = nil }
+                .padding(.vertical, 12).overlay(alignment: .bottom) { Hairline() }.accessibilityIdentifier("profile-name")
+            Text(error ?? l("最多 60 个字符", "Up to 60 characters")).dayText(.caption).foregroundStyle(.secondary)
+            Spacer()
+        }.padding(24).background(DayDesign.canvas).presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(320)]).presentationDragIndicator(.visible)
     }
 }
 struct LanguageView: View {

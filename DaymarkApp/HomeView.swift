@@ -312,13 +312,13 @@ struct CountLabel: View {
     var body: some View {
         if let value = try? DayCounter.value(for: event, now: now) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: numberSize)) }
+                if value.state == .today { Text(l("就是今天", "Today")).font(.system(size: numberSize, weight: .bold)) }
                 else {
                     Text(value.state == .record ? l("已经", "Since") : value.state == .past ? l("过去", "Past") : l("还有", "Until")).dayText(.caption)
                     Text(value.days).font(.system(size: numberSize, weight: .regular, design: .rounded)).monospacedDigit()
                     Text(l("天", "d")).dayText(.caption)
                 }
-            }.foregroundStyle(DayDesign.color(value.state)).lineLimit(1).minimumScaleFactor(0.7)
+            }.foregroundStyle(Color(hex: event.appearance.resolvedForeground)).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }

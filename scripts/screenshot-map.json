@@ -10,7 +10,7 @@
  {"id":"chapter","parent":"detail","title":"子日历编辑","type":"三级页面","action":"创建 / 点击子日历","screens":["08-chapter-editor"]},
  {"id":"organize","parent":"home","title":"整理日子","type":"二级页面","action":"右上角整理","screens":["09-organize"]},
  {"id":"profile","parent":"sidebar","title":"个人信息","type":"一级页面","action":"头像区域 · 游客资料","screens":["11-profile","44-profile-shared-avatar"]},
- {"id":"username","parent":"profile","title":"修改用户名","type":"弹窗 · 真实 iOS 26","action":"点击用户名","screens":["12-profile-edit"]},
+ {"id":"username","parent":"profile","title":"修改用户名","type":"输入面板 · 真实 iOS 26","action":"点击用户名","screens":["12-profile-edit"]},
  {"id":"photo","parent":"profile","title":"选择头像","type":"系统相册","action":"点击头像","screens":["46-profile-photo-picker"]},
  {"id":"login","parent":"sidebar","title":"登录","type":"一级页面 · 账号服务待接入","action":"头像区域 · 未登录","screens":["53-login-guest","54-login-unavailable"]},
  {"id":"language","parent":"sidebar","title":"语言","type":"一级页面","action":"Language","screens":["13-language-english"]},

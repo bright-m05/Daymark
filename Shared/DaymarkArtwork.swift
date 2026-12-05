@@ -85,6 +85,11 @@ struct PixelTodayLabel: View {
     var height: CGFloat = 28
     var body: some View {
         PixelTodayShape(english: text == "Today")
+            .fill(.foreground)
+            .overlay {
+                PixelTodayShape(english: text == "Today")
+                    .stroke(.foreground, style: StrokeStyle(lineWidth: height / 30, lineJoin: .miter))
+            }
             .frame(width: height * (text == "Today" ? 29.0 / 7.0 : 66.0 / 15.0), height: height)
             .accessibilityLabel(text)
     }
