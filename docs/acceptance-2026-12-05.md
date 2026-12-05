@@ -22,3 +22,9 @@ Local: 36 Swift core tests passed on 2026-12-05. Swift syntax parse passed. Thes
 
 Cancelled scope: desktop tap-to-toggle, superseded by direct navigation at user request.
 Physical-device-only acceptance: SideStore install/renewal, entitlement handling after re-signing, tactile haptic feel. No simulator result can establish these.
+
+## Verification updates
+
+- Production build 47465073096 succeeded for f9ae9b3. IPA ZIP integrity, both app/widget versions (1.6.0/6), and published SHA256 were checked locally.
+- Independent code review found dirty editor deep-link loss, missing widget-editor discard protection, and URL/card-animation race. These were addressed in f9ae9b3; runtime tests remain pending.
+- Minor existing issue retained for reporting: Home filter heading counts “Other” excluding the focus day, but the following list still includes that day (DayDashboard.swift / DaysListView).

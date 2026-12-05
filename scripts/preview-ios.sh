@@ -44,6 +44,7 @@ if [ "${DAYMARK_TEST_SCOPE:-all}" = motion ]; then
 elif [ "${DAYMARK_TEST_SCOPE:-all}" = widgets ]; then
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetConfigurationAndScreenshots")
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetKitHomeScreenInstallationAndScreenshot")
+  filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetLinksProtectDrafts")
 elif [ "${DAYMARK_TEST_SCOPE:-all}" = regressions ]; then
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testVisualHierarchyAndLongNames")
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testWidgetKitHomeScreenInstallationAndScreenshot")

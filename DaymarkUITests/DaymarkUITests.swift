@@ -345,6 +345,10 @@ final class DaymarkUITests: XCTestCase {
         field.tap(); dismissKeyboardTutorial(in: app); field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: originalName.count) + "我的跑步日历")
         let editedName = try XCTUnwrap(field.value as? String)
         XCTAssertNotEqual(editedName, originalName)
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "daymark://widgets")))
+        XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 5))
+        app.buttons["继续编辑"].tap()
+        XCTAssertEqual(field.value as? String, editedName)
         app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "back", "小组件")).firstMatch.tap()
         XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 5))
         app.buttons["继续编辑"].tap()
@@ -494,6 +498,7 @@ final class DaymarkUITests: XCTestCase {
         renderedDay.tap()
         XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 15), "Widget tap must open the displayed day's detail")
         XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "calendar-book").firstMatch.label.contains(name), "The widget must open its own day")
         capture("widgetkit-tap-day-detail")
         completed = true
     }
