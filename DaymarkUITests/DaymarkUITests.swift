@@ -100,7 +100,15 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["save-chapter"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["edit-chapter"].exists)
         capture("08-chapter-editor")
-        app.buttons["back"].tap(); app.buttons["back"].tap()
+        XCTAssertEqual(app.buttons.matching(identifier: "back").count, 1,
+                       "Only the current editor may expose a back action")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["save-chapter"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "back").count, 1,
+                       "The dismissed editor must leave the accessibility tree")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["organize"].waitForExistence(timeout: 5))
         app.buttons["organize"].tap()
         XCTAssertTrue(app.buttons["organize-done"].waitForExistence(timeout: 5))
         capture("09-organize")

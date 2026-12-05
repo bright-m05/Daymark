@@ -52,6 +52,11 @@ private final class NavigationFrameCache {
         return images.object(forKey: controller)
     }
     func observe(_ navigation: UINavigationController) {
+        // Retained hosting controllers are visual history, not active actions.
+        // This also covers observers attached after an appearance callback.
+        for controller in navigation.viewControllers {
+            controller.viewIfLoaded?.accessibilityElementsHidden = controller !== navigation.topViewController
+        }
         for controller in navigation.viewControllers where !controller.children.contains(where: { $0 is FrameCaptureController }) {
             let observer = FrameCaptureController()
             controller.addChild(observer)
@@ -71,8 +76,19 @@ private final class NavigationFrameCache {
 }
 private final class FrameCaptureController: UIViewController {
     override func loadView() { view = UIView(); view.backgroundColor = .clear }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        parent?.view.accessibilityElementsHidden = false
+    }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        parent?.view.accessibilityElementsHidden = false
+    }
     override func viewWillDisappear(_ animated: Bool) {
-        if let parent { NavigationFrameCache.shared.capture(parent) }
+        if let parent {
+            NavigationFrameCache.shared.capture(parent)
+            parent.view.accessibilityElementsHidden = true
+        }
         super.viewWillDisappear(animated)
     }
 }
@@ -216,6 +232,7 @@ struct ParentScreenPreview: UIViewRepresentable {
     }
     func makeUIView(context: Context) -> Preview {
         let view = Preview(); view.isUserInteractionEnabled = false
+        view.accessibilityElementsHidden = true
         view.backgroundColor = UIColor(DayDesign.canvas)
         return view
     }

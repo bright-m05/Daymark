@@ -42,6 +42,8 @@ final class AppUpdateChecker {
                 message = l("发现新版本 \(update.version)，但下载线路暂时无法连接。可尝试备用下载或稍后重试。", "Version \(update.version) is available, but the downloads aren't reachable. Try the backup download or retry later.")
                 return
             }
+            // Manual download must use the same verified route as SideStore.
+            downloadURL = selectedURL
             let installURL = update.sideStoreURL(for: selectedURL)
             guard UIApplication.shared.canOpenURL(installURL) else {
                 message = l("发现新版本 \(update.version)。请下载 IPA 并在 SideStore 中安装。", "Version \(update.version) is available. Download the IPA and install it with SideStore.")
