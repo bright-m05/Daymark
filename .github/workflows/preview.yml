@@ -6,7 +6,7 @@ on:
         description: Test scope
         type: choice
         default: all
-        options: [all, regressions, configurations, widgets, motion]
+        options: [all, regressions, configurations, widgets, motion, settings]
 permissions:
   contents: read
 jobs:

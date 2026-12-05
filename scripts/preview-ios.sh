@@ -39,7 +39,9 @@ run_tests() {
 local device
  device=$(tail -n 1 build/preview/device.txt)
 local filters=("-parallel-testing-enabled" "NO")
-if [ "${DAYMARK_TEST_SCOPE:-all}" = motion ]; then
+if [ "${DAYMARK_TEST_SCOPE:-all}" = settings ]; then
+  filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testSettingsAndScreenshots")
+elif [ "${DAYMARK_TEST_SCOPE:-all}" = motion ]; then
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testMainAreaCardNavigation")
   filters+=("-only-testing:DaymarkUITests/DaymarkUITests/testEditorCancellationAndHapticPreference")
 elif [ "${DAYMARK_TEST_SCOPE:-all}" = widgets ]; then
