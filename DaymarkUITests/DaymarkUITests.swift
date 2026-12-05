@@ -515,6 +515,12 @@ final class DaymarkUITests: XCTestCase {
         drag(0.94, 0.34, y: 0.45)
         XCTAssertTrue(app.buttons["edit-profile-name"].waitForExistence(timeout: 5))
         capture("44-profile-shared-avatar")
+        app.buttons["profile-avatar-picker"].tap()
+        let cancelPhoto = app.buttons.matching(NSPredicate(format: "label IN %@", ["取消", "Cancel"])).firstMatch
+        XCTAssertTrue(cancelPhoto.waitForExistence(timeout: 10))
+        capture("46-profile-photo-picker")
+        cancelPhoto.tap()
+        XCTAssertTrue(app.buttons["edit-profile-name"].waitForExistence(timeout: 5))
         drag(0.22, 0.94)
         XCTAssertTrue(app.buttons["sidebar-home"].waitForExistence(timeout: 5))
         capture("45-profile-avatar-in-sidebar")

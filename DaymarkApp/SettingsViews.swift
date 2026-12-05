@@ -16,11 +16,11 @@ struct ProfileView: View {
             VStack(spacing: 24) {
                 PhotosPicker(selection: $photo, matching: .images) {
                     Group {
-                        if sharesAvatar { SharedAvatarSlot(slot: .profile, size: 78) }
+                        if sharesAvatar { SharedAvatarSlot(slot: .profile, size: 78, file: avatarURL) }
                         else { AvatarView(file: avatarURL, size: 78) }
                     }
                         .overlay(alignment: .bottomTrailing) { if !sharesAvatar { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) } }
-                }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).padding(.top, 16)
+                }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).accessibilityIdentifier("profile-avatar-picker").padding(.top, 16)
                 Text(store.snapshot.preferences.name).font(.title2.weight(.semibold)).padding(.top, -8)
                 Text(l("本机资料", "Local profile")).dayText(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 PaperGroup {

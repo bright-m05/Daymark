@@ -11,7 +11,7 @@
 - Precision defaults on for newly enabled exact times; preserve explicit user display selection. Full duration stays on one line.
 - Main-area right drag opens drawer on primary pages or pops secondary; left drag closes drawer. Do not hijack scroll, row swipe actions, editing or native pickers.
 - Retain dirty-form cancellation, sidebar2.5degree tilt and 480ms card transitions; whole-card outbound/inbound pair; avatar moves continuously between anchors.
-- Sidebar group bottom-aligned with safe-area padding, per annotated downward arrow.
+- Sidebar retains original vertical position. User clarified the red stroke marks the desired left edge of the right card; reduce drawer travel to0.72 screen width (2.5degree tilt places the edge near the drawn slanted line).
 
 ## Tasks
 - [ ] Shared calendar, theme color controls and exact-time defaults, with migration/default regression tests (calendar_revision).

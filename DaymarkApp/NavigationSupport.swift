@@ -1,10 +1,88 @@
 import SwiftUI
 
+/// Cache a rendered frame while each hosting controller is still onscreen.
+/// UIKit lifecycle callbacks run before a push removes the previous view.
+@MainActor
+private final class NavigationFrameCache {
+    static let shared = NavigationFrameCache()
+    final class Frame: NSObject {
+        let image: UIImage
+        let windowFrame: CGRect
+        init(image: UIImage, windowFrame: CGRect) { self.image = image; self.windowFrame = windowFrame }
+    }
+    private let images = NSMapTable<UIViewController, Frame>(keyOptions: .weakMemory, valueOptions: .strongMemory)
+    func capture(_ controller: UIViewController) {
+        guard let view = controller.viewIfLoaded, view.bounds.width > 0, view.bounds.height > 0 else { return }
+        let renderer = UIGraphicsImageRenderer(bounds: view.bounds)
+        let image = renderer.image { context in
+            // drawHierarchy captures SwiftUI and visual effects while onscreen;
+            // layer rendering remains deterministic for an offscreen fallback.
+            if !view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) {
+                view.layer.render(in: context.cgContext)
+            }
+            // Shared avatars are drawn by Home above NavigationStack. Their
+            // invisible slots supply an exact, snapshot-only replacement.
+            func paintSlots(in candidate: UIView) {
+                if let marker = candidate as? AvatarSnapshotMarker.Marker {
+                    let rect = marker.convert(marker.bounds, to: view)
+                    if rect.width > 0, rect.height > 0 {
+                        let renderer = ImageRenderer(content: AvatarView(file: marker.file, size: rect.width))
+                        renderer.scale = view.window?.screen.scale ?? UIScreen.main.scale
+                        renderer.uiImage?.draw(in: rect)
+                    }
+                }
+                for child in candidate.subviews { paintSlots(in: child) }
+            }
+            paintSlots(in: view)
+        }
+        let windowFrame: CGRect
+        if let window = view.window {
+            windowFrame = view.convert(view.bounds, to: window)
+        } else if let navigation = controller.navigationController, let window = navigation.view.window {
+            // Fallback for a controller that was already removed from its
+            // container: its frame is expressed in the navigation viewport.
+            windowFrame = navigation.view.convert(view.frame, to: window)
+        } else { windowFrame = view.frame }
+        images.setObject(Frame(image: image, windowFrame: windowFrame), forKey: controller)
+    }
+    func image(for controller: UIViewController) -> Frame? {
+        if let cached = images.object(forKey: controller) { return cached }
+        controller.loadViewIfNeeded(); controller.view.layoutIfNeeded()
+        capture(controller)
+        return images.object(forKey: controller)
+    }
+    func observe(_ navigation: UINavigationController) {
+        for controller in navigation.viewControllers where !controller.children.contains(where: { $0 is FrameCaptureController }) {
+            let observer = FrameCaptureController()
+            controller.addChild(observer)
+            observer.view.frame = .zero
+            observer.view.isUserInteractionEnabled = false
+            controller.view.addSubview(observer.view)
+            observer.didMove(toParent: controller)
+            if controller.view.window != nil { capture(controller) }
+        }
+    }
+    func navigation(in controller: UIViewController) -> UINavigationController? {
+        if let navigation = controller as? UINavigationController { return navigation }
+        if let navigation = controller.navigationController { return navigation }
+        for child in controller.children { if let navigation = navigation(in: child) { return navigation } }
+        return nil
+    }
+}
+private final class FrameCaptureController: UIViewController {
+    override func loadView() { view = UIView(); view.backgroundColor = .clear }
+    override func viewWillDisappear(_ animated: Bool) {
+        if let parent { NavigationFrameCache.shared.capture(parent) }
+        super.viewWillDisappear(animated)
+    }
+}
+
 /// One directional recognizer for the main area. Left drags remain available to
 /// row actions; vertical scrolling and controls retain their own recognizers.
 struct MainAreaPan: UIViewRepresentable {
     var enabled = true
     var allowLeft = false
+    var onSafeAreaMargins: ((UIEdgeInsets) -> Void)? = nil
     var changed: (CGFloat) -> Void
     var ended: (CGFloat, CGFloat, Bool) -> Void
 
@@ -16,15 +94,24 @@ struct MainAreaPan: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var owner: MainAreaPan
         weak var surface: UIView?
+        weak var region: UIView?
         var pan: UIPanGestureRecognizer!
         init(_ owner: MainAreaPan) { self.owner = owner; super.init(); pan = UIPanGestureRecognizer(target: self, action: #selector(handle)); pan.delegate = self; pan.maximumNumberOfTouches = 1 }
         func install(_ probe: UIView) {
             guard probe.window != nil else { return }
+            region = probe
+            if let window = probe.window, let update = owner.onSafeAreaMargins {
+                let frame = probe.convert(probe.bounds, to: window)
+                let margins = UIEdgeInsets(top: min(window.safeAreaInsets.top, max(0, frame.minY - window.bounds.minY)), left: 0,
+                                           bottom: min(window.safeAreaInsets.bottom, max(0, window.bounds.maxY - frame.maxY)), right: 0)
+                DispatchQueue.main.async { update(margins) }
+            }
             var responder: UIResponder? = probe
             while let next = responder {
                 if let controller = next as? UIViewController {
-                    let navigation = controller.navigationController ?? (controller as? UINavigationController)
+                    let navigation = NavigationFrameCache.shared.navigation(in: controller)
                     navigation?.interactivePopGestureRecognizer?.isEnabled = false
+                    if let navigation { NavigationFrameCache.shared.observe(navigation) }
                     let target = controller.view!
                     if surface !== target { surface?.removeGestureRecognizer(pan); target.addGestureRecognizer(pan); surface = target }
                     return
@@ -33,7 +120,17 @@ struct MainAreaPan: UIViewRepresentable {
             }
         }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            guard owner.enabled else { return false }
+            guard owner.enabled, let region, region.window != nil,
+                  region.bounds.contains(touch.location(in: region)) else { return false }
+            func touchesPhotoPicker(_ candidate: UIView) -> Bool {
+                if let marker = candidate as? AvatarSnapshotMarker.Marker,
+                   marker.slot == .profile, marker.window != nil,
+                   marker.bounds.contains(touch.location(in: marker)) { return true }
+                return candidate.subviews.contains(where: touchesPhotoPicker)
+            }
+            if let surface, touchesPhotoPicker(surface) { return false }
+            // The recognizer lives on the hosting view, but only this SwiftUI
+            // surface's transformed bounds may start it (never the sidebar).
             var view = touch.view
             while let current = view {
                 if current is UITextField || current is UITextView || current is UISlider || current is UISwitch || current is UISegmentedControl || current is UIPickerView || current is UIDatePicker { return false }
@@ -75,6 +172,16 @@ struct MainAreaPan: UIViewRepresentable {
 /// The stack itself remains owned by SwiftUI, including confirmation and dismiss.
 struct ParentScreenPreview: UIViewRepresentable {
     final class Preview: UIView {
+        private var capturedFrame: NavigationFrameCache.Frame?
+        private var imageView: UIImageView?
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let window, let capturedFrame, let imageView else { return }
+            // UIKit snapshots may exclude safe areas. Preserve their original
+            // point size and map their window origin into the full-card canvas.
+            let origin = convert(capturedFrame.windowFrame.origin, from: window)
+            imageView.frame = CGRect(origin: origin, size: capturedFrame.image.size)
+        }
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil, subviews.isEmpty else { return }
@@ -84,18 +191,25 @@ struct ParentScreenPreview: UIViewRepresentable {
                 while let next = responder {
                     if let controller = next as? UIViewController, let navigation = controller.navigationController,
                        navigation.viewControllers.count > 1 {
-                        let previous = navigation.viewControllers[navigation.viewControllers.count - 2].view!
-                        previous.layoutIfNeeded()
-                        guard let image = previous.snapshotView(afterScreenUpdates: false) else { return }
-                        image.frame = self.bounds; image.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                        self.addSubview(image); return
+                        let previous = navigation.viewControllers[navigation.viewControllers.count - 2]
+                        guard let frame = NavigationFrameCache.shared.image(for: previous) else { return }
+                        let image = UIImageView(image: frame.image)
+                        image.contentMode = .topLeft
+                        self.capturedFrame = frame; self.imageView = image
+                        self.addSubview(image)
+                        self.setNeedsLayout(); self.layoutIfNeeded()
+                        return
                     }
                     responder = next.next
                 }
             }
         }
     }
-    func makeUIView(context: Context) -> Preview { let view = Preview(); view.isUserInteractionEnabled = false; return view }
+    func makeUIView(context: Context) -> Preview {
+        let view = Preview(); view.isUserInteractionEnabled = false
+        view.backgroundColor = UIColor(DayDesign.canvas)
+        return view
+    }
     func updateUIView(_ view: Preview, context: Context) {}
 }
 
@@ -109,22 +223,42 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
     @State private var progress: CGFloat = 0
     @State private var tracking = false
     @State private var settling = false
+    @State private var hostedMargins = UIEdgeInsets.zero
     var body: some View {
         GeometryReader { geometry in
+            // NavigationStack can report zero insets after Home pads its shell.
+            // Recover only the actual window safe-area gap, never keyboard space.
+            let top = max(geometry.safeAreaInsets.top, hostedMargins.top)
+            let bottom = max(geometry.safeAreaInsets.bottom, hostedMargins.bottom)
+            let height = geometry.size.height + top + bottom
             ZStack {
-                if tracking { ParentScreenPreview().ignoresSafeArea().accessibilityHidden(true) }
+                if tracking {
+                    ParentScreenPreview()
+                        .frame(width: geometry.size.width, height: height)
+                        .offset(y: (bottom - top) / 2)
+                        .accessibilityHidden(true)
+                }
                 VStack(spacing: 0) {
                     DayTopBar { BackControl(label: parent) { leave() } } trailing: { trailing }
                     content.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                // The content keeps its safe-area layout; its opaque surface
+                // includes both insets before clipping or moving the card.
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .padding(.top, top)
+                .padding(.bottom, bottom)
                 .background(DayDesign.canvas)
                 .accessibilityIdentifier("secondary-screen-card")
-                .clipShape(RoundedRectangle(cornerRadius: 40 * progress))
+                .clipShape(RoundedRectangle(cornerRadius: 48 * progress))
+                .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * progress))
-                .offset(x: geometry.size.width * progress, y: reduced ? 0 : 20 * progress)
+                .offset(x: geometry.size.width * progress, y: (bottom - top) / 2 + (reduced ? 0 : 20 * progress))
             }
-            .background(DayDesign.canvas)
-            .background(MainAreaPan(enabled: !settling, changed: { x in
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .background(DayDesign.canvas.ignoresSafeArea())
+            .background(MainAreaPan(enabled: !settling, onSafeAreaMargins: { margins in
+                if hostedMargins != margins { hostedMargins = margins }
+            }, changed: { x in
                 tracking = true; progress = min(1, max(0, x / geometry.size.width))
             }, ended: { x, velocity, cancelled in
                 let complete = !cancelled && (progress + velocity * 0.18 / geometry.size.width > 0.45)
@@ -160,11 +294,23 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
 // keeping photos pickers and buttons at their real destinations and hittable.
 enum AvatarSlot: Hashable { case sidebar, profile, toolbar }
 struct AvatarAnchors: PreferenceKey {
-    static var defaultValue: [AvatarSlot: Anchor<CGRect>] = [:]
+    static var defaultValue: [AvatarSlot: Anchor<CGRect>] { [:] }
     static func reduce(value: inout [AvatarSlot: Anchor<CGRect>], nextValue: () -> [AvatarSlot: Anchor<CGRect>]) { value.merge(nextValue(), uniquingKeysWith: { _, new in new }) }
+}
+private struct AvatarSnapshotMarker: UIViewRepresentable {
+    var file: URL?
+    var slot: AvatarSlot
+    final class Marker: UIView { var file: URL?; var slot: AvatarSlot = .toolbar }
+    func makeUIView(context: Context) -> Marker { let view = Marker(); view.isUserInteractionEnabled = false; return view }
+    func updateUIView(_ view: Marker, context: Context) { view.file = file; view.slot = slot }
 }
 struct SharedAvatarSlot: View {
     let slot: AvatarSlot
     let size: CGFloat
-    var body: some View { Color.clear.frame(width: size, height: size).contentShape(Circle()).anchorPreference(key: AvatarAnchors.self, value: .bounds) { [slot: $0] } }
+    var file: URL? = nil
+    var body: some View {
+        Color.clear.frame(width: size, height: size).contentShape(Circle())
+            .background(AvatarSnapshotMarker(file: file, slot: slot))
+            .anchorPreference(key: AvatarAnchors.self, value: .bounds) { [slot: $0] }
+    }
 }

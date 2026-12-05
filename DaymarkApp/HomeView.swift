@@ -25,10 +25,10 @@ struct HomeView: View {
             let top = geometry.safeAreaInsets.top
             let bottom = geometry.safeAreaInsets.bottom
             let screenHeight = geometry.size.height + top + bottom
-            let travel = geometry.size.width * 0.86
+            let travel = geometry.size.width * 0.72
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
-                sidebar.frame(width: geometry.size.width * 0.80, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                sidebar.frame(width: geometry.size.width * 0.74, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
                     .accessibilityHidden(drawer < 0.5)
                 NavigationStack(path: $path) {
                     VStack(spacing: 0) {
@@ -38,7 +38,7 @@ struct HomeView: View {
                                 if page == .home { BrandLockup(fontSize: 24) }
                                 else if page == .profile { Image(systemName: "line.3.horizontal") }
                                 else {
-                                    SharedAvatarSlot(slot: .toolbar, size: 36)
+                                    SharedAvatarSlot(slot: .toolbar, size: 36, file: store.imageURL(store.snapshot.preferences.avatar))
                                         .frame(width: 44, height: 44)
                                 }
                                 }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -65,8 +65,17 @@ struct HomeView: View {
                 .padding(.bottom, bottom)
                 .frame(width: geometry.size.width, height: screenHeight)
                 .background(DayDesign.canvas)
+                .background(MainAreaPan(enabled: path.isEmpty && !switchingPage, allowLeft: drawer > 0.5, changed: { translation in
+                    if dragOrigin == nil { dragOrigin = drawer }
+                    drawer = min(1, max(0, (dragOrigin ?? 0) + translation / travel))
+                }, ended: { translation, velocity, cancelled in
+                    guard let origin = dragOrigin else { return }
+                    let predicted = drawer + velocity * 0.18 / travel
+                    dragOrigin = nil
+                    setDrawer(cancelled ? origin : (predicted > 0.5 ? 1 : 0))
+                }))
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
-                .shadow(color: .black.opacity(drawer == 0 ? 0 : 0.12), radius: 14, x: -3, y: 5)
+                .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .center)
                 .scaleEffect(1 - 0.04 * drawer, anchor: .center)
@@ -78,15 +87,7 @@ struct HomeView: View {
                             .offset(x: travel).accessibilityLabel(l("收起侧栏", "Close sidebar"))
                     }
                 }
-                .background(MainAreaPan(enabled: path.isEmpty && !switchingPage, allowLeft: drawer > 0.5, changed: { translation in
-                    if dragOrigin == nil { dragOrigin = drawer }
-                    drawer = min(1, max(0, (dragOrigin ?? 0) + translation / travel))
-                }, ended: { translation, velocity, cancelled in
-                    guard let origin = dragOrigin else { return }
-                    let predicted = drawer + velocity * 0.18 / travel
-                    dragOrigin = nil
-                    setDrawer(cancelled ? origin : (predicted > 0.5 ? 1 : 0))
-                }))
+
             }.frame(width: geometry.size.width, height: geometry.size.height)
         }
         .overlayPreferenceValue(AvatarAnchors.self) { anchors in
@@ -130,10 +131,9 @@ struct HomeView: View {
     private func setDrawer(_ value: CGFloat) { withAnimation(animation) { drawer = value } }
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Spacer(minLength: 24)
             Button { selectPage(.profile) } label: {
                 VStack(alignment: .leading, spacing: 10) {
-                    SharedAvatarSlot(slot: .sidebar, size: 58)
+                    SharedAvatarSlot(slot: .sidebar, size: 58, file: store.imageURL(store.snapshot.preferences.avatar))
                     Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
                     Text(l("本机资料", "Local profile")).dayText(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -154,7 +154,8 @@ struct HomeView: View {
                     }.buttonStyle(.plain).accessibilityIdentifier("sidebar-" + item.rawValue)
                 }
             }
-        }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 32)
+            Spacer(minLength: 0)
+        }.padding(.horizontal, DayDesign.spacing).padding(.top, 28)
     }
     private func selectPage(_ next: PrimaryPage) {
         selectedPage = next

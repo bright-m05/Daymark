@@ -1,6 +1,6 @@
 ## 1.6.0 — 2026-12-05
 
-- Add main-area card navigation, bottom-aligned sidebar and shared avatar movement.
+- Add main-area card navigation, adjusted drawer card position and shared avatar movement.
 - Use one-line precise counts by default for new exact-time days and widget configurations.
 - Add text-color overrides to every calendar theme and a traditional red-header classic calendar.
 - Tighten homepage list spacing and open child calendars directly in their editable detail.
