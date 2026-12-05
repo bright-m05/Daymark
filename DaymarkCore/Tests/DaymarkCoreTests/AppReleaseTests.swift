@@ -121,3 +121,12 @@ private func release(tag: String = "v1.7.0", draft: Bool = false, prerelease: Bo
     #expect(await AppUpdate.firstReachable([failed, fast, slow], probe: { _ in false }) == nil)
     #expect(await AppUpdate.firstReachable([], probe: { _ in true }) == nil)
 }
+
+@Test func releaseNotesAreOptionalAndBoundedForConfirmation() throws {
+    #expect(try release().update(after: "1.6.0")?.notes == "")
+    let payload: [String: Any] = ["tag_name": "v1.7.0", "draft": false, "prerelease": false,
+        "body": String(repeating: "更", count: 700),
+        "assets": [["name": "Daymark-1.7.0-7.ipa", "browser_download_url": "https://github.com/bright-m05/Daymark/releases/download/v1.7.0/Daymark-1.7.0-7.ipa"]]]
+    let parsed = try JSONDecoder().decode(AppRelease.self, from: JSONSerialization.data(withJSONObject: payload))
+    #expect(try parsed.update(after: "1.6.0")?.notes.count == 600)
+}

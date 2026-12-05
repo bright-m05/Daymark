@@ -85,10 +85,11 @@ struct SharingStatusView: View {
                     }.dayText(.secondary).accessibilityIdentifier("widget-connection-details")
                 }.padding(DayDesign.spacing)
             }
-        }.alert(l("选择用于小组件的数据", "Choose the widget library"), isPresented: $resolving) {
-            Button(l("使用本机数据", "Use local data")) { store.perform { try store.resolveStorageConflict(useLocal: true) } }
-            Button(l("使用共享数据", "Use shared data")) { store.perform { try store.resolveStorageConflict(useLocal: false) } }
-        } message: { Text(l("请先导出当前备份。被替换的原数据文件会保留；如需两份都保留，请先通过备份合并。", "Export a backup first. Replaced files are retained. To keep both, merge using backup import first.")) }
+        } .sheet(isPresented: $resolving) {
+            DataChoiceSheet(title: l("小组件数据", "Widget library"), first: l("使用本机数据", "Use local data"), second: l("使用共享数据", "Use shared data"), explanation: l("请先导出当前备份。被替换的原文件会保留；两份都保留请使用备份合并。", "Export a backup first. Replaced files are retained. To keep both, merge using backup import.")) { useLocal in
+                store.perform { try store.resolveStorageConflict(useLocal: useLocal) }
+            }
+        }
         .sheet(item: $profileRoute) { route in
             WidgetProfileEditor(store: store, existing: route.existing).id(route.id)
         }

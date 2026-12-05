@@ -216,11 +216,9 @@ struct BackupView: View {
                 pending = try DayBackup.decode(Data(contentsOf: url)); choosing = true
             } catch { self.error = error.localizedDescription }
         }
-        .alert(l("如何导入备份？", "How should this backup be imported?"), isPresented: $choosing) {
-            Button(l("两份都保留", "Keep both")) { restore(merge: true) }
-            Button(l("替换本机数据", "Replace local data"), role: .destructive) { restore(merge: false) }
-            Button(l("取消", "Cancel"), role: .cancel) { pending = nil }
-        } message: { Text(l("替换前请先导出当前数据。", "Export your current data before replacing it.")) }
+        .sheet(isPresented: $choosing, onDismiss: { pending = nil }) {
+            DataChoiceSheet(title: l("导入备份", "Import backup"), first: l("两份都保留", "Keep both"), second: l("替换本机数据", "Replace local data"), explanation: l("替换前请先导出当前数据。", "Export your current data before replacing it.")) { restore(merge: $0) }
+        }
     }
     private func restore(merge: Bool) {
         guard let pending else { return }

@@ -6,6 +6,7 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('root', type=Path, help='Contains preview/screenshots/manifest.json')
 parser.add_argument('--version', required=True)
+parser.add_argument('--require-complete', action='store_true', help='Reject missing screenshots instead of mixing in old evidence')
 args = parser.parse_args()
 root = args.root.resolve()
 source = root / 'preview/screenshots'
@@ -61,6 +62,9 @@ available = {Path(p['file']).stem for p in provenance}
 labels = {key: dict(title=title, note=note) for _,_,_,rows in flows for key,title,note in rows}
 assert not available-labels.keys(), 'Missing Chinese titles: '+str(available-labels.keys())
 nodes = json.loads((Path(__file__).parent/'screenshot-map.json').read_text())
+if args.require_complete:
+    required = {key for node in nodes for key in node['screens']} | {key for key in labels if key.startswith('native-shared-')}
+    assert required <= available, 'Missing fresh screenshots: '+str(sorted(required-available))
 # Keep component test previews out of the real navigation tree.
 reference = [dict(key=key, **labels[key]) for key in labels if key.startswith('native-shared-') and key in available]
 for node in nodes:

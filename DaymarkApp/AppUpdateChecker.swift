@@ -26,9 +26,12 @@ final class AppUpdateChecker {
             guard let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { throw AppReleaseError.invalidVersion }
             #if DEBUG
             // Deterministic native-alert acceptance states; no fixture can install an IPA.
+            if ProcessInfo.processInfo.arguments.contains("-update-test-current") {
+                result = .current; message = l("当前版本 \(current)。", "Current version: \(current)."); return
+            }
             if ProcessInfo.processInfo.arguments.contains("-update-test-failed") { throw URLError(.notConnectedToInternet) }
             if ProcessInfo.processInfo.arguments.contains("-update-test-available") {
-                let data = Data(#"{"tag_name":"v9.9.9","draft":false,"prerelease":false,"assets":[{"name":"Daymark-9.9.9-999.ipa","browser_download_url":"https://github.com/bright-m05/Daymark/releases/download/v9.9.9/Daymark-9.9.9-999.ipa"}]}"#.utf8)
+                let data = Data(#"{"tag_name":"v9.9.9","draft":false,"prerelease":false,"body":"优化侧栏导航与日历显示，修复编辑确认交互。","assets":[{"name":"Daymark-9.9.9-999.ipa","browser_download_url":"https://github.com/bright-m05/Daymark/releases/download/v9.9.9/Daymark-9.9.9-999.ipa"}]}"#.utf8)
                 pendingUpdate = try JSONDecoder().decode(AppRelease.self, from: data).update(after: current)
             } else {
                 pendingUpdate = try await latestUpdate(current: current, session: session)
@@ -39,6 +42,7 @@ final class AppUpdateChecker {
             if let update = pendingUpdate {
                 result = .available
                 message = l("Daymark \(update.version) 已可更新。选择更新后将检测可用下载线路，并交给 SideStore 安装。", "Daymark \(update.version) is available. Update will find a working download source and hand installation to SideStore.")
+                if !update.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { message += "\n\n" + update.notes }
             } else {
                 result = .current
                 message = l("当前版本 \(current)。", "Current version: \(current).")

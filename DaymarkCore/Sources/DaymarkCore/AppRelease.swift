@@ -28,6 +28,7 @@ public struct AppVersion: Comparable, Sendable {
 
 public struct AppUpdate: Equatable, Sendable {
     public let version: String
+    public let notes: String
     public let downloadURL: URL
     public let primaryDownloadURL: URL
     public let domesticDownloadURL: URL
@@ -73,6 +74,7 @@ public struct AppRelease: Decodable, Sendable {
     public static let mirrorHost = "daymark-updates.bright-m05.workers.dev"
     public static let mirrorLatestURL = URL(string: "https://daymark-updates.bright-m05.workers.dev/latest.json")!
     public static let releasesURL = URL(string: "https://github.com/bright-m05/Daymark/releases")!
+    private let body: String?
     private let tag: String
     private let draft: Bool
     private let prerelease: Bool
@@ -84,18 +86,19 @@ public struct AppRelease: Decodable, Sendable {
     }
     enum CodingKeys: String, CodingKey {
         case tag = "tag_name"
-        case draft, prerelease, assets
+        case draft, prerelease, assets, body
     }
     /// Gitee's release API omits `draft`; GitHub/Cloudflare decoding still requires it.
     public static func decodeGitee(_ data: Data) throws -> AppRelease {
         struct GiteeRelease: Decodable {
+            let body: String?
             let tag_name: String
             let prerelease: Bool
             let draft: Bool?
             let assets: [Asset]
         }
         let value = try JSONDecoder().decode(GiteeRelease.self, from: data)
-        return AppRelease(tag: value.tag_name, draft: value.draft ?? false,
+        return AppRelease(body: value.body, tag: value.tag_name, draft: value.draft ?? false,
                           prerelease: value.prerelease,
                           assets: value.assets.filter { URLComponents(string: $0.download)?.host == "gitee.com" })
     }
@@ -115,6 +118,7 @@ public struct AppRelease: Decodable, Sendable {
                 || (url.host == "gitee.com" && url.percentEncodedPath == domesticPath)
                 || (url.host == Self.mirrorHost && url.percentEncodedPath == backupPath) else { continue }
             return AppUpdate(version: tag.hasPrefix("v") ? String(tag.dropFirst()) : tag,
+                             notes: String((body ?? "").prefix(600)),
                              downloadURL: downloadURL,
                              primaryDownloadURL: URL(string: "https://github.com" + primaryPath)!,
                              domesticDownloadURL: URL(string: "https://gitee.com" + domesticPath)!,

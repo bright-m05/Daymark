@@ -129,7 +129,7 @@ final class DaymarkUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
-        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launch()
+        app.launchArguments += ["-daymark.guestEntered", "YES"]; app.launchArguments += ["-update-test-current"]; app.launch()
         XCTAssertTrue(app.buttons["open-sidebar"].waitForExistence(timeout: 15))
         app.buttons["open-sidebar"].tap()
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
