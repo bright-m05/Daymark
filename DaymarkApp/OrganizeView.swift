@@ -23,7 +23,7 @@ struct OrganizeView: View {
                 HStack(spacing: 10) {
                     Text(event.name).dayText(.body).lineLimit(1)
                     if let value = try? DayCounter.value(for: event) {
-                        Text("· " + (value.state == .today ? l("就是今天", "Today") : value.days + l(" 天", " d"))).dayText(.secondary).foregroundStyle(.secondary).lineLimit(1).fixedSize().layoutPriority(1)
+                        Text("· " + (value.state == .today ? l("就是今天", "Today") : value.days + l(" 天", " d"))).dayText(.secondary).fontWeight(value.state == .today ? .bold : .regular).foregroundStyle(Color(hex: event.appearance.resolvedForeground)).lineLimit(1).fixedSize().layoutPriority(1)
                     }
                     Spacer(minLength: 4)
                     Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: {

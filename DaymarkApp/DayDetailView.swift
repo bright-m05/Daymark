@@ -53,7 +53,7 @@ struct DayDetailView: View {
                                                 HStack(spacing: 12) {
                                                     Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
                                                     Spacer(minLength: 4)
-                                                    Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(.secondary).fixedSize().layoutPriority(1)
+                                                    Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(Color(hex: event.appearance.resolvedForeground)).fixedSize().layoutPriority(1)
                                                     RowChevron()
                                                 }.frame(minHeight: 56).contentShape(Rectangle())
                                             }.buttonStyle(.plain)
