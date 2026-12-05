@@ -532,6 +532,44 @@ final class DaymarkUITests: XCTestCase {
         completed = true
     }
 
+    @MainActor func testReturnOnlyLeavesOneLevel() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-daymark.guestEntered", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        app.buttons["add-day"].tap()
+        XCTAssertTrue(app.textFields["day-name"].waitForExistence(timeout: 5))
+        app.textFields["day-name"].tap(); dismissKeyboardTutorial(in: app)
+        app.textFields["day-name"].typeText("返回回归测试\n")
+        app.buttons["save-day"].tap()
+        let day = app.buttons["day-返回回归测试"]
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        day.tap()
+        XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
+        app.buttons["edit-day"].tap()
+        XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 5))
+        capture("return-before-tap")
+        print("RETURN_TAP_BEGIN")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["add-day"].isHittable)
+        capture("return-after-tap")
+        app.buttons["edit-day"].tap()
+        XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 5))
+        capture("return-before-swipe")
+        print("RETURN_SWIPE_BEGIN")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.22, dy: 0.23))
+            .press(forDuration: 0.05,
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.24)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["add-day"].isHittable)
+        capture("return-after-swipe")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testHorizontalBackLocksVerticalScrolling() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
