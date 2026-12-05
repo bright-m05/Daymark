@@ -22,7 +22,7 @@ private final class NavigationFrameCache {
             }
             // Shared avatars are drawn by Home above NavigationStack. Their
             // invisible slots supply an exact, snapshot-only replacement.
-            func paintSlots(in candidate: UIView) {
+            @MainActor func paintSlots(in candidate: UIView) {
                 if let marker = candidate as? AvatarSnapshotMarker.Marker {
                     let rect = marker.convert(marker.bounds, to: view)
                     if rect.width > 0, rect.height > 0 {
