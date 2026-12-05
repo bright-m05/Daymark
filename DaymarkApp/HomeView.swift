@@ -53,7 +53,8 @@ struct HomeView: View {
                                         .frame(width: 44, height: 44)
                                 }
                                 }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                            }.buttonStyle(.plain).accessibilityLabel(l("打开侧栏", "Open sidebar")).accessibilityIdentifier("open-sidebar")
+                            }.buttonStyle(.plain).disabled(switchingPage)
+                                .accessibilityLabel(l("打开侧栏", "Open sidebar")).accessibilityIdentifier("open-sidebar")
                         } trailing: {
                             if page == .home { Button(l("整理", "Organize")) { path.append(.organize) }.accessibilityIdentifier("organize") }
                         }

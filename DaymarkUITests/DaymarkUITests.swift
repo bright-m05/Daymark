@@ -543,7 +543,10 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["sidebar-about"].tap()
         XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
         capture("41-sidebar-switched-card")
+        let readyAbout = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
+        XCTAssertEqual(XCTWaiter.wait(for: [readyAbout], timeout: 5), .completed)
         drag(0.94, 0.34, y: 0.45)
+        XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["about-widgets"].isHittable)
         app.buttons["about-widgets"].tap()
         XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 5))
@@ -556,10 +559,18 @@ final class DaymarkUITests: XCTestCase {
         capture("43-main-back-completed")
         app.buttons["open-sidebar"].tap()
         app.buttons.matching(identifier: "sidebar-profile").firstMatch.tap()
-        drag(0.94, 0.34, y: 0.45)
         XCTAssertTrue(app.buttons["edit-profile-name"].waitForExistence(timeout: 5))
+        // The page exists at the midpoint of the whole-card exchange. Wait for
+        // its menu to be enabled before beginning a gesture on the incoming card.
+        let readyProfile = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
+        XCTAssertEqual(XCTWaiter.wait(for: [readyProfile], timeout: 5), .completed)
+        drag(0.94, 0.34, y: 0.45)
+        XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
         capture("44-profile-shared-avatar")
-        app.buttons["profile-avatar-picker"].tap()
+        let avatar = app.buttons["profile-avatar-picker"]
+        let avatarReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: avatar)
+        XCTAssertEqual(XCTWaiter.wait(for: [avatarReady], timeout: 5), .completed)
+        avatar.tap()
         let cancelPhoto = app.buttons.matching(NSPredicate(format: "label IN %@", ["取消", "Cancel"])).firstMatch
         XCTAssertTrue(cancelPhoto.waitForExistence(timeout: 10))
         capture("46-profile-photo-picker")
