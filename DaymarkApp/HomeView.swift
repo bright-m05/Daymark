@@ -114,7 +114,7 @@ struct HomeView: View {
                     setDrawer(cancelled ? origin : (predicted > 0.5 ? 1 : 0))
                 }))
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
-                .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
+                .modifier(ScreenCardEdge(cornerRadius: drawer > 0 ? 48 : 0, exposure: drawer))
                 .scaleEffect(cardScale, anchor: .center)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(cardTilt), anchor: .center)

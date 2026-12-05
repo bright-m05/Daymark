@@ -161,11 +161,12 @@ struct AboutView: View {
                                 .foregroundStyle(DayDesign.accent)
                         }
                     }.buttonStyle(.plain).disabled(updates.isChecking).accessibilityIdentifier("check-updates")
+                    Hairline()
+                    SettingsRow(title: l("版本", "Version")) {
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                HStack {
-                    Text(l("版本", "Version")); Spacer()
-                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                }.dayText(.caption).foregroundStyle(.secondary)
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
         }
         .alert(updates.title, isPresented: $showingResult) {

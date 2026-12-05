@@ -167,3 +167,21 @@ struct BrandLockup: View {
 extension Date {
     static var daymarkMinute: Date { Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970 / 60) * 60) }
 }
+
+/// One edge treatment for every moving screen surface, including drawer and back navigation.
+struct ScreenCardEdge: ViewModifier {
+    var cornerRadius: CGFloat
+    var exposure: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+    private var dark: Bool { colorScheme == .dark }
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(.white.opacity(dark ? 0.20 * min(1, max(0, exposure)) : 0), lineWidth: 1)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+            .shadow(color: .black.opacity(dark ? 0.55 : 0.12), radius: 14, x: -3, y: 5)
+            .shadow(color: .white.opacity(dark ? 0.06 * min(1, max(0, exposure)) : 0), radius: 8)
+    }
+}

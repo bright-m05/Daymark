@@ -318,8 +318,8 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
                 .padding(.top, top)
                 .padding(.bottom, bottom)
                 .background(DayDesign.canvas)
-                .clipShape(RoundedRectangle(cornerRadius: 48 * progress))
-                .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
+                .clipShape(RoundedRectangle(cornerRadius: 48 * progress, style: .continuous))
+                .modifier(ScreenCardEdge(cornerRadius: 48 * progress, exposure: min(1, progress * 8)))
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * progress))
                 .offset(x: geometry.size.width * progress, y: (bottom - top) / 2 + (reduced ? 0 : 20 * progress))
             }
