@@ -29,6 +29,14 @@ struct HomeView: View {
             let bottom = geometry.safeAreaInsets.bottom
             let screenHeight = geometry.size.height + top + bottom
             let travel = geometry.size.width * 0.72
+            let cardTilt = reduced ? 0 : 3.5 * drawer
+            let radians = cardTilt * .pi / 180
+            // Preserve the screen's full size. Compensate only for the rotated
+            // top edge, keeping it just below the status icons, not a full
+            // additional safe-area inset below them.
+            let rotationLift = geometry.size.width / 2 * sin(radians)
+                - screenHeight / 2 * (1 - cos(radians))
+            let cardDrop = max(0, top - 12) * drawer + rotationLift
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
                 Group {
@@ -92,9 +100,8 @@ struct HomeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
                 .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
-                .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .center)
-                .scaleEffect(1 - 0.04 * drawer, anchor: .center)
-                .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + (top + 12) * drawer + 130 * cardExit)
+                .rotationEffect(.degrees(cardTilt), anchor: .center)
+                .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + cardDrop + 130 * cardExit)
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }

@@ -1,5 +1,5 @@
 [
- {"id":"sidebar","title":"侧栏导航","type":"导航","action":"点击头像 / 主区域右滑","screens":["10-sidebar","39-main-pan-cancelled","40-main-pan-sidebar","41-sidebar-switched-card","42-main-back-cancelled","43-main-back-completed","12b-sidebar-from-profile","45-profile-avatar-in-sidebar"]},
+ {"id":"sidebar","title":"侧栏导航","type":"导航","action":"点击头像 / 主区域右滑","screens":["10-sidebar","39-main-pan-cancelled","40-main-pan-sidebar","41-sidebar-switched-card","42-main-back-cancelled","43-main-back-completed","12b-sidebar-from-profile","45-profile-avatar-in-sidebar","58-sidebar-widgets","59-sidebar-language","60-sidebar-about"]},
  {"id":"home","parent":"sidebar","title":"Daymark 首页","type":"一级页面","action":"Daymark","screens":["18-home-populated-pinned","05-home-record","01-home-empty","25-record-filter","26-filter-empty"]},
  {"id":"add","parent":"home","title":"添加日子","type":"二级页面","action":"右下角 ＋","screens":["02-add-form","03-name-validation","28-editor-long-precise-info"]},
  {"id":"style","parent":"add","title":"编辑样式","type":"页面内切换","action":"编辑样式","screens":["04-style-minimal","04-style-classic","04-style-retro","04-style-solid","04-style-custom","29-editor-long-precise-style"]},

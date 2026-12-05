@@ -552,6 +552,13 @@ final class DaymarkUITests: XCTestCase {
         drag(0.22, 0.94)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
         capture("40-main-pan-sidebar")
+        // Inspect every sidebar destination using the same full-size card shell.
+        for (destination, screenshot) in [("widgets", "58-sidebar-widgets"), ("language", "59-sidebar-language"), ("about", "60-sidebar-about")] {
+            app.buttons["sidebar-" + destination].tap()
+            let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
+            XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed)
+            capture(screenshot)
+        }
         app.buttons["sidebar-language"].tap()
         app.buttons["sidebar-profile"].tap()
         XCTAssertTrue(app.buttons["profile-sync"].waitForExistence(timeout: 5))

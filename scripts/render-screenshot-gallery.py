@@ -39,7 +39,7 @@ flows = [
 ('details','详情与子日历','进入详情，再查看和编辑子日历。',[
 ('06-detail','日子详情','日历本与记录信息'),('07-chapters','子日历列表','已保存的阶段'),('08-chapter-editor','编辑子日历','点击条目直接进入编辑'),('19-long-title-detail','长名称详情','标题的截断规则')]),
 ('navigation','侧栏与页面切换','以下是手势中的关键帧，不是动画录像。',[
-('10-sidebar','打开侧栏','主卡片向右推开'),('39-main-pan-cancelled','取消打开侧栏','短距离拖动后收回'),('40-main-pan-sidebar','完成打开侧栏','主区域拖动到展开状态'),('41-sidebar-switched-card','切换右侧页面','从侧栏选择页面'),('42-main-back-cancelled','取消返回','当前页面保留'),('43-main-back-completed','完成返回','回到上一级页面')]),
+('10-sidebar','打开侧栏','主卡片向右推开'),('58-sidebar-widgets','小组件侧栏状态','完整屏幕尺寸卡片'),('59-sidebar-language','语言侧栏状态','完整屏幕尺寸卡片'),('60-sidebar-about','关于侧栏状态','完整屏幕尺寸卡片'),('39-main-pan-cancelled','取消打开侧栏','短距离拖动后收回'),('40-main-pan-sidebar','完成打开侧栏','主区域拖动到展开状态'),('41-sidebar-switched-card','切换右侧页面','从侧栏选择页面'),('42-main-back-cancelled','取消返回','当前页面保留'),('43-main-back-completed','完成返回','回到上一级页面')]),
 ('profile','个人信息与设置','头像、个人资料和全局设置。',[
 ('11-profile','个人信息','本机资料与触感反馈'),('12-profile-edit','修改用户名','编辑个人名称'),('44-profile-shared-avatar','个人页头像','共享头像回到个人页'),('46-profile-photo-picker','选择头像','系统相册选择器加载状态'),('45-profile-avatar-in-sidebar','头像移入侧栏','同一头像跟随页面状态'),('12b-sidebar-from-profile','个人页打开侧栏','头像位置衔接'),('13-language-english','语言设置','切换后的英文界面'),('14-about','关于 Daymark','版本、联系方式与功能入口'),('51-about-update-check','检查更新','当前版本检查结果'),('16-backup','数据备份','本地数据导出与恢复')]),
 ('widgets','小组件设置','选择默认日子，再创建、保存或修改小组件。',[
