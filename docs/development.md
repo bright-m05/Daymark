@@ -57,3 +57,12 @@ Plan: implementation-plan.md
 - Final build 46599897493 at 2e1ac68 passed: 28 core tests, simulator compile, device Release compile, app/widget entitlements and packaging verification. Downloaded IPA CRC passed; both bundles report 1.2.1 and iOS 26.0. SHA-256: 2f431e0faed3d9098eb89123ba8550d3a47551f06f069bd123f8fb9ff72979f4.
 - Simulator run 46599911750 at 2e1ac68 succeeded. Three UI flows passed (333.349 seconds total); the explicitly opt-in remote session test was correctly skipped. Dark appearance capture succeeded. Inspected all 26 named UI screenshots plus dark home: home empty/populated/pinned, long numeric title, accessibility text and style grid, sidebar/profile, editor themes, chapter, organize, language/about/widget help/backup. No new overlap or clipping observed in these captures.
 - Delivery: build/Daymark-1.2.1-SideStore.ipa, matching SHA-256, build/Daymark-1.2.1-screenshots.zip and build/review-1.2.1/overview.jpg. Phone installation, native gesture feel and SideStore widget renewal remain physical-device checks; no remote interactive simulator was started for this work.
+
+## 2026-12-05 — Shared navigation direction lock
+
+- Fixed `MainAreaPan` allowing simultaneous scroll recognition. Scroll pans now wait for navigation direction rejection; a recognized horizontal return/sidebar drag owns the touch until it ends. Existing vertical-direction rejection and control exclusions are preserved.
+- Baseline regression run 47507783529 failed the simultaneous-recognition assertion as expected. Production fix: 862203a; final test commit: 9a14134.
+- Run 47508934625 passed both UIKit contract tests and the existing navigation UI flow. The first scroll-recovery UI test failed because the default editor fits within the viewport; changed its fixture to accessibility-size text to require actual scrolling.
+- Final run 47510057970 passed all four selected tests (two UIKit tests and two UI flows), including canceled diagonal return with unchanged vertical position followed by successful vertical scrolling. Independent review found no critical or important issues. Physical-device gesture acceptance is not claimed.
+- Core suite: 44 passed in build run 47508934647. Final source build 47510057935 succeeded. Downloaded final IPA validated ZIP integrity and App/Widget version 1.6.1 (14); SHA-256 `3afc8ebe5fcc99fae9eb9ac4b95fb93b59c2a24376410ce359762d9e6f3aca66`.
+- Build artifact: https://github.com/bright-m05/Daymark/actions/runs/47510057935/artifacts/15928456790 . This task did not publish a stable release or change update mirrors.
