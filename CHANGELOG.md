@@ -1,6 +1,9 @@
-## 1.6.1 — 2026-12-05
+## 1.6.2 — 2026-12-05
 
 - Lock shared horizontal navigation gestures against vertical scrolling until the touch ends.
+- Preserve vertical scrolling on the next touch after completing or canceling navigation.
+
+## 1.6.1 — 2026-12-05
 
 - Lower the sidebar profile and menu together by 16 points.
 
