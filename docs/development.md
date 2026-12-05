@@ -66,3 +66,11 @@ Plan: implementation-plan.md
 - Final run 47510057970 passed all four selected tests (two UIKit tests and two UI flows), including canceled diagonal return with unchanged vertical position followed by successful vertical scrolling. Independent review found no critical or important issues. Physical-device gesture acceptance is not claimed.
 - Core suite: 44 passed in build run 47508934647. Final source build 47510057935 succeeded. Downloaded final IPA validated ZIP integrity and App/Widget version 1.6.1 (14); SHA-256 `3afc8ebe5fcc99fae9eb9ac4b95fb93b59c2a24376410ce359762d9e6f3aca66`.
 - Build artifact: https://github.com/bright-m05/Daymark/actions/runs/47510057935/artifacts/15928456790 . This task did not publish a stable release or change update mirrors.
+
+## 2026-12-05 — Stable 1.6.2 release
+
+- User requested formal publication for updating from within the app. Bumped to 1.6.2 (15), because installed 1.6.1 preview builds compare semantic versions rather than build numbers. Runtime source is unchanged from the passing gesture regression; release commit 042c513.
+- Build 47511584564 passed all 44 core tests, simulator and device builds, entitlement checks and IPA packaging. The four gesture/UI tests passed in 47510057970 before the version-only change.
+- Published GitHub latest stable v1.6.2 and deployed the same IPA to Cloudflare (deployment 65cb5706-bd40-4333-8ccd-74dd25962bd3). Anonymous GitHub metadata, HEAD and full download verified; Cloudflare metadata, native-style HEAD and full hash verified. Python's default User-Agent receives 403 on the Cloudflare IPA; native-style and Daymark-iOS probes return 200. Physical iPhone update acceptance remains with the user.
+- IPA `Daymark-1.6.2-15.ipa`, 2,880,213 bytes, SHA-256 `70f58f566b4c1671841b7529c41dbda81404987b70bc8ded3e1380e5524410d5`. Local evidence: build/release-1.6.2/published-verification.json.
+- Gitee still returns v1.6.0: browser host unavailable and no saved release credential. GitHub and Cloudflare are live; Gitee publication remains pending. Existing clients stop at the first successful metadata source, so a stale Gitee response can hide the update when GitHub is unreachable.
