@@ -21,31 +21,38 @@ struct DayDetailView: View {
                         }.padding(.top, 12)
                         if event.kind == .record { DayHistoryGrid(day: event).padding(.horizontal, 16) }
                         if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
-                        PaperGroup {
-                            Button { guard store.snapshot.defaultDayID != id else { return }; store.perform(feedback: .success) { try store.setDefault(id); store.message = l("已设为默认小组件日子", "Default widget day updated") } } label: {
-                                SettingsRow(title: l("默认小组件", "Default widget")) { Image(systemName: store.snapshot.defaultDayID == id ? "checkmark.circle.fill" : "circle").foregroundStyle(DayDesign.accent) }
-                            }.buttonStyle(.plain).accessibilityIdentifier("set-default-widget")
-                            if event.kind == .record {
-                                Hairline()
-                                Button { path.append(.archive(id)) } label: {
-                                    SettingsRow(title: l("创建子日历", "Create chapter")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
-                                }.buttonStyle(.plain).accessibilityIdentifier("create-chapter")
-                            }
-                        }
-                        if !event.chapters.isEmpty {
+                        if event.kind == .record || !event.chapters.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text(l("子日历", "Chapters")).dayText(.caption).foregroundStyle(.secondary)
-                                PaperGroup {
-                                    ForEach(Array(event.chapters.enumerated()), id: \.element.id) { index, chapter in
-                                        if index > 0 { Hairline() }
-                                        Button { path.append(.editChapter(id, chapter.id)) } label: {
-                                            HStack(spacing: 12) {
-                                                Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
-                                                Spacer(minLength: 4)
-                                                Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(.secondary).fixedSize().layoutPriority(1)
-                                                RowChevron()
-                                            }.frame(minHeight: 56).contentShape(Rectangle())
-                                        }.buttonStyle(.plain)
+                                HStack {
+                                    Text(l("子日历", "Chapters")).dayText(.caption).foregroundStyle(.secondary)
+                                    Spacer()
+                                    if event.kind == .record && !event.chapters.isEmpty {
+                                        Button { path.append(.archive(id)) } label: {
+                                            Image(systemName: "plus").frame(width: 44, height: 44)
+                                        }.buttonStyle(.plain).foregroundStyle(DayDesign.accent)
+                                            .accessibilityLabel(l("创建子日历", "Create chapter")).accessibilityIdentifier("create-chapter")
+                                    }
+                                }
+                                if event.chapters.isEmpty {
+                                    Button { path.append(.archive(id)) } label: {
+                                        VStack(spacing: 12) {
+                                            Image(systemName: "calendar.badge.plus").font(.system(size: 24, weight: .regular))
+                                            Text(l("创建一个子日历吧", "Create your first chapter")).dayText(.secondary)
+                                        }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 28).contentShape(Rectangle())
+                                    }.buttonStyle(.plain).accessibilityIdentifier("create-chapter")
+                                } else {
+                                    PaperGroup {
+                                        ForEach(Array(event.chapters.enumerated()), id: \.element.id) { index, chapter in
+                                            if index > 0 { Hairline() }
+                                            Button { path.append(.editChapter(id, chapter.id)) } label: {
+                                                HStack(spacing: 12) {
+                                                    Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
+                                                    Spacer(minLength: 4)
+                                                    Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(.secondary).fixedSize().layoutPriority(1)
+                                                    RowChevron()
+                                                }.frame(minHeight: 56).contentShape(Rectangle())
+                                            }.buttonStyle(.plain)
+                                        }
                                     }
                                 }
                             }

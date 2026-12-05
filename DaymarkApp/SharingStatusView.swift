@@ -18,6 +18,19 @@ struct SharingStatusView: View {
                             .frame(width: 170, height: 170).clipShape(RoundedRectangle(cornerRadius: 24))
                             .frame(maxWidth: .infinity)
                     }
+                    PaperGroup {
+                        Picker(l("默认展示日子", "Default day"), selection: Binding<UUID?>(
+                            get: { store.snapshot.defaultDayID ?? store.snapshot.events.first?.id },
+                            set: { value in
+                                guard let value, value != store.snapshot.defaultDayID else { return }
+                                store.perform(feedback: .selection) { try store.setDefault(value) }
+                            })) {
+                            if store.snapshot.events.isEmpty { Text(l("暂无日子", "No days yet")).tag(Optional<UUID>.none) }
+                            ForEach(store.snapshot.events) { day in Text(day.name).tag(Optional(day.id)) }
+                        }.pickerStyle(.menu).dayText(.body).frame(minHeight: 64).tint(DayDesign.accent)
+                            .disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("default-widget-day")
+                    }
+                    Text(l("桌面小组件未选择配置或日子时，使用这个日子。已单独设置的小组件不受影响。", "Used when a widget has no configuration or day selected. Individually configured widgets stay unchanged.")).dayText(.caption).foregroundStyle(.secondary)
                     GuideSteps()
                     PaperGroup {
                         SettingsRow(title: l("共享状态", "Shared storage")) {
@@ -42,7 +55,7 @@ struct SharingStatusView: View {
                             SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
                         }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
                     }
-                    Text(l("为每个桌面小组件选择不同的显示配置，即可分别点击切换详细时间并保持。使用同一个配置的小组件共享显示方式。仅精确到时分的日子可点击切换。", "Choose a different configuration for each widget to toggle and keep its own time format. Widgets using the same configuration share the format. Only days with an exact time can toggle.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("为每个桌面小组件选择不同的显示配置，即可分别点击切换详细时间并保持。使用同一个配置的小组件共享显示方式。选择配置后，以配置中的日子和显示方式为准；未选配置时，使用桌面编辑中的日子和“显示天、时、分”开关。仅精确到时分的日子可点击切换。", "Choose a different configuration for each widget to toggle and keep its own time format. Widgets using the same configuration share the format. A selected configuration takes priority over the day and time switch in the Home Screen editor. Only days with an exact time can toggle.")).dayText(.caption).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
                     if let issue = store.access.issue { Text(issue).dayText(.caption).foregroundStyle(.secondary) }
                     DisclosureGroup(l("连接详情", "Connection details")) {
@@ -79,7 +92,7 @@ struct GuideSteps: View {
             Hairline()
             step("02", l("轻点“编辑” → “添加小组件”", "Tap Edit → Add Widget"), l("找到 Daymark，添加小号组件", "Find Daymark and add a small widget"))
             Hairline()
-            step("03", l("长按组件，选择编辑", "Hold the widget, then choose Edit"), l("选一个日子和喜欢的显示方式", "Choose a day and its display configuration"))
+            step("03", l("长按组件，选择编辑", "Hold the widget, then choose Edit"), l("选择显示配置，或直接选择日子", "Choose a configuration, or select a day directly"))
         }
     }
     private func step(_ number: String, _ title: String, _ subtitle: String) -> some View {

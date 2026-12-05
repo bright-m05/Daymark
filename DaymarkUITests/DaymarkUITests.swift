@@ -88,6 +88,8 @@ final class DaymarkUITests: XCTestCase {
         selectFilter("all", in: app)
         app.buttons["day-开始跑步"].tap()
         XCTAssertTrue(app.buttons["create-chapter"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["set-default-widget"].exists)
+        XCTAssertTrue(app.staticTexts["创建一个子日历吧"].exists)
         capture("06-detail")
         app.buttons["create-chapter"].tap()
         XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 5))
@@ -399,12 +401,20 @@ final class DaymarkUITests: XCTestCase {
             app.buttons["save-day"].tap()
             XCTAssertTrue(app.buttons["day-" + name].waitForExistence(timeout: 5), "Widget data must save successfully")
         }
-        app.buttons["day-" + name].tap()
-        let defaultWidget = app.buttons["set-default-widget"]
+        app.buttons["open-sidebar"].tap()
+        XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
+        app.buttons["sidebar-about"].tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
+        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
+        app.buttons["about-widgets"].tap()
+        let defaultWidget = app.buttons["default-widget-day"]
         XCTAssertTrue(defaultWidget.waitForExistence(timeout: 5))
         for _ in 0..<3 where !defaultWidget.isHittable { app.swipeUp() }
-        XCTAssertTrue(defaultWidget.isHittable)
         defaultWidget.tap()
+        let defaultChoice = app.buttons[name].firstMatch
+        XCTAssertTrue(defaultChoice.waitForExistence(timeout: 5))
+        defaultChoice.tap()
+        capture("47-widget-default-day")
         XCUIDevice.shared.press(.home)
 
         func systemButton(_ labels: [String]) -> XCUIElement? {

@@ -20,10 +20,10 @@ struct DayEntityQuery: EntityQuery {
 }
 struct SelectDayIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "选择日子"
-    static let description = IntentDescription("一个小组件显示一个日子。留空使用默认日子。")
+    static let description = IntentDescription("选择配置后使用配置中的日子和显示方式。未选配置时使用下面的日子和时间开关；日子留空则使用 App 小组件页设置的默认日子。")
     @Parameter(title: "显示配置（支持点击切换）") var profile: WidgetProfileEntity?
     @Parameter(title: "日子（未选配置时使用）") var day: DayEntity?
-    @Parameter(title: "显示天、时、分", default: true) var detailed: Bool
+    @Parameter(title: "显示天、时、分（未选配置时使用）", default: true) var detailed: Bool
 }
 
 struct WidgetProfileEntity: AppEntity {
