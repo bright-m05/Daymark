@@ -58,9 +58,17 @@ struct Hairline: View {
 }
 struct SettingsRow<Content: View>: View {
     let title: String
+    var subtitle: String? = nil
     @ViewBuilder var content: Content
     var body: some View {
-        HStack(spacing: 16) { Text(title).foregroundStyle(.primary); Spacer(minLength: 8); content }
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).foregroundStyle(.primary)
+                if let subtitle { Text(subtitle).dayText(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail) }
+            }
+            Spacer(minLength: 8)
+            content
+        }
             .dayText(.body).padding(.vertical, 10).frame(minHeight: DayDesign.rowHeight).contentShape(Rectangle())
     }
 }

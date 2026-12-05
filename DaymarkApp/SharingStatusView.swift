@@ -44,16 +44,24 @@ struct SharingStatusView: View {
                     if store.access.directory != nil && store.access.directory != store.directory {
                         Button(l("处理两份数据", "Resolve the two libraries")) { resolving = true }
                     }
-                    PaperGroup {
-                        ForEach(store.snapshot.widgetProfiles) { profile in
-                            Button { profileRoute = WidgetProfileRoute(existing: profile) } label: {
-                                SettingsRow(title: profile.name) { RowChevron() }
-                            }.buttonStyle(.plain).accessibilityIdentifier("widget-profile-" + profile.name)
-                            Hairline()
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(l("我的小组件", "My widgets")).dayText(.body)
+                            Spacer()
+                            Text(String(store.snapshot.widgetProfiles.count)).dayText(.caption).foregroundStyle(.secondary)
                         }
-                        Button { profileRoute = WidgetProfileRoute(existing: nil) } label: {
-                            SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
-                        }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
+                        PaperGroup {
+                            ForEach(store.snapshot.widgetProfiles) { profile in
+                                Button { profileRoute = WidgetProfileRoute(existing: profile) } label: {
+                                    SettingsRow(title: profile.name, subtitle: profileSummary(profile)) { RowChevron() }
+                                }.buttonStyle(.plain).accessibilityIdentifier("widget-profile-" + profile.name)
+                                Hairline()
+                            }
+                            Button { profileRoute = WidgetProfileRoute(existing: nil) } label: {
+                                SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
+                            }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
+                        }
+                        Text(l("这里显示已保存的配置。同一个配置可以用于多个桌面小组件。", "All saved configurations appear here. A configuration can be used by multiple Home Screen widgets.")).dayText(.caption).foregroundStyle(.secondary)
                     }
                     Text(l("选择显示配置后，以配置中的日子和显示方式为准；未选配置时，使用桌面编辑中的日子和“显示天、时、分”开关。点击小组件打开对应日子的详情；没有可展示的日子时，打开小组件设置。", "A configuration supplies the day and time format. Without one, use the day and time switch in the Home Screen editor. Tap a widget to open its day; an empty widget opens widget settings.")).dayText(.caption).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
@@ -76,6 +84,14 @@ struct SharingStatusView: View {
             WidgetProfileEditor(store: store, existing: route.existing).id(route.id)
         }
     }
+    private func profileSummary(_ profile: WidgetProfile) -> String {
+        guard let day = store.snapshot.events.first(where: { $0.id == profile.dayID }) else {
+            return l("未选择日子", "No day selected")
+        }
+        let format = day.time != nil && profile.detailed ? l("天 · 时 · 分", "Days · hours · minutes") : l("天数", "Days")
+        return day.name + " · " + format
+    }
+
 }
 
 /// The presentation and its payload change atomically, including the first edit after launch.
