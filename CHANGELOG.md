@@ -1,5 +1,7 @@
 ## 1.6.1 — 2026-12-05
 
+- Lower the sidebar profile and menu together by 16 points.
+
 - Match the approved drawer preview: 95% card scale, 2.7-degree tilt and fixed top-edge clearance.
 
 - Restore the name-entry bottom sheet; keep confirmation-only dialogs native.

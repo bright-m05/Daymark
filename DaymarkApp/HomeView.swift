@@ -205,7 +205,7 @@ struct HomeView: View {
                 }
             }
             Spacer(minLength: 0)
-        }.padding(.horizontal, DayDesign.spacing).padding(.top, 28)
+        }.padding(.horizontal, DayDesign.spacing).padding(.top, 44)
     }
     private func selectPage(_ next: PrimaryPage) {
         selectedPage = next
