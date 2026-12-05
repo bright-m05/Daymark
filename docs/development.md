@@ -97,3 +97,9 @@ Plan: implementation-plan.md
 - Source 90beff8: enabling exact time uses the current hour/minute while retaining the chosen day; sidebar exit travel ends just outside the viewport, followed immediately by entry.
 - Build 47554837280 passed 44 core tests, simulator/device compilation and artifact validation. Published GitHub latest v1.6.5; anonymous IPA download SHA-256 ceead0c9e6fde33de20d1b63d9591ff7e4a291e3df5bc41abbe1de95ee67496f verified.
 - User explicitly requested immediate build/release and physical-phone visual acceptance. UI runs 47554859751 and 47554837385 were still preparing simulators at publication, not claimed as passing. Cloudflare/Gitee remain blocked by previously recorded authentication limitations.
+
+## 2026-12-06 — 1.6.6 (19)
+
+- Source 7bbfad1: About version uses SettingsRow (16pt/64pt); ScreenCardEdge unifies dark outlines and shadows for drawer and secondary navigation.
+- Build 47555802550 passed 44 core tests and simulator/device compilation. IPA version and ZIP integrity verified; public latest and anonymous download verified. SHA-256: 26eb249730c37fea407ca6d541dddf38710b9995549d6f0fcb7bc30bf02d6f27.
+- As requested, visual acceptance is on the user's phone; background UI workflows are not claimed as passing. Mirror authentication remains unavailable.
