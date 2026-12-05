@@ -43,6 +43,16 @@ targets:
         INFOPLIST_FILE: Config/Widget-Info.plist
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
+  DaymarkGestureTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [DaymarkGestureTests]
+    dependencies:
+      - target: Daymark
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.daymark.ios.gesturetests
+        GENERATE_INFOPLIST_FILE: YES
   DaymarkUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -60,7 +70,7 @@ schemes:
         Daymark: all
         DaymarkWidget: all
     test:
-      targets: [DaymarkUITests]
+      targets: [DaymarkUITests, DaymarkGestureTests]
     run:
       config: Debug
     archive:
