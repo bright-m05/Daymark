@@ -6,6 +6,7 @@ struct DayEditorView: View {
     @Bindable var store: DayStore
     let existing: DayRecord?
     var archive = false
+    var parent: String? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var previewHeight: CGFloat = 128
@@ -25,8 +26,8 @@ struct DayEditorView: View {
     @AccessibilityFocusState private var dateTriggerFocused: Bool
     @AccessibilityFocusState private var timeTriggerFocused: Bool
 
-    init(store: DayStore, existing: DayRecord?, archive: Bool = false) {
-        self.store = store; self.existing = existing; self.archive = archive
+    init(store: DayStore, existing: DayRecord?, archive: Bool = false, parent: String? = nil) {
+        self.store = store; self.existing = existing; self.archive = archive; self.parent = parent
         let value = existing ?? DayRecord(name: "", kind: .countdown, date: CivilDate(Date(), calendar: Calendar(identifier: .gregorian)))
         _draft = State(initialValue: value)
         _selectedDate = State(initialValue: archive || existing == nil ? Date() : ((try? value.date.resolved(in: Calendar(identifier: .gregorian), time: value.time)) ?? Date()))
@@ -42,7 +43,7 @@ struct DayEditorView: View {
     }
     private var preview: DayRecord { var value = resolved; if value.name.isEmpty { value.name = l("日子名称", "Day name") }; return value }
     var body: some View {
-        SecondaryScreen(parent: existing == nil ? "Daymark" : l("详情", "Details"), backAttempt: baseline != nil && resolved != baseline ? { nameFocused = false; confirmingDiscard = true } : nil) {
+        SecondaryScreen(parent: parent ?? (existing == nil ? "Daymark" : l("详情", "Details")), backAttempt: baseline != nil && resolved != baseline ? { nameFocused = false; confirmingDiscard = true } : nil) {
             Button(existing == nil ? l("添加", "Add") : l("保存", "Save")) { save() }
                 .fontWeight(.semibold).disabled(!store.canSave).accessibilityIdentifier("save-day")
         } content: {

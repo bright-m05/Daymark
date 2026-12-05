@@ -2,7 +2,10 @@ import SwiftUI
 import DaymarkCore
 
 indirect enum DayRoute: Hashable {
-    case add, edit(UUID), detail(UUID), organize, editChapter(UUID, UUID), chapter(UUID, UUID), archive(UUID), widgets, backup
+    case add, edit(UUID), countdownEditor(UUID), detail(UUID), organize, editChapter(UUID, UUID), chapter(UUID, UUID), archive(UUID), widgets, backup
+    static func opening(_ day: DayRecord) -> DayRoute {
+        day.kind == .countdown ? .countdownEditor(day.id) : .detail(day.id)
+    }
 }
 enum PrimaryPage: String, CaseIterable { case home, widgets, profile, login, language, about
     var title: String { switch self { case .home: "Daymark"; case .widgets: "Widgets"; case .profile: "Profile"; case .login: "Login"; case .language: "Language"; case .about: "About" } }
@@ -169,8 +172,8 @@ struct HomeView: View {
     private func navigate(to url: URL) {
         store.reload(); setDrawer(0)
         if url.host == "day", let id = UUID(uuidString: url.lastPathComponent),
-           store.snapshot.events.contains(where: { $0.id == id }) {
-            page = .home; selectedPage = .home; path = [.detail(id)]
+           let day = store.snapshot.events.first(where: { $0.id == id }) {
+            page = .home; selectedPage = .home; path = [.opening(day)]
         } else {
             page = .widgets; selectedPage = .widgets; path = []
         }
@@ -236,6 +239,7 @@ struct HomeView: View {
         case .add: DayEditorView(store: store, existing: nil)
         case .edit(let id): if let event = store.snapshot.events.first(where: { $0.id == id }) { DayEditorView(store: store, existing: event) }
         case .archive(let id): if let event = store.snapshot.events.first(where: { $0.id == id }) { DayEditorView(store: store, existing: event, archive: true) }
+        case .countdownEditor(let id): if let event = store.snapshot.events.first(where: { $0.id == id }) { DayEditorView(store: store, existing: event, parent: "Daymark") }
         case .detail(let id): DayDetailView(store: store, id: id, path: $path)
         case .organize: OrganizeView(store: store)
         case .chapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child, onDeleted: { if !path.isEmpty { path.removeLast() } })
@@ -257,7 +261,7 @@ struct DaysListView: View {
             if !store.snapshot.events.isEmpty {
                 if let focus = visibleDays.first {
                     TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
-                        DayFocusCard(day: focus, now: context.date) { path.append(.detail(focus.id)) }
+                        DayFocusCard(day: focus, now: context.date) { path.append(.opening(focus)) }
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 20, trailing: 0))
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -272,7 +276,7 @@ struct DaysListView: View {
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             ForEach(visibleDays) { event in
-                Button { path.append(.detail(event.id)) } label: {
+                Button { path.append(.opening(event)) } label: {
                     TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
                         DaySummaryRow(event: event, now: context.date)
                     }
