@@ -192,7 +192,6 @@ struct BackupView: View {
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                     }
                     PaperGroup {
-                        Hairline()
                         Button {
                             do { document = BackupDocument(data: try store.backup()); exporting = true }
                             catch { self.error = error.localizedDescription }

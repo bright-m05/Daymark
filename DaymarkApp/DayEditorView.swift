@@ -164,8 +164,8 @@ struct DayEditorView: View {
         VStack(spacing: 18) {
             ThemeChoices(day: preview, assetDirectory: store.assets, language: store.language, selected: $draft.appearance.theme)
             Text(themeDescription).dayText(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-            if draft.appearance.theme == .solid {
-                PaperGroup {
+            PaperGroup {
+                if draft.appearance.theme == .solid {
                     HStack {
                         ForEach(["F1E7D3", "E4EDF8", "E9EFE8", "F5E4E3", "283E34"], id: \.self) { color in
                             Button { guard draft.appearance.background != color else { return }; DayHaptics.play(.selection); draft.appearance.background = color; draft.appearance.foreground = color == "283E34" ? "F4F4E9" : "365E99" } label: {
@@ -175,10 +175,9 @@ struct DayEditorView: View {
                     }.padding(.vertical, 16)
                     Hairline()
                     ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 64).dayText(.body)
+                    Hairline()
                 }
-            }
-            if draft.appearance.theme == .custom {
-                PaperGroup {
+                if draft.appearance.theme == .custom {
                     PhotosPicker(selection: $photo, matching: .images) {
                         HStack { Text(l("从相册选择", "Choose photo")); Spacer(); Image(systemName: "photo").foregroundStyle(DayDesign.accent) }.frame(minHeight: 64)
                     }.dayText(.body).buttonStyle(.plain)
@@ -188,9 +187,8 @@ struct DayEditorView: View {
                     }
                     Hairline()
                     ColorPicker(l("背景颜色", "Background"), selection: colorBinding(\.background), supportsOpacity: false).frame(minHeight: 64).dayText(.body)
+                    Hairline()
                 }
-            }
-            PaperGroup {
                 ColorPicker(l("文字颜色", "Text color"), selection: foregroundBinding, supportsOpacity: false)
                     .frame(minHeight: 64).dayText(.body).accessibilityIdentifier("text-color")
             }
