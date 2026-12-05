@@ -314,3 +314,39 @@ struct SharedAvatarSlot: View {
             .anchorPreference(key: AvatarAnchors.self, value: .bounds) { [slot: $0] }
     }
 }
+
+/// Draft ownership is transient and separate from persisted app data.
+struct UnsavedDraftProtection: ViewModifier {
+    let store: DayStore
+    let hasChanges: Bool
+    var dismissBeforeNavigation = false
+    @Environment(\.dismiss) private var dismiss
+    @State private var owner = UUID()
+    @State private var active = false
+    @State private var confirmingNavigation = false
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                active = true
+                if hasChanges { store.unsavedEditors.insert(owner) }
+            }
+            .onChange(of: hasChanges, initial: true) { _, dirty in
+                if dirty && active { store.unsavedEditors.insert(owner) }
+                else { store.unsavedEditors.remove(owner) }
+            }
+            .onChange(of: store.pendingWidgetURL) { _, url in
+                if active && hasChanges && url != nil { confirmingNavigation = true }
+            }
+            .onDisappear { active = false; store.unsavedEditors.remove(owner) }
+            .confirmationDialog(l("放弃未保存的修改并打开小组件？", "Discard changes and open the widget?"), isPresented: $confirmingNavigation, titleVisibility: .visible) {
+                Button(l("放弃修改", "Discard changes"), role: .destructive) {
+                    guard let url = store.pendingWidgetURL else { return }
+                    store.pendingWidgetURL = nil
+                    store.unsavedEditors.remove(owner)
+                    if dismissBeforeNavigation { dismiss() }
+                    DispatchQueue.main.async { store.approvedWidgetURL = url }
+                }
+                Button(l("继续编辑", "Keep editing"), role: .cancel) { store.pendingWidgetURL = nil }
+            }
+    }
+}

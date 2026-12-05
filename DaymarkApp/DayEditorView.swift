@@ -59,6 +59,7 @@ struct DayEditorView: View {
                 }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 20)
             }.scrollDismissesKeyboard(.interactively)
         }
+        .modifier(UnsavedDraftProtection(store: store, hasChanges: baseline != nil && resolved != baseline))
         .onAppear { if baseline == nil { baseline = resolved } }
         .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }

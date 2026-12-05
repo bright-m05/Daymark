@@ -107,7 +107,8 @@ struct ChapterEditorView: View {
                     Button(l("删除子日历", "Delete chapter"), role: .destructive) { deleting = true }.padding()
                 }.padding(DayDesign.spacing)
             }
-        }.onAppear { if !loaded, let chapter { name = chapter.name; start = chapter.start; end = chapter.end; loaded = true } }
+        }.modifier(UnsavedDraftProtection(store: store, hasChanges: hasChanges))
+            .onAppear { if !loaded, let chapter { name = chapter.name; start = chapter.start; end = chapter.end; loaded = true } }
             .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
                 // Keep this explicit: popover presentations omit cancel-role buttons.

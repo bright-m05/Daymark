@@ -131,6 +131,8 @@ struct WidgetProfileEditor: View {
     @State private var detailed = true
     @State private var error: String?
     @State private var deleting = false
+    @State private var confirmingDiscard = false
+    @State private var baseline: WidgetProfile?
     @FocusState private var nameFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     private var selectedDay: DayRecord? {
@@ -138,8 +140,12 @@ struct WidgetProfileEditor: View {
         day.detailed = detailed
         return day
     }
+    private var hasChanges: Bool {
+        guard let baseline else { return false }
+        return name != baseline.name || dayID != baseline.dayID || detailed != baseline.detailed
+    }
     var body: some View {
-        SecondaryScreen(parent: l("小组件", "Widgets")) {
+        SecondaryScreen(parent: l("小组件", "Widgets"), backAttempt: hasChanges ? { nameFocused = false; confirmingDiscard = true } : nil) {
             Button(l("保存", "Save")) {
                 guard let dayID else { return }
                 do {
@@ -176,12 +182,20 @@ struct WidgetProfileEditor: View {
                     }
                 }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
             }.scrollDismissesKeyboard(.interactively)
-        }.confirmationDialog(l("删除这个小组件？", "Delete this widget?"), isPresented: $deleting, titleVisibility: .visible) {
+        }.modifier(UnsavedDraftProtection(store: store, hasChanges: hasChanges, dismissBeforeNavigation: true))
+        .interactiveDismissDisabled(hasChanges)
+        .confirmationDialog(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+            Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
+            Button(l("继续编辑", "Keep editing")) {}
+        }
+        .confirmationDialog(l("删除这个小组件？", "Delete this widget?"), isPresented: $deleting, titleVisibility: .visible) {
             Button(l("删除", "Delete"), role: .destructive) { if let existing { store.perform { try store.deleteWidget(existing.id); dismiss() } } }
         }.onAppear {
+            guard baseline == nil else { return }
             name = existing?.name ?? l("小组件 ", "Widget ") + String(store.snapshot.widgetProfiles.count + 1)
             dayID = existing?.dayID ?? store.snapshot.defaultDayID ?? store.snapshot.events.first?.id
             detailed = existing?.detailed ?? true
+            if let dayID { baseline = WidgetProfile(id: existing?.id ?? UUID(), name: name, dayID: dayID, detailed: detailed) }
         }
     }
 }

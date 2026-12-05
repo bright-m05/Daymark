@@ -12,6 +12,9 @@ final class DayStore {
     private(set) var receipt: WidgetReceipt?
     private(set) var storageIssue: String?
     var message: String?
+    var unsavedEditors: Set<UUID> = []
+    var pendingWidgetURL: URL?
+    var approvedWidgetURL: URL?
     private var disk: SnapshotStore
     private let localDisk: SnapshotStore
     var directory: URL { disk.directory }

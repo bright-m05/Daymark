@@ -19,6 +19,7 @@ struct HomeView: View {
     @State private var selectedPage = PrimaryPage.home
     @State private var cardExit: CGFloat = 0
     @State private var switchingPage = false
+    @State private var deferredURL: URL?
     private var animation: Animation { reduced ? .easeOut(duration: 0.15) : DayDesign.motion }
     var body: some View {
         GeometryReader { geometry in
@@ -122,20 +123,30 @@ struct HomeView: View {
             }
         }.animation(.easeOut(duration: 0.2), value: store.message)
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.reload() } }
-        .onOpenURL { url in
-            guard url.scheme == "daymark" else { return }
-            guard url.host == "widgets" || url.host == "day" else { return }
-            store.reload()
-            setDrawer(0)
-            if url.host == "day", let id = UUID(uuidString: url.lastPathComponent),
-               store.snapshot.events.contains(where: { $0.id == id }) {
-                page = .home; selectedPage = .home; path = [.detail(id)]
-            } else {
-                // Empty or stale widgets always lead to a useful setup screen.
-                page = .about; selectedPage = .about; path = [.widgets]
-            }
+        .onOpenURL { requestNavigation($0) }
+        .onChange(of: switchingPage) { _, switching in
+            if !switching, let url = deferredURL { deferredURL = nil; requestNavigation(url) }
+        }
+        .onChange(of: store.approvedWidgetURL) { _, url in
+            if let url { store.approvedWidgetURL = nil; requestNavigation(url) }
         }
     }
+    private func requestNavigation(_ url: URL) {
+        guard url.scheme == "daymark", url.host == "widgets" || url.host == "day" else { return }
+        if switchingPage { deferredURL = url; return }
+        if !store.unsavedEditors.isEmpty { store.pendingWidgetURL = url }
+        else { navigate(to: url) }
+    }
+    private func navigate(to url: URL) {
+        store.reload(); setDrawer(0)
+        if url.host == "day", let id = UUID(uuidString: url.lastPathComponent),
+           store.snapshot.events.contains(where: { $0.id == id }) {
+            page = .home; selectedPage = .home; path = [.detail(id)]
+        } else {
+            page = .about; selectedPage = .about; path = [.widgets]
+        }
+    }
+
     private func setDrawer(_ value: CGFloat) { withAnimation(animation) { drawer = value } }
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 20) {

@@ -345,6 +345,10 @@ final class DaymarkUITests: XCTestCase {
         field.tap(); dismissKeyboardTutorial(in: app); field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: originalName.count) + "我的跑步日历")
         let editedName = try XCTUnwrap(field.value as? String)
         XCTAssertNotEqual(editedName, originalName)
+        app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "back", "小组件")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 5))
+        app.buttons["继续编辑"].tap()
+        XCTAssertEqual(field.value as? String, editedName)
         // A real scroll dismisses the keyboard, exposing the full-time control.
         app.swipeUp()
         reveal(detailed)
@@ -544,6 +548,34 @@ final class DaymarkUITests: XCTestCase {
         app.buttons["sidebar-home"].tap()
         drag(0.94, 0.34, y: 0.45)
         XCTAssertTrue(app.buttons["add-day"].isHittable)
+    }
+
+    @MainActor func testWidgetLinksProtectDrafts() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
+        app.buttons["add-day"].tap()
+        let field = app.textFields["day-name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap(); dismissKeyboardTutorial(in: app); field.typeText("周末旅行\n")
+        let settingsURL = try XCTUnwrap(URL(string: "daymark://widgets"))
+        XCUIDevice.shared.system.open(settingsURL)
+        XCTAssertTrue(app.buttons["继续编辑"].waitForExistence(timeout: 5))
+        capture("48-widget-link-draft-protection")
+        app.buttons["继续编辑"].tap()
+        XCTAssertEqual(field.value as? String, "周末旅行")
+        XCUIDevice.shared.system.open(settingsURL)
+        XCTAssertTrue(app.buttons["放弃修改"].waitForExistence(timeout: 5))
+        app.buttons["放弃修改"].tap()
+        XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 10))
+        capture("49-empty-widget-settings-link")
+        app.buttons["back"].tap()
+        XCTAssertTrue(app.buttons["about-widgets"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "daymark://day/00000000-0000-0000-0000-000000000000")))
+        XCTAssertTrue(app.buttons["add-widget-profile"].waitForExistence(timeout: 10))
+        capture("50-stale-widget-settings-link")
     }
 
     @MainActor private func selectFilter(_ filter: String, in app: XCUIApplication) {

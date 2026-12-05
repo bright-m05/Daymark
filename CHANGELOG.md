@@ -5,6 +5,10 @@
 - Add text-color overrides to every calendar theme and a traditional red-header classic calendar.
 - Tighten homepage list spacing and open child calendars directly in their editable detail.
 
+- Move default widget selection into widget settings and label saved widgets clearly.
+- Open day details from desktop widgets, with setup fallback and unsaved-draft protection.
+- Add chapter empty states and remove duplicate appearance separators.
+
 ## 1.5.1 — 2026-12-04
 
 - Remove the decorative hatch mark beside Today in the shared calendar face; keep the 20pt text and App icon.
