@@ -35,11 +35,12 @@ struct HomeView: View {
             // Approved HTML pose: 97% scale, 3 degrees, 72% horizontal travel.
             // Adapt its status-bar clearance to the native safe area. Scaling
             // already lowers the top edge, so subtract that inset rather than
-            // adding a second gap above the card.
+            // adding a second gap above the card. Raise the resting card 16pt
+            // to reveal its lower corner, matching the approved HTML crop.
             let rotationLift = geometry.size.width / 2 * sin(radians)
                 - screenHeight / 2 * (1 - cos(radians))
             let scaleInset = screenHeight * (1 - cardScale) / 2
-            let cardDrop = (top + 2) * drawer + rotationLift * cardScale - scaleInset
+            let cardDrop = (top - 14) * drawer + rotationLift * cardScale - scaleInset
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
                 Group {
