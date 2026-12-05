@@ -1,6 +1,9 @@
 name: Verify gesture direction locking
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/native-paper-migration]
+    paths: [DaymarkGestureTests/**, DaymarkApp/NavigationSupport.swift, .github/workflows/gesture-tests.yml]
 permissions:
   contents: read
 jobs:
