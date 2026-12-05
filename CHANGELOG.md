@@ -1,5 +1,7 @@
 ## 1.6.1 — 2026-12-05
 
+- Match the approved drawer preview: 97% card scale, 3-degree tilt and balanced status-bar clearance.
+
 - Restore the name-entry bottom sheet; keep confirmation-only dialogs native.
 - Bold Today lettering and use each day’s saved text color for all counts.
 

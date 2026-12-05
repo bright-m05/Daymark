@@ -29,14 +29,17 @@ struct HomeView: View {
             let bottom = geometry.safeAreaInsets.bottom
             let screenHeight = geometry.size.height + top + bottom
             let travel = geometry.size.width * 0.72
-            let cardTilt = reduced ? 0 : 3.5 * drawer
+            let cardScale = 1 - 0.03 * drawer
+            let cardTilt = reduced ? 0 : 3 * drawer
             let radians = cardTilt * .pi / 180
-            // Preserve the screen's full size. Compensate only for the rotated
-            // top edge, keeping it just below the status icons, not a full
-            // additional safe-area inset below them.
+            // Approved HTML pose: 97% scale, 3 degrees, 72% horizontal travel.
+            // Adapt its status-bar clearance to the native safe area. Scaling
+            // already lowers the top edge, so subtract that inset rather than
+            // adding a second gap above the card.
             let rotationLift = geometry.size.width / 2 * sin(radians)
                 - screenHeight / 2 * (1 - cos(radians))
-            let cardDrop = max(28, top - 12) * drawer + rotationLift
+            let scaleInset = screenHeight * (1 - cardScale) / 2
+            let cardDrop = (top + 2) * drawer + rotationLift * cardScale - scaleInset
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
                 Group {
@@ -99,6 +102,7 @@ struct HomeView: View {
                 }))
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
                 .shadow(color: .black.opacity(0.12), radius: 14, x: -3, y: 5)
+                .scaleEffect(cardScale, anchor: .center)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(cardTilt), anchor: .center)
                 .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + cardDrop + 130 * cardExit)
