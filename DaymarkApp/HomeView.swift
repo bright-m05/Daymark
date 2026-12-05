@@ -30,9 +30,9 @@ struct HomeView: View {
             let screenHeight = geometry.size.height + top + bottom
             let travel = geometry.size.width * 0.72
             let cardScale = 1 - 0.03 * drawer
-            let cardTilt = reduced ? 0 : 3 * drawer
+            let cardTilt = reduced ? 0 : 2.7 * drawer
             let radians = cardTilt * .pi / 180
-            // Approved HTML pose: 97% scale, 3 degrees, 72% horizontal travel.
+            // Approved HTML pose: 97% scale, 2.7 degrees, 72% horizontal travel.
             // Adapt its status-bar clearance to the native safe area. Scaling
             // already lowers the top edge, so subtract that inset rather than
             // adding a second gap above the card. Raise the resting card 16pt
