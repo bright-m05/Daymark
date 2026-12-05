@@ -40,7 +40,7 @@ struct DesignAcceptanceGallery: View {
     }
     var body: some View {
         VStack(spacing: 16) {
-            Text("原生日历本验收").dayText(.body)
+            Text("日历样式").dayText(.body)
             Text(caseID).dayText(.caption).accessibilityIdentifier("acceptance-case")
             Text("2026-12-04 12:34 · 本地时间").dayText(.caption).foregroundStyle(.secondary)
             ScrollView {

@@ -284,7 +284,7 @@ final class DaymarkUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
         // Create through the actual editor: exact-time data is required to test the toggle.
-        let eventName = "配置验收日子-" + String(UUID().uuidString.prefix(4))
+        let eventName = "晨间跑步"
         app.buttons["add-day"].tap()
         let eventField = app.textFields["day-name"]
         XCTAssertTrue(eventField.waitForExistence(timeout: 5))
@@ -342,7 +342,7 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, originalName)
         XCTAssertTrue((dayPicker.label + " " + (dayPicker.value as? String ?? "")).contains(eventName))
         XCTAssertEqual(detailed.value as? String, "1")
-        field.tap(); dismissKeyboardTutorial(in: app); field.typeText("验收")
+        field.tap(); dismissKeyboardTutorial(in: app); field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: originalName.count) + "我的跑步日历")
         let editedName = try XCTUnwrap(field.value as? String)
         XCTAssertNotEqual(editedName, originalName)
         // A real scroll dismisses the keyboard, exposing the full-time control.
@@ -392,7 +392,7 @@ final class DaymarkUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         XCTAssertTrue(app.buttons["add-day"].waitForExistence(timeout: 15))
-        let name = "桌面小组件验收"
+        let name = "开始阅读"
         if !app.buttons["day-" + name].exists {
             app.buttons["add-day"].tap()
             let field = app.textFields["day-name"]

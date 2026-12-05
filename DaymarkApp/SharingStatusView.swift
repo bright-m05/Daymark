@@ -30,7 +30,7 @@ struct SharingStatusView: View {
                         }.pickerStyle(.menu).dayText(.body).frame(minHeight: 64).tint(DayDesign.accent)
                             .disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("default-widget-day")
                     }
-                    Text(l("桌面小组件未选择配置或日子时，使用这个日子。已单独设置的小组件不受影响。", "Used when a widget has no configuration or day selected. Individually configured widgets stay unchanged.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("桌面小组件未选择已保存的小组件或日子时，展示这个日子。已单独设置的小组件不受影响。", "Used when no saved widget or day is selected. Individually customized widgets stay unchanged.")).dayText(.caption).foregroundStyle(.secondary)
                     GuideSteps()
                     PaperGroup {
                         SettingsRow(title: l("共享状态", "Shared storage")) {
@@ -58,12 +58,12 @@ struct SharingStatusView: View {
                                 Hairline()
                             }
                             Button { profileRoute = WidgetProfileRoute(existing: nil) } label: {
-                                SettingsRow(title: l("添加显示配置", "Add display configuration")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
+                                SettingsRow(title: l("新建小组件", "New widget")) { Image(systemName: "plus").foregroundStyle(DayDesign.accent) }
                             }.buttonStyle(.plain).disabled(store.snapshot.events.isEmpty).accessibilityIdentifier("add-widget-profile")
                         }
-                        Text(l("这里显示已保存的配置。同一个配置可以用于多个桌面小组件。", "All saved configurations appear here. A configuration can be used by multiple Home Screen widgets.")).dayText(.caption).foregroundStyle(.secondary)
+                        Text(l("这里显示你创建的小组件。创建后，可在主屏幕添加并选择它。", "Your saved widgets appear here. Add a Daymark widget to your Home Screen, then select one.")).dayText(.caption).foregroundStyle(.secondary)
                     }
-                    Text(l("选择显示配置后，以配置中的日子和显示方式为准；未选配置时，使用桌面编辑中的日子和“显示天、时、分”开关。点击小组件打开对应日子的详情；没有可展示的日子时，打开小组件设置。", "A configuration supplies the day and time format. Without one, use the day and time switch in the Home Screen editor. Tap a widget to open its day; an empty widget opens widget settings.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("在桌面编辑时选择“已保存的小组件”，即可使用它的日子和显示方式；也可以直接选择日子和时间显示方式。点击小组件进入日子详情，未设置日子时进入小组件设置。", "Choose a saved widget in the Home Screen editor to use its day and time format, or select a day and format directly. Tap to open the day; an empty widget opens widget settings.")).dayText(.caption).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
                     if let issue = store.access.issue { Text(issue).dayText(.caption).foregroundStyle(.secondary) }
                     DisclosureGroup(l("连接详情", "Connection details")) {
@@ -108,7 +108,7 @@ struct GuideSteps: View {
             Hairline()
             step("02", l("轻点“编辑” → “添加小组件”", "Tap Edit → Add Widget"), l("找到 Daymark，添加小号组件", "Find Daymark and add a small widget"))
             Hairline()
-            step("03", l("长按组件，选择编辑", "Hold the widget, then choose Edit"), l("选择显示配置，或直接选择日子", "Choose a configuration, or select a day directly"))
+            step("03", l("长按组件，选择编辑", "Hold the widget, then choose Edit"), l("选择已保存的小组件，或直接选择日子", "Choose a saved widget, or select a day directly"))
         }
     }
     private func step(_ number: String, _ title: String, _ subtitle: String) -> some View {
@@ -150,7 +150,7 @@ struct WidgetProfileEditor: View {
         } content: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(l("小组件设置", "Widget settings")).font(.title2.weight(.semibold)).padding(.top, 20)
+                    Text(existing == nil ? l("新建小组件", "New widget") : l("编辑小组件", "Edit widget")).font(.title2.weight(.semibold)).padding(.top, 20)
                     if let day = selectedDay {
                         CalendarBookView(day: day, assetDirectory: store.assets, language: store.language, density: .widget)
                             .frame(width: typeSize.isAccessibilitySize ? 260 : 170, height: typeSize.isAccessibilitySize ? 260 : 170)
@@ -158,8 +158,8 @@ struct WidgetProfileEditor: View {
                     }
                     PaperGroup {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(l("配置名称", "Configuration name")).dayText(.caption).foregroundStyle(.secondary)
-                            TextField(l("配置名称", "Configuration name"), text: $name).dayText(.body).focused($nameFocused).frame(minHeight: 44).accessibilityIdentifier("widget-profile-name")
+                            Text(l("小组件名称", "Widget name")).dayText(.caption).foregroundStyle(.secondary)
+                            TextField(l("小组件名称", "Widget name"), text: $name).dayText(.body).focused($nameFocused).frame(minHeight: 44).accessibilityIdentifier("widget-profile-name")
                         }.padding(.vertical, 12)
                         Hairline()
                         Picker(l("展示日子", "Day"), selection: $dayID) {
@@ -169,17 +169,17 @@ struct WidgetProfileEditor: View {
                         Toggle(l("显示完整时间", "Show full time"), isOn: $detailed).dayText(.body).frame(minHeight: 64)
                             .tint(DayDesign.accent).disabled(selectedDay?.time == nil).accessibilityIdentifier("widget-profile-detailed")
                     }
-                    Text(l("仅精确到时分的日子支持完整时间。每个小组件可以单独设置。", "Full time is available for days with an exact time. Each widget can have its own configuration.")).dayText(.secondary).foregroundStyle(.secondary)
+                    Text(l("仅精确到时分的日子支持完整时间。每个小组件可以单独设置。", "Full time is available for days with an exact time. Each widget can have its own settings.")).dayText(.secondary).foregroundStyle(.secondary)
                     if let error { Text(error).dayText(.caption).foregroundStyle(.red) }
                     if existing != nil {
-                        Button(l("删除配置", "Delete configuration"), role: .destructive) { nameFocused = false; deleting = true }.frame(minHeight: 44)
+                        Button(l("删除小组件", "Delete widget"), role: .destructive) { nameFocused = false; deleting = true }.frame(minHeight: 44)
                     }
                 }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
             }.scrollDismissesKeyboard(.interactively)
-        }.confirmationDialog(l("删除这个显示配置？", "Delete this configuration?"), isPresented: $deleting, titleVisibility: .visible) {
+        }.confirmationDialog(l("删除这个小组件？", "Delete this widget?"), isPresented: $deleting, titleVisibility: .visible) {
             Button(l("删除", "Delete"), role: .destructive) { if let existing { store.perform { try store.deleteWidget(existing.id); dismiss() } } }
         }.onAppear {
-            name = existing?.name ?? l("小组件_", "Widget_") + String(store.snapshot.widgetProfiles.count + 1)
+            name = existing?.name ?? l("小组件 ", "Widget ") + String(store.snapshot.widgetProfiles.count + 1)
             dayID = existing?.dayID ?? store.snapshot.defaultDayID ?? store.snapshot.events.first?.id
             detailed = existing?.detailed ?? true
         }
