@@ -62,6 +62,17 @@ struct DayEditorView: View {
         }
         .modifier(UnsavedDraftProtection(store: store, hasChanges: baseline != nil && resolved != baseline))
         .onAppear { if baseline == nil { baseline = resolved } }
+        .onChange(of: precise) { _, enabled in
+            guard enabled else { return }
+            let calendar = Calendar(identifier: .gregorian)
+            let now = Date()
+            // Keep the chosen day; turning precision on starts at the current clock time.
+            if let date = calendar.date(bySettingHour: calendar.component(.hour, from: now),
+                                        minute: calendar.component(.minute, from: now), second: 0,
+                                        of: selectedDate) {
+                selectedDate = date
+            }
+        }
         .alert(l("放弃未保存的修改？", "Discard unsaved changes?"), isPresented: $confirmingDiscard) {
             Button(l("放弃修改", "Discard changes"), role: .destructive) { dismiss() }
             // A native two-action Alert uses a horizontal button row at standard text size.

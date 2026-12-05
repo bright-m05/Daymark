@@ -45,6 +45,11 @@ struct HomeView: View {
                 - screenHeight / 2 * (1 - cos(radians))
             let scaleInset = screenHeight * (1 - cardScale) / 2
             let cardDrop = (top - 14) * drawer + rotationLift * cardScale - scaleInset
+            // Stop as soon as the rotated card and its shadow clear the viewport.
+            // The former 1.2-screen travel spent most of the transition offscreen.
+            let exitTravel = max(0, geometry.size.width - travel * drawer
+                + (geometry.size.width * cos(radians) + screenHeight * sin(radians)
+                   - geometry.size.width) / 2 + 32)
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
                 Group {
@@ -113,7 +118,7 @@ struct HomeView: View {
                 .scaleEffect(cardScale, anchor: .center)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(cardTilt), anchor: .center)
-                .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + cardDrop + 130 * cardExit)
+                .offset(x: travel * drawer + exitTravel * cardExit, y: (bottom - top) / 2 + cardDrop + 130 * cardExit)
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
@@ -220,13 +225,13 @@ struct HomeView: View {
     }
     private func switchCard() {
         switchingPage = true
-        withAnimation(reduced ? .easeOut(duration: 0.12) : .timingCurve(0.22, 0.8, 0.2, 1, duration: 0.24), completionCriteria: .logicallyComplete) {
+        withAnimation(reduced ? .easeOut(duration: 0.12) : .easeIn(duration: 0.14), completionCriteria: .logicallyComplete) {
             cardExit = 1
         } completion: {
             // Commit the latest intent only when the entire old card is offscreen.
             var transaction = Transaction(); transaction.disablesAnimations = true
             withTransaction(transaction) { page = selectedPage; path.removeAll() }
-            withAnimation(reduced ? .easeOut(duration: 0.12) : .timingCurve(0.22, 0.8, 0.2, 1, duration: 0.24), completionCriteria: .logicallyComplete) {
+            withAnimation(reduced ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18), completionCriteria: .logicallyComplete) {
                 cardExit = 0
             } completion: {
                 switchingPage = false
