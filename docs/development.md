@@ -91,3 +91,9 @@ Plan: implementation-plan.md
 - Version 1.6.4 (17), build commit 7610bc2. Build 47537843687 passed 44 core tests and simulator/device compilation. IPA integrity and both bundle versions verified; SHA-256 `91125555d8b51b173d0982c5a13a6a5a50a2c2a34def19b82163f09367c31f72`.
 - Expanded existing visual hierarchy regression to check countdown focus/list entries go straight to the editor and save returns home; record detail/edit checks retained. Return-depth fixture is now explicitly a record. Run 47537843697 passed all three UI flows and all six navigation/gesture contract tests. Countdown focus/list entry, save-to-home, record detail/edit, return depth, and unsaved-change confirmation passed. Physical-device acceptance is not claimed.
 - Inspected video captures: countdown opens the shared editor with Save and Daymark parent label, while record detail retains Edit and chapter controls. Published GitHub latest v1.6.4. Cloudflare/Gitee synchronization remains blocked by the already-recorded authentication/browser limitation; no new mirror publication is claimed.
+
+## 2026-12-06 — 1.6.5 (18)
+
+- Source 90beff8: enabling exact time uses the current hour/minute while retaining the chosen day; sidebar exit travel ends just outside the viewport, followed immediately by entry.
+- Build 47554837280 passed 44 core tests, simulator/device compilation and artifact validation. Published GitHub latest v1.6.5; anonymous IPA download SHA-256 ceead0c9e6fde33de20d1b63d9591ff7e4a291e3df5bc41abbe1de95ee67496f verified.
+- User explicitly requested immediate build/release and physical-phone visual acceptance. UI runs 47554859751 and 47554837385 were still preparing simulators at publication, not claimed as passing. Cloudflare/Gitee remain blocked by previously recorded authentication limitations.
