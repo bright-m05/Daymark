@@ -30,7 +30,9 @@ struct HomeView: View {
             ZStack(alignment: .leading) {
                 DayDesign.canvas.ignoresSafeArea()
                 sidebar.frame(width: geometry.size.width * 0.74, height: geometry.size.height).offset(x: -24 * (1 - drawer)).opacity(Double(drawer))
+                    .accessibilityElement(children: .contain)
                     .accessibilityHidden(drawer < 0.5)
+                    .allowsHitTesting(drawer > 0.05)
                 NavigationStack(path: $path) {
                     VStack(spacing: 0) {
                         DayTopBar {
@@ -81,7 +83,6 @@ struct HomeView: View {
                 .rotationEffect(.degrees(reduced ? 0 : 2.5 * drawer), anchor: .center)
                 .scaleEffect(1 - 0.04 * drawer, anchor: .center)
                 .offset(x: travel * drawer + geometry.size.width * 1.2 * cardExit, y: (bottom - top) / 2 + 20 * drawer + 130 * cardExit)
-                .accessibilityIdentifier("main-screen-card")
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }

@@ -516,7 +516,7 @@ final class DaymarkUITests: XCTestCase {
         // A short main-area drag cancels; it must not leave the app between pages.
         drag(0.32, 0.42)
         XCTAssertTrue(app.buttons["add-day"].isHittable)
-        XCTAssertFalse(app.buttons["sidebar-about"].exists)
+        XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
         capture("39-main-pan-cancelled")
         drag(0.22, 0.94)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
