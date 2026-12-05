@@ -1,9 +1,9 @@
-## 1.6.3 — 2026-12-05
-
-## 1.6.4 (17) — 2026-12-05
+## 1.6.4 — 2026-12-05
 
 - 倒数日从首页列表、顶部卡片及小组件入口直接进入共用编辑页，保存或返回后回到首页。
 - 记录日继续保留详情、子日历及独立编辑流程；未保存修改确认保持一致。
+
+## 1.6.3 — 2026-12-05
 
 - Commit custom tap/swipe returns directly to the navigation path without a second system pop animation.
 - Ignore duplicate or stale return completions and disable both native pop gestures while custom navigation owns the interaction.
