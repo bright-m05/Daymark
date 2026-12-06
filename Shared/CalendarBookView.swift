@@ -50,22 +50,33 @@ struct CalendarBookView: View {
         else { duration = (value?.days ?? "—") + text("天", " days") }
         return day.name + ", " + direction + " " + duration + ", " + dateLabel
     }
-    private var face: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if density == .widget { widgetFace } else { alignedFace }
-            Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, density == .regular ? 10 : 8)
-            Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
-                .lineLimit(1).minimumScaleFactor(0.7).frame(height: density == .regular ? 28 : 22, alignment: .bottomLeading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private var divider: some View {
+        Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).accessibilityHidden(true)
+    }
+    @ViewBuilder private var face: some View {
+        if density == .widget { widgetFace }
+        else {
+            VStack(alignment: .leading, spacing: 0) {
+                alignedFace
+                divider.padding(.top, density == .regular ? 10 : 8)
+                Text(dateLabel).font(.system(size: 12, design: .monospaced))
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(height: density == .regular ? 28 : 22, alignment: .bottomLeading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
-    /// Small widgets keep their original top-to-bottom calendar layout.
+    /// Matching dividers and equal spacing frame the widget's count area.
     private var widgetFace: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(day.name).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            divider.padding(.vertical, 8)
             count(height: precise ? 30 : theme == .classic ? 36 : 42)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            divider.padding(.vertical, 8)
+            Text(dateLabel).font(.system(size: 11, design: .monospaced))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
     /// Keep the name centered beside an intrinsic-width, right-aligned time group.
