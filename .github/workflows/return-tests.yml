@@ -20,7 +20,7 @@ jobs:
           xcrun simctl io "$device" recordVideo --codec=h264 --force build/preview/return.mp4 > build/preview/video.log 2>&1 &
           video_pid=$!
           trap 'kill -INT "$video_pid" || true; wait "$video_pid" || true' EXIT
-          xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:DaymarkUITests/DaymarkUITests/testReturnOnlyLeavesOneLevel -only-testing:DaymarkGestureTests -only-testing:DaymarkUITests/DaymarkUITests/testVisualHierarchyAndLongNames -only-testing:DaymarkUITests/DaymarkUITests/testEditorCancellationAndHapticPreference -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
+          xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:DaymarkUITests/DaymarkUITests/testReturnOnlyLeavesOneLevel -only-testing:DaymarkGestureTests -only-testing:DaymarkUITests/DaymarkUITests/testVisualHierarchyAndLongNames -only-testing:DaymarkUITests/DaymarkUITests/testEditorCancellationAndHapticPreference -only-testing:DaymarkUITests/DaymarkUITests/testLongPreciseEditorDraftAndScreenshots -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
       - uses: actions/upload-artifact@v4
         if: always()
         with:

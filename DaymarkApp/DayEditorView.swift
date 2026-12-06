@@ -49,10 +49,20 @@ struct DayEditorView: View {
         } content: {
             ScrollView {
                 VStack(spacing: 16) {
-                    CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
-                        .frame(height: max(precise ? 156 : 128, previewHeight))
-                        .contentShape(Rectangle())
-                        .onTapGesture { if precise { draft.detailed = !resolved.detailed } }
+                    Button {
+                        if precise { draft.detailed = !resolved.detailed }
+                    } label: {
+                        // The fixed-size surface alone owns the tap. Rendered card
+                        // descendants cannot intercept controls below the preview.
+                        Color.clear
+                            .frame(height: max(precise ? 156 : 128, previewHeight))
+                            .overlay {
+                                CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
+                                    .allowsHitTesting(false)
+                            }
+                            .clipped()
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                         .accessibilityIdentifier("toggle-precision")
                         .padding(.top, 8)
                     EditorModeTabs(selection: $editingStyle, first: l("信息", "Info"), second: l("样式", "Style"))

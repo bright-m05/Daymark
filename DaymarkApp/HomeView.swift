@@ -321,7 +321,7 @@ struct DaySummaryRow: View {
     var body: some View {
         HStack(spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(event.name).dayText(.body).foregroundStyle(.primary)
+                Text(event.name).dayText(.body).foregroundStyle(DayDesign.ink)
                     .lineLimit(1).truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 CountLabel(event: event, now: now).fixedSize().layoutPriority(1)
@@ -343,7 +343,7 @@ struct CountLabel: View {
                     Text(value.days).font(.system(size: numberSize, weight: .regular, design: .rounded)).monospacedDigit()
                     Text(l("天", "d")).dayText(.caption)
                 }
-            }.foregroundStyle(DayDesign.readableText(event.appearance.resolvedForeground, on: event.pinned ? DayDesign.pinned : DayDesign.canvas)).lineLimit(1).minimumScaleFactor(0.7)
+            }.foregroundStyle(DayDesign.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }

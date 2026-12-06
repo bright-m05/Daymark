@@ -285,8 +285,14 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["theme-retro"].waitForExistence(timeout: 5))
         app.buttons["theme-retro"].tap()
         capture("29-editor-long-precise-style")
+        let cardBeforeTab = preview.label
         app.buttons["edit-info"].tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, cardBeforeTab, "Changing editor tabs must not toggle the preview's precision")
+        app.buttons["edit-style"].tap()
+        XCTAssertTrue(app.buttons["theme-retro"].waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, cardBeforeTab)
+        app.buttons["edit-info"].tap()
         XCTAssertEqual(field.value as? String, name)
         XCTAssertEqual(precise.value as? String, "1")
         // Discard through the real editor confirmation, leaving no sample record.
