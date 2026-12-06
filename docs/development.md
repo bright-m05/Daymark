@@ -128,3 +128,9 @@ Plan: implementation-plan.md
 - Source f6e5a11 restores the large right-aligned time group using its current format width rather than reserving both formats. Name remains vertically centered; footer and card heights stay fixed.
 - Build 47625471285 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous latest/download. SHA-256 4a5a80003c8f659e674250e7958211a55b080e93769b48f66fec28ac67747e99.
 - Published for phone visual acceptance as requested; no new UI acceptance or mirror synchronization is claimed.
+
+## 2026-12-06 — 1.6.11 (24)
+
+- Source 319c807: Home measures its full page for MainAreaPan, enabling left swipes from exposed sidebar with existing direction lock and settling. Widget density restores the original vertical face while app card densities retain horizontal layout. Existing UI regression now starts the closing swipe within the sidebar.
+- Build 47626076895 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 ee781c2a42f13cf9f3afe32f6b5bf2e2ecb3ea007e0dd070d7070eaa17afea8d.
+- Published for phone acceptance as requested; no UI regression success or mirror synchronization is claimed.
