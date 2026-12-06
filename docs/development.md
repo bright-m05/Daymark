@@ -122,3 +122,9 @@ Plan: implementation-plan.md
 - Source 826dbd2: shared CalendarBookView uses centered name/time columns and fixed date footer in every theme/density. Both time formats reserve the same number sizing; detail and editor heights no longer depend on display mode. Editor preview is disabled without exact time; detail retains the time guard. List counts use a shared blue-gray token, focus counts retain saved color.
 - Build 47618805362 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous latest release/download. SHA-256 d6d4074830063519b0978e398f20481d6f67a7a2bec47d555fae7b952f42b81f.
 - User requested direct release and phone visual acceptance. UI regression was extended for stable preview height but is not claimed as passing. Mirror authentication remains unavailable.
+
+## 2026-12-06 — 1.6.10 (23)
+
+- Source f6e5a11 restores the large right-aligned time group using its current format width rather than reserving both formats. Name remains vertically centered; footer and card heights stay fixed.
+- Build 47625471285 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous latest/download. SHA-256 4a5a80003c8f659e674250e7958211a55b080e93769b48f66fec28ac67747e99.
+- Published for phone visual acceptance as requested; no new UI acceptance or mirror synchronization is claimed.
