@@ -116,3 +116,9 @@ Plan: implementation-plan.md
 - Editor preview is a fixed-size Button with noninteractive card content; expanded existing retro editor regression to check tab switching does not change preview precision.
 - Build 47614071853 passed 44 core tests and simulator/device compilation; public latest, App/Widget versions, ZIP integrity and anonymous download hash verified: 727b7297f62b222f959b6c81955a3fd177c14f76fde753a49ec8b0d1bf6d2759.
 - Published as requested for phone acceptance; UI regression still pending at release and not claimed as passing. Mirrors remain on their prior versions due authentication limits.
+
+## 2026-12-06 — 1.6.9 (22)
+
+- Source 826dbd2: shared CalendarBookView uses centered name/time columns and fixed date footer in every theme/density. Both time formats reserve the same number sizing; detail and editor heights no longer depend on display mode. Editor preview is disabled without exact time; detail retains the time guard. List counts use a shared blue-gray token, focus counts retain saved color.
+- Build 47618805362 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous latest release/download. SHA-256 d6d4074830063519b0978e398f20481d6f67a7a2bec47d555fae7b952f42b81f.
+- User requested direct release and phone visual acceptance. UI regression was extended for stable preview height but is not claimed as passing. Mirror authentication remains unavailable.
