@@ -13,9 +13,13 @@ struct CalendarBookView: View {
     var endDate: Date? = nil
     var frozenValue: DayValue? = nil
     var calendar: Calendar = Calendar(identifier: .gregorian)
+    var detailedOverride: Bool? = nil
+    var animateTimeChanges = false
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
+    private var numberAnimation: Animation? { animateTimeChanges && !reducedMotion ? .easeInOut(duration: 0.32) : nil }
     private var theme: CalendarTheme { day.appearance.theme }
     private var value: DayValue? { frozenValue ?? (try? DayCounter.value(for: day, now: endDate ?? now)) }
-    private var precise: Bool { day.detailed && day.time != nil }
+    private var precise: Bool { (detailedOverride ?? day.detailed) && day.time != nil }
     private var ink: Color { Color(hex: day.appearance.resolvedForeground) }
     private func text(_ zh: String, _ en: String) -> String { l(zh, en, language: language) }
     var body: some View {
@@ -85,7 +89,7 @@ struct CalendarBookView: View {
             let gap: CGFloat = density == .widget ? 8 : 12
             let height: CGFloat = density == .regular ? 56 : 42
             let available = max(0, geometry.size.width * 0.73 - gap)
-            let countWidth = min(available, value.map { timeWidth($0, height: height) } ?? available)
+            let countWidth = animateTimeChanges ? available : min(available, value.map { timeWidth($0, height: height) } ?? available)
             HStack(alignment: .center, spacing: gap) {
                 Text(day.name)
                     .font(.system(size: density == .widget ? 13 : density == .compact ? 16 : 18))
@@ -103,6 +107,7 @@ struct CalendarBookView: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(direction).font(.system(size: density == .widget ? 11 : 12))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     timeCount(value, height: height)
                 }
             }
@@ -117,16 +122,29 @@ struct CalendarBookView: View {
         let naturalWidth = timeWidth(value, height: height)
         return GeometryReader { geometry in
             let scale = min(1, max(0, geometry.size.width) / naturalWidth)
-            HStack(alignment: .lastTextBaseline, spacing: gap * scale) {
+            let tailWidth = numberWidth(hours, height: height) + numberWidth(minutes, height: height)
+                + unitWidth * 2 + gap * 4
+            HStack(alignment: .lastTextBaseline, spacing: 0) {
                 durationNumber(precise ? days : value.days, height: height * scale)
+                Spacer().frame(width: gap * scale)
                 durationUnit(text("天", "d"), width: unitWidth * scale, scale: scale)
-                if precise {
+                // Keep these views alive: reveal them by width, never opacity.
+                HStack(alignment: .lastTextBaseline, spacing: gap * scale) {
+                    Spacer().frame(width: 0)
                     durationNumber(hours, height: height * scale)
                     durationUnit(text("时", "h"), width: unitWidth * scale, scale: scale)
                     durationNumber(minutes, height: height * scale)
                     durationUnit(text("分", "m"), width: unitWidth * scale, scale: scale)
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .frame(width: tailWidth * scale, alignment: .trailing)
+                .frame(width: precise ? tailWidth * scale : 0, alignment: .trailing)
+                .clipped()
+            }
+            .frame(width: naturalWidth * scale, alignment: .trailing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                   alignment: animateTimeChanges ? .bottomTrailing : .bottomLeading)
+            .animation(numberAnimation, value: precise)
+            .animation(numberAnimation, value: value.totalMinutes)
         }.frame(height: height)
     }
     private func timeWidth(_ value: DayValue, height: CGFloat) -> CGFloat {
@@ -136,12 +154,12 @@ struct CalendarBookView: View {
         return numbers.reduce(CGFloat(0)) { $0 + numberWidth(String($1), height: height) } + 14 * 3 + 3 * 5
     }
     private func durationNumber(_ number: String, height: CGFloat) -> some View {
-        PixelDayNumber(text: number).fill(ink)
+        RollingPixelNumber(text: number, ink: ink, height: height, animation: numberAnimation)
             .frame(width: numberWidth(number, height: height), height: height)
             .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
     }
     private func durationUnit(_ unit: String, width: CGFloat, scale: CGFloat) -> some View {
-        Text(unit).font(.system(size: 12 * scale)).lineLimit(1)
+        Text(unit).font(.system(size: 12 * scale)).lineLimit(1).contentTransition(.identity)
             .frame(width: width, alignment: .leading)
     }
     private func numberWidth(_ number: String, height: CGFloat) -> CGFloat {
@@ -195,5 +213,28 @@ struct CalendarBookButton<Content: View>: View {
                 .clipped().contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(!enabled)
             .accessibilityHint(enabled ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
+    }
+}
+
+/// Pixel glyphs roll through a clipped window; no opacity transition is used.
+private struct RollingPixelNumber: View {
+    let text: String
+    let ink: Color
+    let height: CGFloat
+    let animation: Animation?
+    var body: some View {
+        HStack(alignment: .bottom, spacing: height / 7) {
+            ForEach(Array(text.enumerated()), id: \.offset) { _, character in
+                ZStack {
+                    PixelDayNumber(text: String(character)).fill(ink)
+                        .id(character)
+                        .transition(.asymmetric(insertion: .move(edge: .bottom), removal: .move(edge: .top)))
+                }
+                .frame(width: height / 7 * (character == "." ? 1 : 5), height: height)
+                .clipped()
+                .transition(.scale(scale: 0, anchor: .trailing))
+            }
+        }
+        .animation(animation, value: text)
     }
 }

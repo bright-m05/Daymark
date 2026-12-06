@@ -52,7 +52,7 @@ struct DayEditorView: View {
                     CalendarBookButton(height: max(156, previewHeight), enabled: precise, action: {
                         if precise { draft.detailed = !resolved.detailed }
                     }) {
-                        CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
+                        CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact, animateTimeChanges: true)
                     }.accessibilityIdentifier("toggle-precision")
                         .padding(.top, 8)
                     EditorModeTabs(selection: $editingStyle, first: l("信息", "Info"), second: l("样式", "Style"))

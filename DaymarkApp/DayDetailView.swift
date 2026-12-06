@@ -13,15 +13,7 @@ struct DayDetailView: View {
             ScrollView {
                 if let event {
                     VStack(spacing: 24) {
-                        TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
-                            CalendarBookButton(height: 184, enabled: event.time != nil, action: {
-                                guard event.time != nil else { return }
-                                var copy = event; copy.detailed.toggle()
-                                store.perform(feedback: .selection) { try store.save(copy) }
-                            }) {
-                                CalendarBookView(day: event, now: context.date, assetDirectory: store.assets, language: store.language)
-                            }
-                        }.padding(.top, 12)
+                        DetailCalendarCard(store: store, event: event).padding(.top, 12)
                         DayHistoryGrid(day: event).padding(.horizontal, 16)
                         if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
                         if event.kind == .record || !event.chapters.isEmpty {
@@ -71,6 +63,36 @@ struct DayDetailView: View {
         }
     }
 }
+/// Display toggles stay local instead of saving/reloading the whole library on every tap.
+private struct DetailCalendarCard: View {
+    @Bindable var store: DayStore
+    let event: DayRecord
+    @State private var detailed: Bool
+    init(store: DayStore, event: DayRecord) {
+        self.store = store; self.event = event
+        _detailed = State(initialValue: event.detailed)
+    }
+    var body: some View {
+        TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
+            CalendarBookButton(height: 184, enabled: event.time != nil, action: {
+                guard event.time != nil else { return }
+                detailed.toggle()
+                DayHaptics.play(.selection)
+            }) {
+                CalendarBookView(day: event, now: context.date, assetDirectory: store.assets,
+                                 language: store.language, detailedOverride: detailed, animateTimeChanges: true)
+            }
+        }
+        .onChange(of: event.detailed) { _, value in detailed = value }
+        .onDisappear {
+            guard var latest = store.snapshot.events.first(where: { $0.id == event.id }),
+                  latest.time != nil, latest.detailed != detailed else { return }
+            latest.detailed = detailed
+            store.perform { try store.save(latest) }
+        }
+    }
+}
+
 struct ChapterEditorView: View {
     @Bindable var store: DayStore
     let parentID: UUID
