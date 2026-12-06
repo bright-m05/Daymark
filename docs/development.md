@@ -103,3 +103,9 @@ Plan: implementation-plan.md
 - Source 7bbfad1: About version uses SettingsRow (16pt/64pt); ScreenCardEdge unifies dark outlines and shadows for drawer and secondary navigation.
 - Build 47555802550 passed 44 core tests and simulator/device compilation. IPA version and ZIP integrity verified; public latest and anonymous download verified. SHA-256: 26eb249730c37fea407ca6d541dddf38710b9995549d6f0fcb7bc30bf02d6f27.
 - As requested, visual acceptance is on the user's phone; background UI workflows are not claimed as passing. Mirror authentication remains unavailable.
+
+## 2026-12-06 — 1.6.7 (20)
+
+- Source 98512f2: shared calendar backgrounds ignore hit testing; explicit card content shapes constrain the precision gesture. Home focus/list colors use a shared 4.5:1 contrast check against canvas/pinned surfaces without changing saved card colors.
+- Build 47613346756 passed 44 core tests plus simulator/device compilation. IPA App/Widget versions, ZIP integrity and anonymous public download verified. SHA-256 eae439b072e0b886dc1bd06c0156704f26865197088efe9ad63f7786e58f1b8f.
+- Published GitHub latest v1.6.7; phone interaction/visual acceptance remains with user as requested. No simulator UI acceptance or mirror synchronization is claimed.
