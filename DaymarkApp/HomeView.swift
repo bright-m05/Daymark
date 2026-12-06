@@ -109,7 +109,7 @@ struct HomeView: View {
                 .scaleEffect(cardScale, anchor: .center)
                 .rotation3DEffect(.degrees(reduced ? 0 : -2 * drawer), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.25)
                 .rotationEffect(.degrees(cardTilt), anchor: .center)
-                .offset(x: travel * drawer + exitTravel * cardExit, y: (bottom - top) / 2 + cardDrop + 130 * cardExit)
+                .offset(x: travel * drawer + exitTravel * cardExit, y: (bottom - top) / 2 + cardDrop + exitTravel * tan(radians) * cardExit)
                 .overlay {
                     if drawer > 0.99 {
                         Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
