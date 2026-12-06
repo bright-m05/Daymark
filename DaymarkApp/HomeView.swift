@@ -104,15 +104,6 @@ struct HomeView: View {
                 .padding(.bottom, bottom)
                 .frame(width: geometry.size.width, height: screenHeight)
                 .background(DayDesign.canvas)
-                .background(MainAreaPan(enabled: path.isEmpty && !switchingPage, allowLeft: drawer > 0.5, changed: { translation in
-                    if dragOrigin == nil { dragOrigin = drawer; sidebarPresented = true }
-                    drawer = min(1, max(0, (dragOrigin ?? 0) + translation / travel))
-                }, ended: { translation, velocity, cancelled in
-                    guard let origin = dragOrigin else { return }
-                    let predicted = drawer + velocity * 0.18 / travel
-                    dragOrigin = nil
-                    setDrawer(cancelled ? origin : (predicted > 0.5 ? 1 : 0))
-                }))
                 .clipShape(RoundedRectangle(cornerRadius: drawer > 0 ? 48 : 0, style: .continuous))
                 .modifier(ScreenCardEdge(cornerRadius: drawer > 0 ? 48 : 0, exposure: drawer))
                 .scaleEffect(cardScale, anchor: .center)
@@ -127,6 +118,15 @@ struct HomeView: View {
                 }
 
             }.frame(width: geometry.size.width, height: geometry.size.height)
+                .background(MainAreaPan(enabled: path.isEmpty && !switchingPage, allowLeft: drawer > 0.5, changed: { translation in
+                    if dragOrigin == nil { dragOrigin = drawer; sidebarPresented = true }
+                    drawer = min(1, max(0, (dragOrigin ?? 0) + translation / travel))
+                }, ended: { translation, velocity, cancelled in
+                    guard let origin = dragOrigin else { return }
+                    let predicted = drawer + velocity * 0.18 / travel
+                    dragOrigin = nil
+                    setDrawer(cancelled ? origin : (predicted > 0.5 ? 1 : 0))
+                }))
         }
         .overlayPreferenceValue(AvatarAnchors.self) { anchors in
             GeometryReader { geometry in

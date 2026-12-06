@@ -147,7 +147,8 @@ struct MainAreaPan: UIViewRepresentable {
             }
             if let surface, touchesPhotoPicker(surface) { return false }
             // The recognizer lives on the hosting view, but only this SwiftUI
-            // surface's transformed bounds may start it (never the sidebar).
+            // measured surface's bounds may start it. Home measures its full page
+            // so left swipes can also start in the visible sidebar.
             var view = touch.view
             while let current = view {
                 if current is UITextField || current is UITextView || current is UISlider || current is UISwitch || current is UISegmentedControl || current is UIPickerView || current is UIDatePicker { return false }

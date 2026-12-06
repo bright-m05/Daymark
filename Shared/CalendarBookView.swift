@@ -52,11 +52,20 @@ struct CalendarBookView: View {
     }
     private var face: some View {
         VStack(alignment: .leading, spacing: 0) {
-            alignedFace
+            if density == .widget { widgetFace } else { alignedFace }
             Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, density == .regular ? 10 : 8)
             Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
                 .lineLimit(1).minimumScaleFactor(0.7).frame(height: density == .regular ? 28 : 22, alignment: .bottomLeading)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    /// Small widgets keep their original top-to-bottom calendar layout.
+    private var widgetFace: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(day.name).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 8)
+            count(height: precise ? 30 : theme == .classic ? 36 : 42)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }
     /// Keep the name centered beside an intrinsic-width, right-aligned time group.
