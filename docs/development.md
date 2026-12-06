@@ -153,3 +153,9 @@ Plan: implementation-plan.md
 - Source 3f58770 replaces the fixed 130pt vertical switch offset with horizontal travel multiplied by tan(card tilt). Entry/exit follow the same card angle; reduced motion has no vertical switch displacement.
 - Build 47659585293 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 e65fe87bdc7995f84591fc31d94ba870eb437bdbf32b1dd2dd7d76b3ea4aa3c5.
 - Canceled auto recording run 47659585536 per user's no-screen-verification request. Published for phone acceptance; mirrors remain unavailable.
+
+## 2026-12-06 — 1.6.15 (28)
+
+- Source 064ad2d: detail time format uses local state saved on leaving; shared numeric views animate width and pixel glyph movement without opacity transitions. Editor previews reuse numeric animations; card name, direction and footer remain fixed.
+- Build 47661732651 passed 44 core tests and simulator/device compilation. App/Widget versions, ZIP integrity, public latest and anonymous download verified. SHA-256 0337c2d50ad1a3f2366dd477790236cc06a33173677969419a8d99b47030e030.
+- Recording workflow 47661732644 canceled per user request. Phone visual acceptance remains with user; mirrors not synchronized due existing authentication limitations.
