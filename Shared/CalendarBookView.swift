@@ -181,3 +181,19 @@ struct CalendarBookView: View {
         switch value?.state { case .countdown: text("还有", "Until"); case .record: text("已经", "Since"); case .past: text("过去", "Past"); default: "" }
     }
 }
+
+/// A single bounded tap surface for editor and detail previews.
+struct CalendarBookButton<Content: View>: View {
+    let height: CGFloat
+    let enabled: Bool
+    let action: () -> Void
+    @ViewBuilder var content: Content
+    var body: some View {
+        Button(action: action) {
+            Color.clear.frame(height: height)
+                .overlay { content.allowsHitTesting(false) }
+                .clipped().contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled(!enabled)
+            .accessibilityHint(enabled ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
+    }
+}

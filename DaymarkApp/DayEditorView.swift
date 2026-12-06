@@ -49,21 +49,11 @@ struct DayEditorView: View {
         } content: {
             ScrollView {
                 VStack(spacing: 16) {
-                    Button {
+                    CalendarBookButton(height: max(156, previewHeight), enabled: precise, action: {
                         if precise { draft.detailed = !resolved.detailed }
-                    } label: {
-                        // The fixed-size surface alone owns the tap. Rendered card
-                        // descendants cannot intercept controls below the preview.
-                        Color.clear
-                            .frame(height: max(156, previewHeight))
-                            .overlay {
-                                CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
-                                    .allowsHitTesting(false)
-                            }
-                            .clipped()
-                            .contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(!precise)
-                        .accessibilityIdentifier("toggle-precision")
+                    }) {
+                        CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
+                    }.accessibilityIdentifier("toggle-precision")
                         .padding(.top, 8)
                     EditorModeTabs(selection: $editingStyle, first: l("信息", "Info"), second: l("样式", "Style"))
                     if editingStyle { styleForm } else { informationForm }

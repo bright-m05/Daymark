@@ -14,10 +14,13 @@ struct DayDetailView: View {
                 if let event {
                     VStack(spacing: 24) {
                         TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
-                            CalendarBookView(day: event, now: context.date, assetDirectory: store.assets, language: store.language)
-                                .frame(height: 184)
-                                .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform(feedback: .selection) { try store.save(copy) } } }
-                                .accessibilityHint(event.time != nil ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
+                            CalendarBookButton(height: 184, enabled: event.time != nil, action: {
+                                guard event.time != nil else { return }
+                                var copy = event; copy.detailed.toggle()
+                                store.perform(feedback: .selection) { try store.save(copy) }
+                            }) {
+                                CalendarBookView(day: event, now: context.date, assetDirectory: store.assets, language: store.language)
+                            }
                         }.padding(.top, 12)
                         DayHistoryGrid(day: event).padding(.horizontal, 16)
                         if !event.note.isEmpty { Text(event.note).dayText(.body).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
@@ -53,7 +56,7 @@ struct DayDetailView: View {
                                                 HStack(spacing: 12) {
                                                     Text(chapter.name).dayText(.body).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
                                                     Spacer(minLength: 4)
-                                                    Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(Color(hex: event.appearance.resolvedForeground)).fixedSize().layoutPriority(1)
+                                                    Text(chapter.value.days + l(" 天", " d")).dayText(.body).monospacedDigit().foregroundStyle(DayDesign.listCount).fixedSize().layoutPriority(1)
                                                     RowChevron()
                                                 }.frame(minHeight: 56).contentShape(Rectangle())
                                             }.buttonStyle(.plain)

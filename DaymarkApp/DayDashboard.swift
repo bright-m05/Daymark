@@ -19,7 +19,7 @@ struct DayFilterBar: View {
     @Namespace private var indicator
     var body: some View {
         HStack {
-            Text(l("其他", "Other") + " " + String(max(0, days.filter(selection.includes).count - 1))).dayText(.caption).foregroundStyle(.secondary)
+            Text(l("日子", "Days") + " " + String(days.filter(selection.includes).count)).dayText(.caption).foregroundStyle(.secondary)
             Spacer()
             Menu {
                 ForEach(DayListFilter.allCases, id: \.self) { filter in
