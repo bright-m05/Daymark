@@ -653,8 +653,10 @@ final class DaymarkUITests: XCTestCase {
         capture("41-sidebar-switched-card")
         let readyProfile = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: app.buttons["open-sidebar"])
         XCTAssertEqual(XCTWaiter.wait(for: [readyProfile], timeout: 5), .completed)
-        drag(0.94, 0.34, y: 0.45)
+        // Start in the exposed sidebar, not the transformed card on the right.
+        drag(0.60, 0.04, y: 0.70)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["profile-sync"].isHittable)
         app.buttons["profile-sync"].tap()
         XCTAssertTrue(app.buttons["export-backup"].waitForExistence(timeout: 5))
         drag(0.30, 0.40, y: 0.25)
