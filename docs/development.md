@@ -109,3 +109,10 @@ Plan: implementation-plan.md
 - Source 98512f2: shared calendar backgrounds ignore hit testing; explicit card content shapes constrain the precision gesture. Home focus/list colors use a shared 4.5:1 contrast check against canvas/pinned surfaces without changing saved card colors.
 - Build 47613346756 passed 44 core tests plus simulator/device compilation. IPA App/Widget versions, ZIP integrity and anonymous public download verified. SHA-256 eae439b072e0b886dc1bd06c0156704f26865197088efe9ad63f7786e58f1b8f.
 - Published GitHub latest v1.6.7; phone interaction/visual acceptance remains with user as requested. No simulator UI acceptance or mirror synchronization is claimed.
+
+## 2026-12-06 — 1.6.8 (21)
+
+- Source d6fb701 corrects the requested color contract: list name/count use DayDesign.ink, focus count uses saved color, focus name uses ink. Removed the now-unused contrast substitution helper.
+- Editor preview is a fixed-size Button with noninteractive card content; expanded existing retro editor regression to check tab switching does not change preview precision.
+- Build 47614071853 passed 44 core tests and simulator/device compilation; public latest, App/Widget versions, ZIP integrity and anonymous download hash verified: 727b7297f62b222f959b6c81955a3fd177c14f76fde753a49ec8b0d1bf6d2759.
+- Published as requested for phone acceptance; UI regression still pending at release and not claimed as passing. Mirrors remain on their prior versions due authentication limits.
