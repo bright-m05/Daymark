@@ -59,18 +59,20 @@ struct CalendarBookView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
-    /// Both time formats share the same columns, alignment and reserved number size.
+    /// Keep the name centered beside an intrinsic-width, right-aligned time group.
     private var alignedFace: some View {
         GeometryReader { geometry in
             let gap: CGFloat = density == .widget ? 8 : 12
-            let nameWidth = geometry.size.width * 0.27
+            let height: CGFloat = density == .regular ? 56 : 42
+            let available = max(0, geometry.size.width * 0.73 - gap)
+            let countWidth = min(available, value.map { timeWidth($0, height: height) } ?? available)
             HStack(alignment: .center, spacing: gap) {
                 Text(day.name)
                     .font(.system(size: density == .widget ? 13 : density == .compact ? 16 : 18))
                     .lineLimit(2).truncationMode(.tail)
-                    .frame(width: nameWidth, alignment: .leading)
-                count(height: density == .widget ? 28 : density == .compact ? 36 : 42)
-                    .frame(width: max(0, geometry.size.width - nameWidth - gap))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                count(height: height)
+                    .frame(width: countWidth)
             }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
         }.frame(maxHeight: .infinity)
     }
@@ -92,12 +94,7 @@ struct CalendarBookView: View {
         let minutes = String(value.totalMinutes % 60)
         let unitWidth: CGFloat = 14
         let gap: CGFloat = 3
-        let decimalWidth = numberWidth(value.days, height: height) + unitWidth + gap
-        // Reserve both formats even when decimal days are selected, so toggling
-        // cannot change digit size. Two-digit hours/minutes also avoid minute jitter.
-        let fullWidth = numberWidth(days, height: height) + numberWidth("23", height: height)
-            + numberWidth("59", height: height) + unitWidth * 3 + gap * 5
-        let naturalWidth = day.time == nil ? decimalWidth : max(decimalWidth, fullWidth)
+        let naturalWidth = timeWidth(value, height: height)
         return GeometryReader { geometry in
             let scale = min(1, max(0, geometry.size.width) / naturalWidth)
             HStack(alignment: .lastTextBaseline, spacing: gap * scale) {
@@ -111,6 +108,12 @@ struct CalendarBookView: View {
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }.frame(height: height)
+    }
+    private func timeWidth(_ value: DayValue, height: CGFloat) -> CGFloat {
+        if value.state == .today { return density == .regular ? 150 : 110 }
+        if !precise { return numberWidth(value.days, height: height) + 14 + 3 }
+        let numbers = [value.totalMinutes / 1440, value.totalMinutes % 1440 / 60, value.totalMinutes % 60]
+        return numbers.reduce(CGFloat(0)) { $0 + numberWidth(String($1), height: height) } + 14 * 3 + 3 * 5
     }
     private func durationNumber(_ number: String, height: CGFloat) -> some View {
         PixelDayNumber(text: number).fill(ink)
