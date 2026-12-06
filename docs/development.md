@@ -134,3 +134,9 @@ Plan: implementation-plan.md
 - Source 319c807: Home measures its full page for MainAreaPan, enabling left swipes from exposed sidebar with existing direction lock and settling. Widget density restores the original vertical face while app card densities retain horizontal layout. Existing UI regression now starts the closing swipe within the sidebar.
 - Build 47626076895 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 ee781c2a42f13cf9f3afe32f6b5bf2e2ecb3ea007e0dd070d7070eaa17afea8d.
 - Published for phone acceptance as requested; no UI regression success or mirror synchronization is claimed.
+
+## 2026-12-06 — 1.6.12 (25)
+
+- Source 99d9039 adds matching shared header/footer dividers to widget density with 8pt spacing on each side. Header/footer remain left aligned; horizontal app cards retain their previous layout.
+- Build 47626876618 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 2791b4c3f410fca4092ab0056c37a150164f18024c9b8fd21bcba8fd2138a3b9.
+- Published for phone visual acceptance as requested; mirror synchronization remains unavailable.
