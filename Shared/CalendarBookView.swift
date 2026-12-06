@@ -37,8 +37,9 @@ struct CalendarBookView: View {
             }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(ink).background { background }
+            .foregroundStyle(ink).background { background.allowsHitTesting(false) }
             .clipShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: density == .widget ? 24 : 22, style: .continuous))
             .accessibilityElement(children: .ignore).accessibilityLabel(spokenValue)
             .accessibilityIdentifier("calendar-book")
     }

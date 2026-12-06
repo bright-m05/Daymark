@@ -343,7 +343,7 @@ struct CountLabel: View {
                     Text(value.days).font(.system(size: numberSize, weight: .regular, design: .rounded)).monospacedDigit()
                     Text(l("天", "d")).dayText(.caption)
                 }
-            }.foregroundStyle(Color(hex: event.appearance.resolvedForeground)).lineLimit(1).minimumScaleFactor(0.7)
+            }.foregroundStyle(DayDesign.readableText(event.appearance.resolvedForeground, on: event.pinned ? DayDesign.pinned : DayDesign.canvas)).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 }

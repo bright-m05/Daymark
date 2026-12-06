@@ -51,6 +51,7 @@ struct DayEditorView: View {
                 VStack(spacing: 16) {
                     CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact)
                         .frame(height: max(precise ? 156 : 128, previewHeight))
+                        .contentShape(Rectangle())
                         .onTapGesture { if precise { draft.detailed = !resolved.detailed } }
                         .accessibilityIdentifier("toggle-precision")
                         .padding(.top, 8)

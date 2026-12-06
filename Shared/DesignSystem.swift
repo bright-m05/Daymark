@@ -20,6 +20,22 @@ enum DayDesign {
     static let selected = adaptive(0xE8E7F5, 0x302E46)
     static let pinned = adaptive(0xF4F3F9, 0x262530)
     static let separator = adaptive(0xD7D7D0, 0x36363A)
+    /// Card theme colors need a separate contrast check when drawn on the app surface.
+    static func readableText(_ hex: String, on background: Color = canvas) -> Color {
+        Color(uiColor: UIColor { traits in
+            let foreground = UIColor(Color(hex: hex)).resolvedColor(with: traits)
+            let surface = UIColor(background).resolvedColor(with: traits)
+            func luminance(_ color: UIColor) -> CGFloat {
+                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                color.getRed(&r, green: &g, blue: &b, alpha: &a)
+                func linear(_ c: CGFloat) -> CGFloat { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+                return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+            }
+            let first = luminance(foreground), second = luminance(surface)
+            let contrast = (max(first, second) + 0.05) / (min(first, second) + 0.05)
+            return contrast >= 4.5 ? foreground : UIColor(ink).resolvedColor(with: traits)
+        })
+    }
     static let cardRadius: CGFloat = 24
     static let rowHeight: CGFloat = 64
     private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {

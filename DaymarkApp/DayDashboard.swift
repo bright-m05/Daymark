@@ -69,11 +69,11 @@ struct DayFocusCard: View {
                 Text(day.name).font(.system(size: 20, weight: .medium)).lineLimit(1).truncationMode(.tail)
                 Text(direction).dayText(.caption).foregroundStyle(.secondary)
                 if let value {
-                    if value.state == .today { PixelTodayLabel(text: l("就是今天", "Today"), height: 42).foregroundStyle(Color(hex: day.appearance.resolvedForeground)).frame(height: 77, alignment: .bottomLeading) }
+                    if value.state == .today { PixelTodayLabel(text: l("就是今天", "Today"), height: 42).foregroundStyle(DayDesign.readableText(day.appearance.resolvedForeground)).frame(height: 77, alignment: .bottomLeading) }
                     else {
                         HStack(alignment: .bottom, spacing: 8) {
-                            PixelDayNumber(text: value.days).fill(Color(hex: day.appearance.resolvedForeground)).frame(width: min(290, numberWidth * 77 / 66), height: 77)
-                            Text(l("天", "d")).dayText(.body).foregroundStyle(Color(hex: day.appearance.resolvedForeground))
+                            PixelDayNumber(text: value.days).fill(DayDesign.readableText(day.appearance.resolvedForeground)).frame(width: min(290, numberWidth * 77 / 66), height: 77)
+                            Text(l("天", "d")).dayText(.body).foregroundStyle(DayDesign.readableText(day.appearance.resolvedForeground))
                         }
                     }
                 }
