@@ -147,3 +147,9 @@ Plan: implementation-plan.md
 - User explicitly requested no actual-screen verification. Canceled auto-triggered recording workflow 47627480964; no screen acceptance performed.
 - Build 47627480957 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 5d86771d4849e14346e58be75eae4b8cc2d0f4e8b8ba7bde7f4ce5042cd9c8db.
 - GitHub v1.6.13 published; mirrors remain unavailable due prior authentication limitations.
+
+## 2026-12-06 — 1.6.14 (27)
+
+- Source 3f58770 replaces the fixed 130pt vertical switch offset with horizontal travel multiplied by tan(card tilt). Entry/exit follow the same card angle; reduced motion has no vertical switch displacement.
+- Build 47659585293 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 e65fe87bdc7995f84591fc31d94ba870eb437bdbf32b1dd2dd7d76b3ea4aa3c5.
+- Canceled auto recording run 47659585536 per user's no-screen-verification request. Published for phone acceptance; mirrors remain unavailable.
