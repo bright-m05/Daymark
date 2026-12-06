@@ -159,3 +159,9 @@ Plan: implementation-plan.md
 - Source 064ad2d: detail time format uses local state saved on leaving; shared numeric views animate width and pixel glyph movement without opacity transitions. Editor previews reuse numeric animations; card name, direction and footer remain fixed.
 - Build 47661732651 passed 44 core tests and simulator/device compilation. App/Widget versions, ZIP integrity, public latest and anonymous download verified. SHA-256 0337c2d50ad1a3f2366dd477790236cc06a33173677969419a8d99b47030e030.
 - Recording workflow 47661732644 canceled per user request. Phone visual acceptance remains with user; mirrors not synchronized due existing authentication limitations.
+
+## 2026-12-06 — 1.6.16 (29)
+
+- Source 058a226: CalendarBookInteractionStyle leaves the label unchanged for pressed/disabled states; disabled semantics retained. Count content uses intrinsic width inside a stable trailing column so direction and digits align while the name remains stationary.
+- Build 47668573964 passed 44 core tests and simulator/device compilation. App/Widget versions, ZIP integrity, public latest and anonymous download verified. SHA-256 069de9593f630b11d24a80db87e3dfe87cd4047338c908358aed5e85dd6156c6.
+- No actual-screen verification per user request; press/animation appearance requires phone acceptance. Mirror sync remains unavailable.
