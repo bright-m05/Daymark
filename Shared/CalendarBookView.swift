@@ -89,14 +89,17 @@ struct CalendarBookView: View {
             let gap: CGFloat = density == .widget ? 8 : 12
             let height: CGFloat = density == .regular ? 56 : 42
             let available = max(0, geometry.size.width * 0.73 - gap)
-            let countWidth = animateTimeChanges ? available : min(available, value.map { timeWidth($0, height: height) } ?? available)
+            let contentWidth = min(available, value.map { timeWidth($0, height: height) } ?? available)
+            let countWidth = animateTimeChanges ? available : contentWidth
             HStack(alignment: .center, spacing: gap) {
                 Text(day.name)
                     .font(.system(size: density == .widget ? 13 : density == .compact ? 16 : 18))
                     .lineLimit(2).truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 count(height: height)
-                    .frame(width: countWidth)
+                    .frame(width: contentWidth)
+                    .animation(numberAnimation, value: precise)
+                    .frame(width: countWidth, alignment: .trailing)
             }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
         }.frame(maxHeight: .infinity)
     }
@@ -211,8 +214,16 @@ struct CalendarBookButton<Content: View>: View {
             Color.clear.frame(height: height)
                 .overlay { content.allowsHitTesting(false) }
                 .clipped().contentShape(Rectangle())
-        }.buttonStyle(.plain).disabled(!enabled)
+        }.buttonStyle(CalendarBookInteractionStyle()).disabled(!enabled)
             .accessibilityHint(enabled ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
+    }
+}
+
+/// Cards retain their artwork both while pressed and when format switching is disabled.
+/// PlainButtonStyle applies system feedback to the entire label, including its background.
+private struct CalendarBookInteractionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }
 
