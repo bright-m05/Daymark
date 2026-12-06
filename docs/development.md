@@ -140,3 +140,10 @@ Plan: implementation-plan.md
 - Source 99d9039 adds matching shared header/footer dividers to widget density with 8pt spacing on each side. Header/footer remain left aligned; horizontal app cards retain their previous layout.
 - Build 47626876618 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 2791b4c3f410fca4092ab0056c37a150164f18024c9b8fd21bcba8fd2138a3b9.
 - Published for phone visual acceptance as requested; mirror synchronization remains unavailable.
+
+## 2026-12-06 — 1.6.13 (26)
+
+- Source 3ec7cea: list title/count now matches all filtered rows; chapter counts use the blue-gray list token; CalendarBookButton provides one bounded preview interaction for details and editing with disabled non-precise cards. Previous confirmed layouts and gestures retained.
+- User explicitly requested no actual-screen verification. Canceled auto-triggered recording workflow 47627480964; no screen acceptance performed.
+- Build 47627480957 passed 44 core tests and simulator/device compilation. Verified App/Widget versions, ZIP integrity and anonymous public latest/download. SHA-256 5d86771d4849e14346e58be75eae4b8cc2d0f4e8b8ba7bde7f4ce5042cd9c8db.
+- GitHub v1.6.13 published; mirrors remain unavailable due prior authentication limitations.
