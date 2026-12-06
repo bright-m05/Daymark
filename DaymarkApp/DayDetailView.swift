@@ -15,7 +15,7 @@ struct DayDetailView: View {
                     VStack(spacing: 24) {
                         TimelineView(.periodic(from: .daymarkMinute, by: 60)) { context in
                             CalendarBookView(day: event, now: context.date, assetDirectory: store.assets, language: store.language)
-                                .frame(height: event.time != nil && event.detailed ? 208 : 184)
+                                .frame(height: 184)
                                 .onTapGesture { if event.time != nil { var copy = event; copy.detailed.toggle(); store.perform(feedback: .selection) { try store.save(copy) } } }
                                 .accessibilityHint(event.time != nil ? l("轻点切换天数与完整时间", "Tap to switch time format") : "")
                         }.padding(.top, 12)
@@ -97,7 +97,7 @@ struct ChapterEditorView: View {
                         let calendar = savedCalendar(chapter)
                         let preview = previewDay(parent, chapter, calendar)
                         CalendarBookView(day: preview, now: end, assetDirectory: store.assets, language: store.language, density: .compact, endDate: end, frozenValue: (try? chapter.edited(name: name, start: start, end: end))?.value ?? chapter.value, calendar: calendar)
-                            .frame(height: chapter.precise ? 156 : 128)
+                            .frame(height: 156)
                     }
                     PaperGroup {
                         TextField(l("子日历名称", "Chapter name"), text: $name).dayText(.body).frame(minHeight: 64)

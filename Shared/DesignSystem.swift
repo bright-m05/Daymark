@@ -13,6 +13,7 @@ enum DayDesign {
     static let accent = adaptive(0x6265AE, 0xB1AFF8)
     static let onAccent = adaptive(0xFFFFFF, 0x19182A)
     static let countdown = adaptive(0xAF825A, 0xD5AC87)
+    static let listCount = adaptive(0x4D6875, 0x9FB8C5)
     static let record = adaptive(0x527FA4, 0x92B8D5)
     static let today = adaptive(0x789369, 0xA5BE97)
     static let canvas = adaptive(0xF4F4F1, 0x111111)

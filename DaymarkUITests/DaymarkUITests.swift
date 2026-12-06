@@ -279,7 +279,10 @@ final class DaymarkUITests: XCTestCase {
         for _ in 0..<3 where !app.buttons["edit-style"].isHittable { app.swipeDown() }
         let preview = app.descendants(matching: .any).matching(identifier: "toggle-precision").firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        let previewHeight = preview.frame.height
         preview.tap()
+        XCTAssertEqual(preview.frame.height, previewHeight, accuracy: 1,
+                       "Switching time format must keep the preview height fixed")
         capture("28-editor-long-precise-info")
         app.buttons["edit-style"].tap()
         XCTAssertTrue(app.buttons["theme-retro"].waitForExistence(timeout: 5))

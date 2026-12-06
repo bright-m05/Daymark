@@ -52,27 +52,27 @@ struct CalendarBookView: View {
     }
     private var face: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if density == .compact && !precise { compactFace }
-            else { regularFace }
+            alignedFace
             Rectangle().fill(ink.opacity(0.20)).frame(height: 0.5).padding(.top, density == .regular ? 10 : 8)
             Text(dateLabel).font(.system(size: density == .widget ? 11 : 12, design: .monospaced))
                 .lineLimit(1).minimumScaleFactor(0.7).frame(height: density == .regular ? 28 : 22, alignment: .bottomLeading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
-    private var compactFace: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 16) {
-            Text(day.name).font(.system(size: 16)).lineLimit(1).truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            count(height: theme == .classic ? 30 : 42).fixedSize(horizontal: false, vertical: true)
+    /// Both time formats share the same columns, alignment and reserved number size.
+    private var alignedFace: some View {
+        GeometryReader { geometry in
+            let gap: CGFloat = density == .widget ? 8 : 12
+            let nameWidth = geometry.size.width * 0.27
+            HStack(alignment: .center, spacing: gap) {
+                Text(day.name)
+                    .font(.system(size: density == .widget ? 13 : density == .compact ? 16 : 18))
+                    .lineLimit(2).truncationMode(.tail)
+                    .frame(width: nameWidth, alignment: .leading)
+                count(height: density == .widget ? 28 : density == .compact ? 36 : 42)
+                    .frame(width: max(0, geometry.size.width - nameWidth - gap))
+            }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
         }.frame(maxHeight: .infinity)
-    }
-    private var regularFace: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(day.name).font(.system(size: density == .widget ? 13 : density == .compact ? 16 : 18)).lineLimit(1).truncationMode(.tail).fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
-            count(height: density == .widget ? (precise ? 30 : theme == .classic ? 36 : 42) : density == .compact ? (theme == .classic ? 30 : 36) : (theme == .classic ? 36 : 56))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
     }
     @ViewBuilder private func count(height: CGFloat) -> some View {
         if let value {
@@ -81,39 +81,34 @@ struct CalendarBookView: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(direction).font(.system(size: density == .widget ? 11 : 12))
-                    if precise {
-                        preciseCount(value, height: height)
-                    } else {
-                        HStack(alignment: .lastTextBaseline, spacing: 6) {
-                            PixelDayNumber(text: value.days).fill(ink)
-                                .frame(width: min(numberWidth(value.days, height: height), density == .widget ? 120 : density == .compact ? 150 : 270), height: height)
-                                .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
-                            Text(text("天", "d")).font(.system(size: 12))
-                        }
-                    }
+                    timeCount(value, height: height)
                 }
             }
         } else { Text(text("日期暂不可用", "Date unavailable")).font(.caption) }
     }
-    /// One fitted row keeps every digit on the same baseline, including small widgets.
-    private func preciseCount(_ value: DayValue, height: CGFloat) -> some View {
+    private func timeCount(_ value: DayValue, height: CGFloat) -> some View {
         let days = String(value.totalMinutes / 1440)
         let hours = String(value.totalMinutes % 1440 / 60)
         let minutes = String(value.totalMinutes % 60)
-        let smallHeight = height
         let unitWidth: CGFloat = 14
         let gap: CGFloat = 3
-        let naturalWidth = numberWidth(days, height: height) + numberWidth(hours, height: smallHeight)
-            + numberWidth(minutes, height: smallHeight) + unitWidth * 3 + gap * 5
+        let decimalWidth = numberWidth(value.days, height: height) + unitWidth + gap
+        // Reserve both formats even when decimal days are selected, so toggling
+        // cannot change digit size. Two-digit hours/minutes also avoid minute jitter.
+        let fullWidth = numberWidth(days, height: height) + numberWidth("23", height: height)
+            + numberWidth("59", height: height) + unitWidth * 3 + gap * 5
+        let naturalWidth = day.time == nil ? decimalWidth : max(decimalWidth, fullWidth)
         return GeometryReader { geometry in
             let scale = min(1, max(0, geometry.size.width) / naturalWidth)
             HStack(alignment: .lastTextBaseline, spacing: gap * scale) {
-                durationNumber(days, height: height * scale)
+                durationNumber(precise ? days : value.days, height: height * scale)
                 durationUnit(text("天", "d"), width: unitWidth * scale, scale: scale)
-                durationNumber(hours, height: smallHeight * scale)
-                durationUnit(text("时", "h"), width: unitWidth * scale, scale: scale)
-                durationNumber(minutes, height: smallHeight * scale)
-                durationUnit(text("分", "m"), width: unitWidth * scale, scale: scale)
+                if precise {
+                    durationNumber(hours, height: height * scale)
+                    durationUnit(text("时", "h"), width: unitWidth * scale, scale: scale)
+                    durationNumber(minutes, height: height * scale)
+                    durationUnit(text("分", "m"), width: unitWidth * scale, scale: scale)
+                }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }.frame(height: height)
     }
