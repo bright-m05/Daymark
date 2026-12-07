@@ -165,3 +165,11 @@ Plan: implementation-plan.md
 - Source 058a226: CalendarBookInteractionStyle leaves the label unchanged for pressed/disabled states; disabled semantics retained. Count content uses intrinsic width inside a stable trailing column so direction and digits align while the name remains stationary.
 - Build 47668573964 passed 44 core tests and simulator/device compilation. App/Widget versions, ZIP integrity, public latest and anonymous download verified. SHA-256 069de9593f630b11d24a80db87e3dfe87cd4047338c908358aed5e85dd6156c6.
 - No actual-screen verification per user request; press/animation appearance requires phone acceptance. Mirror sync remains unavailable.
+
+
+## 2026-12-07：1.6.16 备用源同步与发布凭据
+
+- Cloudflare 和 Gitee 均已发布 1.6.16（29）；匿名下载校验 SHA-256：`069de9593f630b11d24a80db87e3dfe87cd4047338c908358aed5e85dd6156c6`。
+- GitHub Actions Secret 已配置 `CLOUDFLARE_API_TOKEN` 和 `GITEE_TOKEN`，不将凭据写入代码或文档。旧 Gitee 全权限令牌已删除，新令牌只授权 bright-work/daymark-releases 的 projects 及平台必选 user_info。
+- Cloudflare 同步 workflow 验证成功：https://github.com/bright-m05/Daymark/actions/runs/47739243029 。验证请求使用明确 User-Agent；默认 Python-urllib 被服务返回 1010/403。
+- Cloudflare workflow 位于 codex/native-paper-migration，尚未配置正式 release 事件自动同步。Gitee 本次通过已登录页面发布，GITEE_TOKEN 已保存但尚未接入自动发布工作流。
