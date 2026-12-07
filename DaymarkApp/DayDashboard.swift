@@ -26,7 +26,6 @@ struct DayFilterBar: View {
                     Button {
                         guard selection != filter else { return }
                         selection = filter
-                        DayHaptics.play(.selection)
                     } label: { Text(filter.title) }
                         .accessibilityIdentifier("filter-" + filter.rawValue)
                 }

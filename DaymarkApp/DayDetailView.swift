@@ -149,7 +149,7 @@ struct ChapterEditorView: View {
                 Button(l("删除", "Delete"), role: .destructive) {
                     guard var event = parent else { return }
                     event.chapters.removeAll { $0.id == chapterID }
-                    do { try store.save(event); DayHaptics.play(.success); if let onDeleted { onDeleted() } else { dismiss() } } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
+                    do { try store.save(event); if let onDeleted { onDeleted() } else { dismiss() } } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
                 }
             }
     }
@@ -167,7 +167,7 @@ struct ChapterEditorView: View {
         guard var event = parent, let index = event.chapters.firstIndex(where: { $0.id == chapterID }) else { return }
         do {
             event.chapters[index] = try event.chapters[index].edited(name: name.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end)
-            try store.save(event); DayHaptics.play(.success); dismiss()
+            try store.save(event); dismiss()
         } catch { self.error = error.localizedDescription; DayHaptics.play(.error) }
     }
 }

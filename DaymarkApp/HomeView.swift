@@ -22,7 +22,7 @@ struct HomeView: View {
     @State private var sidebarPresented = false
     @State private var dragOrigin: CGFloat?
     @State private var selectedPage = PrimaryPage.home
-    @State private var sidebarSelectionPending = false
+    @State private var drawerTransition = 0
     @State private var cardExit: CGFloat = 0
     @State private var switchingPage = false
     @State private var deferredURL: URL?
@@ -67,7 +67,7 @@ struct HomeView: View {
                 NavigationStack(path: $path) {
                     VStack(spacing: 0) {
                         DayTopBar {
-                            Button { setDrawer(drawer > 0.5 ? 0 : 1, feedbackFrom: drawer) } label: {
+                            Button { setDrawer(drawer > 0.5 ? 0 : 1) } label: {
                                 Group {
                                 if page == .home { BrandLockup(fontSize: 24) }
                                 else if page == .profile { Image(systemName: "line.3.horizontal") }
@@ -113,21 +113,25 @@ struct HomeView: View {
                 .offset(x: travel * drawer + exitTravel * cardExit, y: (bottom - top) / 2 + cardDrop + exitTravel * tan(radians) * cardExit)
                 .overlay {
                     if drawer > 0.99 {
-                        Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0, feedbackFrom: drawer) }
+                        Color.clear.contentShape(Rectangle()).onTapGesture { setDrawer(0) }
                             .offset(x: travel).accessibilityLabel(l("收起侧栏", "Close sidebar"))
                     }
                 }
 
             }.frame(width: geometry.size.width, height: geometry.size.height)
                 .background(MainAreaPan(enabled: path.isEmpty && !switchingPage, allowLeft: drawer > 0.5, changed: { translation in
-                    if dragOrigin == nil { dragOrigin = drawer; sidebarPresented = true }
+                    if dragOrigin == nil {
+                        drawerTransition += 1
+                        dragOrigin = drawer
+                        sidebarPresented = true
+                    }
                     drawer = min(1, max(0, (dragOrigin ?? 0) + translation / travel))
                 }, ended: { translation, velocity, cancelled in
                     guard let origin = dragOrigin else { return }
                     let predicted = drawer + velocity * 0.18 / travel
                     dragOrigin = nil
                     let target: CGFloat = cancelled ? origin : (predicted > 0.5 ? 1 : 0)
-                    setDrawer(target, feedbackFrom: cancelled ? nil : origin)
+                    setDrawer(target, playsSnap: !cancelled && (origin > 0.5) != (target > 0.5))
                 }))
         }
         .overlayPreferenceValue(AvatarAnchors.self) { anchors in
@@ -186,16 +190,20 @@ struct HomeView: View {
         }
     }
 
-    private func setDrawer(_ value: CGFloat, feedbackFrom origin: CGFloat? = nil) {
+    private func setDrawer(_ value: CGFloat, playsSnap: Bool = false) {
+        drawerTransition += 1
+        let transition = drawerTransition
         if value > 0 { sidebarPresented = true }
-        withAnimation(animation, completionCriteria: .logicallyComplete) { drawer = value } completion: {
-            if drawer == 0, dragOrigin == nil { sidebarPresented = false }
+        withAnimation(animation, completionCriteria: .removed) { drawer = value } completion: {
+            // A new gesture or navigation can supersede an unfinished settle.
+            guard drawerTransition == transition, dragOrigin == nil, drawer == value else { return }
+            if drawer == 0 { sidebarPresented = false }
+            if playsSnap { DayHaptics.play(.snap) }
         }
-        if let origin, (origin > 0.5) != (value > 0.5) { DayHaptics.play(.light) }
     }
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Button { selectPage(guestEntered ? .profile : .login, fromSidebar: true) } label: {
+            Button { selectPage(guestEntered ? .profile : .login) } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     SharedAvatarSlot(slot: .sidebar, size: 58, file: store.imageURL(store.snapshot.preferences.avatar))
                     Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
@@ -205,7 +213,7 @@ struct HomeView: View {
             VStack(spacing: 4) {
                 ForEach([PrimaryPage.home, .widgets, .language, .about], id: \.self) { item in
                     Button {
-                        selectPage(item, fromSidebar: true)
+                        selectPage(item)
                     } label: {
                         HStack(spacing: 14) {
                             Image(systemName: item.icon).font(.system(size: 18, weight: .regular)).frame(width: 24).accessibilityHidden(true)
@@ -221,10 +229,9 @@ struct HomeView: View {
             Spacer(minLength: 0)
         }.padding(.horizontal, DayDesign.spacing).padding(.top, 44)
     }
-    private func selectPage(_ next: PrimaryPage, fromSidebar: Bool = false) {
+    private func selectPage(_ next: PrimaryPage) {
         guard next != selectedPage else { return }
         selectedPage = next
-        sidebarSelectionPending = fromSidebar && next != page
         guard !switchingPage, next != page else { return }
         switchCard()
     }
@@ -237,9 +244,7 @@ struct HomeView: View {
             var transaction = Transaction(); transaction.disablesAnimations = true
             if page != selectedPage {
                 withTransaction(transaction) { page = selectedPage; path.removeAll() }
-                if sidebarSelectionPending { DayHaptics.play(.light) }
             }
-            sidebarSelectionPending = false
             withAnimation(reduced ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18), completionCriteria: .logicallyComplete) {
                 cardExit = 0
             } completion: {
@@ -300,7 +305,7 @@ struct DaysListView: View {
                     .listRowBackground(event.pinned ? DayDesign.pinned : DayDesign.canvas)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) { deleting = event } label: { Label(l("删除", "Delete"), systemImage: "trash") }
-                        Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
+                        Button { store.perform { try store.togglePin(event) } } label: { Label(event.pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"), systemImage: event.pinned ? "pin.slash" : "pin") }.tint(DayDesign.accent)
                     }
             }
         }
@@ -314,7 +319,6 @@ struct DaysListView: View {
             Button {
                 guard path.isEmpty, store.canSave else { return }
                 path.append(.add)
-                DayHaptics.play(.light)
             } label: {
                 Image(systemName: "plus").font(.system(size: 24)).foregroundStyle(DayDesign.onInk).frame(width: 56, height: 56)
                     .background(DayDesign.ink, in: Circle()).shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)

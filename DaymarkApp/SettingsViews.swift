@@ -53,7 +53,6 @@ struct ProfileView: View {
             ProfileNameEditor(initialName: store.snapshot.preferences.name) { name in
                 var value = store.snapshot.preferences; value.name = name
                 try store.preferences(value)
-                DayHaptics.play(.success)
                 editingName = false
             }
         }
@@ -63,7 +62,6 @@ struct ProfileView: View {
                     if let data = try await item?.loadTransferable(type: Data.self) {
                         var preferences = store.snapshot.preferences; preferences.avatar = try store.storePhoto(data)
                         try store.preferences(preferences)
-                        DayHaptics.play(.success)
                     }
                 } catch { self.error = error.localizedDescription }
             }
@@ -87,7 +85,13 @@ private struct ProfileNameEditor: View {
                 Button(l("取消", "Cancel")) { focused = false; dismiss() }
             } trailing: {
                 Button(l("完成", "Done")) {
-                    do { focused = false; try save(trimmed) } catch { self.error = error.localizedDescription }
+                    do {
+                        focused = false
+                        try save(trimmed)
+                    } catch {
+                        self.error = error.localizedDescription
+                        DayHaptics.play(.error)
+                    }
                 }.disabled(trimmed.isEmpty || trimmed.count > 60).accessibilityIdentifier("save-profile-name")
             }.padding(.horizontal, -24)
             Text(l("修改用户名", "Edit name")).font(.title2.weight(.semibold))
@@ -114,7 +118,7 @@ struct LanguageView: View {
                         Hairline()
                         Button {
                             guard store.language != option else { return }
-                            store.perform(feedback: .selection) { var p = store.snapshot.preferences; p.language = option; try store.preferences(p) }
+                            store.perform { var p = store.snapshot.preferences; p.language = option; try store.preferences(p) }
                         } label: {
                             SettingsRow(title: option == .system ? translated("跟随系统", "System") : option == .zh ? "简体中文" : "English") {
                                 Image(systemName: "checkmark").foregroundStyle(DayDesign.accent).opacity(store.language == option ? 1 : 0)

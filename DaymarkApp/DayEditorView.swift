@@ -184,7 +184,12 @@ struct DayEditorView: View {
                 if draft.appearance.theme == .solid {
                     HStack {
                         ForEach(["F1E7D3", "E4EDF8", "E9EFE8", "F5E4E3", "283E34"], id: \.self) { color in
-                            Button { guard draft.appearance.background != color else { return }; DayHaptics.play(.selection); draft.appearance.background = color; draft.appearance.foreground = color == "283E34" ? "F4F4E9" : "365E99" } label: {
+                            Button {
+                                guard draft.appearance.background != color else { return }
+                                draft.appearance.background = color
+                                draft.appearance.foreground = color == "283E34" ? "F4F4E9" : "365E99"
+                                DayHaptics.play(.selection)
+                            } label: {
                                 Circle().fill(Color(hex: color)).frame(width: 28, height: 28).overlay { Circle().strokeBorder(draft.appearance.background == color ? DayDesign.accent : Color.primary.opacity(0.12), lineWidth: 2) }.frame(maxWidth: .infinity, minHeight: 44)
                             }.buttonStyle(.plain).accessibilityLabel(color)
                         }
@@ -221,9 +226,18 @@ struct DayEditorView: View {
         switch draft.appearance.theme { case .classic: l("红色页头 · 暖白纸页", "Red header · warm paper"); case .retro: l("胡桃木纹 · 暖白纸页", "Wood grain · warm paper"); case .minimal: l("蓝白网格 · 简约日历", "Blue grid · simple calendar"); case .solid: l("纯色背景", "Solid background"); case .custom: l("你的照片 · 你的日子", "Your photo · your day") }
     }
     private func save() {
-        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { nameInvalid = true; nameFocused = true; DayHaptics.play(.warning); return }
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            let firstWarning = !nameInvalid
+            nameInvalid = true
+            nameFocused = true
+            if firstWarning { DayHaptics.play(.warning) }
+            return
+        }
+        error = nil
         do {
-            var value = resolved; value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            var value = resolved
+            value.name = name
             if archive, let existing {
                 let calendar = Calendar(identifier: .gregorian)
                 let earliest = precise ? Date(timeIntervalSince1970: floor(archiveTime.timeIntervalSince1970 / 60) * 60) : calendar.startOfDay(for: archiveTime)
@@ -231,7 +245,7 @@ struct DayEditorView: View {
                 value.chapters = try existing.archiving(at: archiveTime).chapters
             }
             try store.save(value)
-            DayHaptics.play(.success)
+            if existing == nil || archive { DayHaptics.play(.success) }
             nameFocused = false
             store.message = existing == nil ? l("已添加日子", "Day added") : l("已保存", "Saved")
             dismiss()

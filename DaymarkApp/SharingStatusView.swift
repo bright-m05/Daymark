@@ -23,7 +23,7 @@ struct SharingStatusView: View {
                             ForEach(store.snapshot.events) { day in
                                 Button {
                                     guard day.id != store.snapshot.defaultDayID else { return }
-                                    store.perform(feedback: .selection) { try store.setDefault(day.id) }
+                                    store.perform { try store.setDefault(day.id) }
                                 } label: {
                                     if day.id == defaultDay?.id { Label(day.name, systemImage: "checkmark") }
                                     else { Text(day.name) }
@@ -165,7 +165,10 @@ struct WidgetProfileEditor: View {
                 do {
                     try store.saveWidget(WidgetProfile(id: existing?.id ?? UUID(), name: name.trimmingCharacters(in: .whitespacesAndNewlines), dayID: dayID, detailed: detailed))
                     nameFocused = false; dismiss()
-                } catch { self.error = error.localizedDescription }
+                } catch {
+                    self.error = error.localizedDescription
+                    DayHaptics.play(.error)
+                }
             }.disabled(dayID == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("save-widget-profile")
         } content: {
             ScrollView {

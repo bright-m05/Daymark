@@ -346,7 +346,7 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
                 } completion: {
                     if complete {
                         if backAttempt != nil { leave() }
-                        else { commitReturn(fromGesture: true) }
+                        else { commitReturn() }
                     }
                     if target == 0 { tracking = false; settling = false }
                 }
@@ -361,7 +361,7 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
             progress = 1
         } completion: { commitReturn() }
     }
-    private func commitReturn(fromGesture: Bool = false) {
+    private func commitReturn() {
         if let navigationReturn {
             guard navigationReturn.perform() else { return }
         } else {
@@ -369,7 +369,6 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
             transaction.disablesAnimations = true
             withTransaction(transaction) { dismiss() }
         }
-        if fromGesture { DayHaptics.play(.light) }
     }
 }
 

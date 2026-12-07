@@ -26,7 +26,7 @@ struct OrganizeView: View {
                         Text("· " + (value.state == .today ? l("就是今天", "Today") : value.days + l(" 天", " d"))).dayText(.secondary).fontWeight(value.state == .today ? .bold : .regular).foregroundStyle(Color(hex: event.appearance.resolvedForeground)).lineLimit(1).fixedSize().layoutPriority(1)
                     }
                     Spacer(minLength: 4)
-                    Button { store.perform(feedback: .selection) { try store.togglePin(event) } } label: {
+                    Button { store.perform { try store.togglePin(event) } } label: {
                         Image(systemName: pinned ? "pin.fill" : "pin").foregroundStyle(DayDesign.accent).frame(width: 44, height: 44)
                     }.buttonStyle(.borderless).accessibilityLabel(pinned ? l("取消置顶", "Unpin") : l("置顶", "Pin"))
                 }.padding(.vertical, 8).frame(minHeight: DayDesign.rowHeight)
@@ -35,7 +35,7 @@ struct OrganizeView: View {
             }.onMove { from, to in
                 var ids = events.map(\.id); ids.move(fromOffsets: from, toOffset: to)
                 guard ids != events.map(\.id) else { return }
-                store.perform(feedback: .selection) { try store.reorder(ids, pinned: pinned) }
+                store.perform { try store.reorder(ids, pinned: pinned) }
             }
         }
     }
