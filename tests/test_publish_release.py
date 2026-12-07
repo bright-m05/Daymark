@@ -21,6 +21,9 @@ class PublisherTests(unittest.TestCase):
  def test_only_stable_versions(self):
   for v in ['1.2','1.2.3-beta','01.2.3','v1.2.3']:
    with self.assertRaises(ValueError):m.version(v)
+ def test_empty_token_is_not_anonymous_success(self):
+  with self.assertRaises(ValueError):m.publish_host('gitee','',None,{},'',None)
+  with self.assertRaises(ValueError):m.publish_cf('','account',None,{},None,None)
  def test_private_credentials_required(self):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d)/'tokens';p.write_text('{}');p.chmod(0o644)

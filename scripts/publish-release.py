@@ -102,7 +102,12 @@ def check_latest(s, base, meta):
 
 def publish_host(host, secret, path, meta, notes, target):
     base = GH if host == 'github' else GT
+    if not secret or not secret.strip():
+        raise ValueError('Missing release credential')
     s = session(secret)
+    identity = api(s, 'GET', 'https://api.github.com/user' if host == 'github' else 'https://gitee.com/api/v5/user')
+    if not identity or identity.get('login') != ('bright-m05' if host == 'github' else 'bright-work'):
+        raise ValueError('Release credential belongs to an unexpected account')
     check_latest(s, base, meta)
     release = api(s, 'GET', base+'/releases/tags/'+meta['tag'])
     if release is None:
@@ -142,6 +147,8 @@ def publish_host(host, secret, path, meta, notes, target):
 
 
 def publish_cf(secret, account, path, meta, archive, wrangler):
+    if not secret or not secret.strip() or not account:
+        raise ValueError('Missing Cloudflare credential or account ID')
     r = session().get(CF+'/latest.json',timeout=30)
     if r.status_code != 404:
         r.raise_for_status()
