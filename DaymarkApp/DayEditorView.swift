@@ -50,7 +50,9 @@ struct DayEditorView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     CalendarBookButton(height: max(156, previewHeight), enabled: precise, action: {
-                        if precise { draft.detailed = !resolved.detailed }
+                        guard precise else { return }
+                        draft.detailed = !resolved.detailed
+                        DayHaptics.play(.selection)
                     }) {
                         CalendarBookView(day: preview, assetDirectory: store.assets, language: store.language, density: .compact, animateTimeChanges: true)
                     }.accessibilityIdentifier("toggle-precision")

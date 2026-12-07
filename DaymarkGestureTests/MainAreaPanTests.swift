@@ -32,9 +32,9 @@ final class MainAreaPanTests: XCTestCase {
             writes += 1; routes = value
         })
         let action = NavigationReturnAction(path: path)
-        action.perform()
+        XCTAssertTrue(action.perform())
         XCTAssertEqual(routes, [1])
-        action.perform()
+        XCTAssertFalse(action.perform())
         XCTAssertEqual(routes, [1])
         XCTAssertEqual(writes, 1)
     }
@@ -43,13 +43,13 @@ final class MainAreaPanTests: XCTestCase {
         let path = Binding(get: { routes }, set: { routes = $0 })
         let action = NavigationReturnAction(path: path)
         routes = [1, 3]
-        action.perform()
+        XCTAssertFalse(action.perform())
         XCTAssertEqual(routes, [1, 3])
     }
     func testEmptyNavigationReturnDoesNothing() {
         var writes = 0
         let path = Binding<[Int]>(get: { [] }, set: { _ in writes += 1 })
-        NavigationReturnAction(path: path).perform()
+        XCTAssertFalse(NavigationReturnAction(path: path).perform())
         XCTAssertEqual(writes, 0)
     }
 
@@ -63,12 +63,12 @@ final class MainAreaPanTests: XCTestCase {
             writes += 1; current = value
         })
         let action = NavigationReturnAction(item: item)
-        action.perform()
+        XCTAssertTrue(action.perform())
         XCTAssertNil(current)
-        action.perform()
+        XCTAssertFalse(action.perform())
         XCTAssertEqual(writes, 1)
         current = Item(id: 2)
-        action.perform()
+        XCTAssertFalse(action.perform())
         XCTAssertEqual(current?.id, 2)
     }
 

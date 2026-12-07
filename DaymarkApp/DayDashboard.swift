@@ -23,7 +23,11 @@ struct DayFilterBar: View {
             Spacer()
             Menu {
                 ForEach(DayListFilter.allCases, id: \.self) { filter in
-                    Button { selection = filter; DayHaptics.play(.selection) } label: { Text(filter.title) }
+                    Button {
+                        guard selection != filter else { return }
+                        selection = filter
+                        DayHaptics.play(.selection)
+                    } label: { Text(filter.title) }
                         .accessibilityIdentifier("filter-" + filter.rawValue)
                 }
             } label: { HStack(spacing: 6) { Text(selection.title); Image(systemName: "chevron.down").font(.system(size: 10)) }.dayText(.caption).frame(minHeight: 44) }

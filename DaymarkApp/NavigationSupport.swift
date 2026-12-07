@@ -252,24 +252,30 @@ struct ParentScreenPreview: UIViewRepresentable {
 /// can schedule a second UIKit pop transition after the custom card animation.
 @MainActor
 struct NavigationReturnAction {
-    let perform: () -> Void
+    private let commit: () -> Bool
+
+    @discardableResult
+    func perform() -> Bool { commit() }
+
     init<Route: Equatable>(path: Binding<[Route]>) {
         let expectedPath = path.wrappedValue
-        perform = {
+        commit = {
             // A late or duplicate completion must never pop the next page.
-            guard !expectedPath.isEmpty, path.wrappedValue == expectedPath else { return }
+            guard !expectedPath.isEmpty, path.wrappedValue == expectedPath else { return false }
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
             path.transaction(transaction).wrappedValue = Array(expectedPath.dropLast())
+            return true
         }
     }
     init<Item: Identifiable>(item: Binding<Item?>) {
         let expectedID = item.wrappedValue?.id
-        perform = {
-            guard let expectedID, item.wrappedValue?.id == expectedID else { return }
+        commit = {
+            guard let expectedID, item.wrappedValue?.id == expectedID else { return false }
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
             item.transaction(transaction).wrappedValue = nil
+            return true
         }
     }
 }
@@ -340,7 +346,7 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
                 } completion: {
                     if complete {
                         if backAttempt != nil { leave() }
-                        else { commitReturn() }
+                        else { commitReturn(fromGesture: true) }
                     }
                     if target == 0 { tracking = false; settling = false }
                 }
@@ -355,13 +361,15 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
             progress = 1
         } completion: { commitReturn() }
     }
-    private func commitReturn() {
-        if let navigationReturn { navigationReturn.perform() }
-        else {
+    private func commitReturn(fromGesture: Bool = false) {
+        if let navigationReturn {
+            guard navigationReturn.perform() else { return }
+        } else {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
             withTransaction(transaction) { dismiss() }
         }
+        if fromGesture { DayHaptics.play(.light) }
     }
 }
 

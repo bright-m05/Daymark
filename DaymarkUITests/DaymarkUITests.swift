@@ -640,6 +640,12 @@ final class DaymarkUITests: XCTestCase {
         drag(0.22, 0.94)
         XCTAssertTrue(app.buttons["sidebar-about"].waitForExistence(timeout: 5))
         capture("40-main-pan-sidebar")
+        // A short closing drag settles back to the open state.
+        drag(0.60, 0.50, y: 0.70)
+        XCTAssertTrue(app.buttons["sidebar-about"].isHittable)
+        app.buttons["sidebar-home"].tap()
+        XCTAssertTrue(app.buttons["sidebar-about"].isHittable)
+        XCTAssertTrue(app.buttons["open-sidebar"].isEnabled)
         // Inspect every sidebar destination using the same full-size card shell.
         for (destination, screenshot) in [("widgets", "58-sidebar-widgets"), ("language", "59-sidebar-language"), ("about", "60-sidebar-about")] {
             app.buttons["sidebar-" + destination].tap()
