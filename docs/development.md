@@ -173,3 +173,12 @@ Plan: implementation-plan.md
 - GitHub Actions Secret 已配置 `CLOUDFLARE_API_TOKEN` 和 `GITEE_TOKEN`，不将凭据写入代码或文档。旧 Gitee 全权限令牌已删除，新令牌只授权 bright-work/daymark-releases 的 projects 及平台必选 user_info。
 - Cloudflare 同步 workflow 验证成功：https://github.com/bright-m05/Daymark/actions/runs/47739243029 。验证请求使用明确 User-Agent；默认 Python-urllib 被服务返回 1010/403。
 - Cloudflare workflow 位于 codex/native-paper-migration，尚未配置正式 release 事件自动同步。Gitee 本次通过已登录页面发布，GITEE_TOKEN 已保存但尚未接入自动发布工作流。
+
+
+## 2026-12-07：本地独立三源发布取代单源同步
+
+- 固定路径记录在 AGENTS.md；三个凭据验证有效，All_Token.txt 为 0600 且不进入仓库。
+- 17 个 GitHub 已公开正式发行版 IPA 已按官方摘要/大小校验并归档至指定 ipas。
+- scripts/publish-release.py 从本地 IPA 独立并发发布三个源，防覆盖、防降级，失败源可单独重试，结果持久化。1.6.16 三源实测均 verified。
+- 删除旧 sync-cloudflare.yml，停用该 Actions workflow，并移除不再使用的 CLOUDFLARE_API_TOKEN / GITEE_TOKEN Secrets；保留交互预览使用的 DAYMARK_PREVIEW_TOKEN。
+- Wrangler 固定 4.168.0 持久存放于 ~/.local/share/daymark/publish-tools。

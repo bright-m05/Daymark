@@ -12,7 +12,7 @@ Daymark iOS 使用语义化版本 `MAJOR.MINOR.PATCH`：
 
 当前最新正式版为 `1.6.16`（构建 `29`），共享卡片取消按下变暗与禁用变灰反馈，并修正方向文字和数字组对齐。GitHub、Cloudflare 与 Gitee 均已同步（2026-12-07），两个备用源的匿名下载 SHA-256 均与 GitHub 正式 IPA 一致。
 
-发布流程：更新 project.yml 与 CHANGELOG.md → 校验版本 → 核心测试、设备构建、模拟器验收 → 发布正式标签和 IPA → 同步 Gitee 与 Cloudflare → 匿名下载校验。构建或验收未通过时，不发布为最新正式版。
+发布流程：更新 project.yml 与 CHANGELOG.md → 校验版本 → 核心测试、设备构建、模拟器验收 → 归档至固定 ipas 目录 → 使用 scripts/publish-release.py 分别发布 GitHub、Gitee、Cloudflare → 三源匿名下载校验。构建或验收未通过时，不发布为最新正式版。
 
 检查更新只接受正式版，不安装草稿或预发布版，不降级。未来使用 `-alpha.N`、`-beta.N` 或 `-rc.N` 的测试发布需另行提供测试通道，不能进入当前稳定更新通道。
 

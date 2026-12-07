@@ -17,3 +17,6 @@ __pycache__/
 .wrangler/
 DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png
 DaymarkApp/Assets.xcassets/AppIcon.appiconset/AppIcon-tinted.png
+
+# Local publishing credentials must never be committed
+All_Token.txt
