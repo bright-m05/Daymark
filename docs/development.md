@@ -193,3 +193,10 @@ Plan: implementation-plan.md
 
 - Source 48d45d4 renders widget digits without rolling transitions and reserves two digits for each hours/minutes field. Build 48035868923 passed 49 core tests and simulator/device compilation. Widget appearance awaits phone acceptance.
 - Archived Daymark-1.7.1-36.ipa and verified stable metadata and anonymous downloads from GitHub, Gitee and Cloudflare. SHA-256: 32e99b5fbed9f776d300c22a31374bd4d319686b0914685f0b22992e845bb56a.
+
+## 2026-12-08 — 1.7.2 (40) independent QA
+
+- Release source `3daa760`. Independent baseline 6.60/10, build 37 scored 8.00/10, and build 40 scored 8.55/10 before release and 8.60/10 after independent public download verification. Review prompts and the six-part rubric are in `qa-review-prompt.md`.
+- The independent reviewer passed 55 Swift tests, including three isolated scenarios beyond the 52 project tests, the local Worker integration suite and seven publisher tests. The iPhone 17 / iOS 26.5 navigation shard passed three UI flows and six gesture tests. The widget shard passed installation, exact destination and unsaved-draft protection. A precise-time setup assertion initially failed. A separate run against the same code passed the full configuration flow, including persistence, leaving the sheet and opening Connection details (48054823633).
+- Device build 48051414812 produced the archived IPA. SHA-256 `adaf1670a83a34f033f5fad071698b557e555de7a9f5150c9579a6965ecdae9f`. GitHub, Gitee and Cloudflare each served the exact same bytes and advertised v1.7.2 as latest. Worker health and unauthenticated sync protection passed without touching production account data.
+- Remaining findings: image-only sync conflicts still show indistinguishable summaries. Physical SideStore renewal, autonomous WidgetKit refresh, two-device sync and full VoiceOver coverage remain unverified.
