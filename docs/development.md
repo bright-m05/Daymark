@@ -206,3 +206,9 @@ Plan: implementation-plan.md
 - Source `adfc447`: WidgetKit hour and minute digits use their actual widths. Fitting uses the two-digit maximum to keep the glyph scale stable as hours or minutes gain a digit.
 - The width regression exercised all 1,440 hour/minute combinations. Build 48061446297 passed 52 core tests and compiled simulator and device targets. The shared calendar acceptance gallery passed on the iPhone simulator in run 48061531336. Physical-device display was not tested.
 - Archived and released `Daymark-1.7.3-41.ipa` through GitHub, Gitee and Cloudflare. All three anonymous downloads matched SHA-256 `b0d94a0be17022bdab7882911db38bb38adc9ade3047b8e1675962446bcde2c1`.
+
+## 2026-12-09 — 1.7.4 (42)
+
+- Source `02ccd16`: a Home Screen time-format selection applies to the widget instance, including instances using a saved profile. The default follows the profile or the legacy direct-day format. Dates without a saved time still show day counts.
+- Build 48104078175 passed 53 core tests. The IPA's App Intents metadata lists the new format parameter and retains the legacy switch for migration. The iPhone simulator passed widget configuration, Home Screen installation and draft protection in run 48104077740. Physical-device settings migration was not tested.
+- Archived and published `Daymark-1.7.4-42.ipa`. GitHub, Gitee and Cloudflare verified SHA-256 `dd72c9d69dda6834f9daf8aad8ce6c6ab42f63616d31ccd656ed0eac10b6597e`.
