@@ -16,7 +16,6 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent
 KEYS = Path('/home/bright/bright_workspace/Daymark/All_Token.txt')
 NAME = 'daymark-sync'
-BUCKET = 'daymark-sync-private-images'
 
 
 def request(account, token, path, method='GET', payload=None):
@@ -53,12 +52,8 @@ def main():
 
     databases = cf('d1/database?name=' + NAME)
     database = next((db for db in databases if db['name'] == NAME), None)
-    if args.action == 'deploy':
-        buckets = cf('r2/buckets')['buckets']
-        if not database:
-            database = cf('d1/database', 'POST', {'name': NAME})
-        if not any(bucket['name'] == BUCKET for bucket in buckets):
-            cf('r2/buckets', 'POST', {'name': BUCKET})
+    if args.action == 'deploy' and not database:
+        database = cf('d1/database', 'POST', {'name': NAME})
     if not database:
         raise SystemExit('Deploy the sync service first')
     database_id = database['uuid']
@@ -77,7 +72,6 @@ def main():
             'name': NAME, 'main': str(ROOT / 'worker.mjs'), 'compatibility_date': '2026-11-01',
             'workers_dev': True, 'preview_urls': False, 'observability': {'enabled': False},
             'd1_databases': [{'binding': 'DB', 'database_name': NAME, 'database_id': database_id}],
-            'r2_buckets': [{'binding': 'IMAGES', 'bucket_name': BUCKET}],
         }
         executable = Path.home() / '.local/share/daymark/publish-tools/node_modules/.bin/wrangler'
         env = dict(os.environ, CLOUDFLARE_API_TOKEN=token, CLOUDFLARE_ACCOUNT_ID=account,

@@ -1,12 +1,13 @@
 # Daymark private sync
 
 This Worker is independent of the public update mirror and the web widget bridge.
-D1 is the source of cloud revisions and device sessions. R2 is private and images
-are always served through an authenticated, account-scoped endpoint.
+D1 stores revisions, device sessions, and compressed JPEG images. Images are served through
+an authenticated account-scoped endpoint. The iOS app compresses only the cloud copy
+to at most 512 KiB. The server allows 50 MiB of images per account and 200 MiB across
+the service, measured before base64 storage overhead.
 
 `python3 sync/manage.py deploy` provisions the resources and applies the schema.
-Use an account-scoped Cloudflare token with Workers Scripts Edit, D1 Edit and
-Workers R2 Storage Edit. Provide it as `DAYMARK_SYNC_CLOUDFLARE_TOKEN` in the
+Use an account-scoped Cloudflare token with Workers Scripts Edit and D1 Edit. Provide it as `DAYMARK_SYNC_CLOUDFLARE_TOKEN` in the
 existing private credentials file or the process environment. The script can also
 use the existing Cloudflare token if it has those permissions. It never prints credentials.
 The iOS endpoint expects `daymark-sync.white-bright.workers.dev`.

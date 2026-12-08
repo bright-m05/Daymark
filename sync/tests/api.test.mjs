@@ -12,7 +12,7 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
   ])));
   const mf = new Miniflare({ workers: [{ config: {
     name: 'sync', compatibilityDate: '2026-11-01', manifest: { mainModule: 'worker.mjs', modules },
-    env: { DB: { type: 'd1', id: 'test-db' }, IMAGES: { type: 'r2', name: 'test-images' } }
+    env: { DB: { type: 'd1', id: 'test-db' } }
   } }] });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
@@ -56,7 +56,16 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
     method: 'PUT', headers: { Authorization: 'Bearer ' + a.token }, body: new Uint8Array([255, 216, 255, 217])
   });
   assert.equal(upload.status, 204);
+  const downloaded = await call('images/' + picture, { token: b.token });
+  assert.equal(downloaded.status, 200);
+  assert.deepEqual(new Uint8Array(await downloaded.arrayBuffer()), new Uint8Array([255, 216, 255, 217]));
   assert.equal((await call('images/' + picture, { token: c.token })).status, 404);
+  const uploadImage = (name, body) => mf.dispatchFetch('https://sync.test/v1/images/' + name, {
+    method: 'PUT', headers: { Authorization: 'Bearer ' + a.token }, body
+  });
+  assert.equal((await uploadImage(picture, new Uint8Array([255, 216, 255, 217]))).status, 204);
+  assert.equal((await uploadImage(picture, new Uint8Array([255, 216, 255, 218]))).status, 409);
+  assert.equal((await uploadImage('too-large.jpg', new Uint8Array(512 * 1024 + 1))).status, 413);
   assert.equal((await push(a.token, id, deletion.version, { id, appearance: { photo: picture } }))[0], 200);
   assert.equal((await call('devices/' + b.deviceID, { method: 'DELETE', token: a.token })).status, 204);
   assert.equal((await call('changes', { token: b.token })).status, 401);

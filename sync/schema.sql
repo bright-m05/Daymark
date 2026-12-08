@@ -27,3 +27,11 @@ CREATE TABLE IF NOT EXISTS changes (
 );
 CREATE INDEX IF NOT EXISTS changes_pull ON changes(username, version);
 CREATE INDEX IF NOT EXISTS changes_latest ON changes(username, key, version DESC);
+CREATE TABLE IF NOT EXISTS images (
+  username TEXT NOT NULL REFERENCES accounts(username),
+  name TEXT NOT NULL,
+  sha TEXT NOT NULL,
+  byte_count INTEGER NOT NULL CHECK (byte_count BETWEEN 1 AND 524288),
+  jpeg_base64 TEXT NOT NULL,
+  PRIMARY KEY(username, name)
+);

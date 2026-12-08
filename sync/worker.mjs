@@ -6,10 +6,13 @@ const imageName = /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}$/;
 const json = (value, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 const failure = (status, error) => json({ error }, status);
 const empty = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
-const limit = 5 * 1024 * 1024;
+const imageLimit = 512 * 1024;
+const imageQuota = 50 * 1024 * 1024;
+const totalImageQuota = 200 * 1024 * 1024;
 const safeImage = name => typeof name === 'string' && imageName.test(name) && !name.includes('..');
 
 class InvalidRequest extends Error {}
+class PayloadTooLarge extends Error {}
 
 async function read(req, max) {
   const reader = req.body?.getReader();
@@ -22,7 +25,7 @@ async function read(req, max) {
     size += part.value.byteLength;
     if (size > max) {
       await reader.cancel();
-      throw new InvalidRequest();
+      throw new PayloadTooLarge();
     }
     chunks.push(part.value);
   }
@@ -116,7 +119,9 @@ async function push(req, env, user) {
       (value.defaultDayID != null && !value.ids.includes(value.defaultDayID))))
     return failure(400, 'order');
   const image = key === 'profile' ? value?.avatar : value?.appearance?.photo;
-  if (image != null && (!safeImage(image) || !await env.IMAGES.head(user + '/' + image))) return failure(422, 'missing_image');
+  if (image != null && (!safeImage(image) || !await env.DB.prepare(
+    'SELECT 1 FROM images WHERE username = ? AND name = ?'
+  ).bind(user, image).first())) return failure(422, 'missing_image');
   const payload = JSON.stringify(value);
   const existing = env.DB.prepare('SELECT key, version, payload FROM changes WHERE username = ? AND operation = ?').bind(user, op);
   const latest = env.DB.prepare('SELECT key, version, payload FROM changes WHERE username = ? AND key = ? ORDER BY version DESC LIMIT 1').bind(user, key);
@@ -137,21 +142,32 @@ async function push(req, env, user) {
   return current.results.length ? json(change(current.results[0]), 409) : failure(400, 'base');
 }
 
-async function image(req, bucket, user, name) {
+async function image(req, db, user, name) {
   if (!safeImage(name)) return failure(400, 'image_name');
-  const key = user + '/' + name;
   if (req.method === 'GET') {
-    const item = await bucket.get(key);
-    return item ? new Response(item.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } }) : failure(404, 'image');
+    const item = await db.prepare('SELECT jpeg_base64 FROM images WHERE username = ? AND name = ?').bind(user, name).first();
+    return item ? new Response(Uint8Array.fromBase64(item.jpeg_base64), {
+      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }
+    }) : failure(404, 'image');
   }
   if (req.method !== 'PUT') return failure(405, 'method');
-  const bytes = await (await read(req, limit)).arrayBuffer();
-  const prefix = new Uint8Array(bytes, 0, Math.min(3, bytes.byteLength));
-  if (prefix[0] !== 255 || prefix[1] !== 216 || prefix[2] !== 255) return failure(422, 'image_format');
+  const bytes = new Uint8Array(await (await read(req, imageLimit)).arrayBuffer());
+  if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255) return failure(422, 'image_format');
   const sha = hex(await crypto.subtle.digest('SHA-256', bytes));
-  const stored = await bucket.put(key, bytes, { onlyIf: { etagDoesNotMatch: '*' }, customMetadata: { sha } });
-  if (stored || (await bucket.head(key))?.customMetadata?.sha === sha) return empty();
-  return failure(409, 'image_collision');
+  const [, lookup] = await db.batch([
+    db.prepare(`
+      INSERT INTO images(username, name, sha, byte_count, jpeg_base64)
+      SELECT ?, ?, ?, ?, ?
+      WHERE COALESCE((SELECT SUM(byte_count) FROM images WHERE username = ?), 0) + ? <= ?
+        AND COALESCE((SELECT SUM(byte_count) FROM images), 0) + ? <= ?
+      ON CONFLICT(username, name) DO NOTHING
+    `).bind(user, name, sha, bytes.byteLength, bytes.toBase64(),
+      user, bytes.byteLength, imageQuota, bytes.byteLength, totalImageQuota),
+    db.prepare('SELECT sha FROM images WHERE username = ? AND name = ?').bind(user, name)
+  ]);
+  const stored = lookup.results[0];
+  if (!stored) return failure(413, 'image_quota');
+  return stored.sha === sha ? empty() : failure(409, 'image_collision');
 }
 
 export default {
@@ -171,7 +187,7 @@ export default {
         if (req.method === 'GET') return await pull(env.DB, user, url);
         if (req.method === 'POST') return await push(req, env, user);
       }
-      if (path.startsWith('/v1/images/')) return await image(req, env.IMAGES, user, path.slice(11));
+      if (path.startsWith('/v1/images/')) return await image(req, env.DB, user, path.slice(11));
       if (path === '/v1/devices' && req.method === 'GET') {
         const data = await env.DB.prepare(`
           SELECT device_id AS id, device AS name FROM sessions JOIN accounts USING(username)
@@ -186,6 +202,7 @@ export default {
       }
       return failure(404, 'route');
     } catch (error) {
+      if (error instanceof PayloadTooLarge) return failure(413, 'payload_size');
       if (error instanceof InvalidRequest) return failure(400, 'body');
       return failure(503, 'unavailable');
     }

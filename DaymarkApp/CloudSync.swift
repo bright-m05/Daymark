@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Observation
 import Network
 import Security
@@ -40,6 +41,7 @@ private enum SyncError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .status(401): l("账号或密码有误，或登录已失效。", "Incorrect credentials or expired session.")
+        case .status(413): l("云端同步空间或单次上传大小已达上限。", "Cloud storage or the upload size limit was reached.")
         case .status(429): l("尝试次数过多，请稍后再试。", "Too many attempts. Try again later.")
         case .status: l("同步服务暂时无法完成请求。", "The sync service couldn't complete the request.")
         case .storage: l("无法读取或保存同步资料。", "Couldn't read or save sync data.")
@@ -58,6 +60,7 @@ final class CloudSync {
     private let folder: URL
     private let endpoint = URL(string: "https://daymark-sync.white-bright.workers.dev/v1/")!
     private let network = NWPathMonitor()
+    private nonisolated static let imageLimit = 512 * 1024
     private var active = false
     private var scheduled: Task<Void, Never>?
     private var retryDelay = 5
@@ -255,15 +258,36 @@ final class CloudSync {
 
     private func upload(_ name: String, store: DayStore, account: CloudSession) async throws {
         guard let url = store.imageURL(name) else { throw SyncError.storage }
-        let bytes = try Data(contentsOf: url)
+        let bytes = try await Task.detached(priority: .utility) { try Self.compressedImage(url) }.value
         _ = try await request("images/\(name)", method: "PUT", body: bytes, account: account, mime: "image/jpeg")
+    }
+
+    private nonisolated static func compressedImage(_ url: URL) throws -> Data {
+        let original = try Data(contentsOf: url)
+        if original.count <= imageLimit, original.starts(with: [255, 216, 255]) { return original }
+        guard let source = CGImageSourceCreateWithData(original as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { throw SyncError.storage }
+        for size in [1280, 960, 640] {
+            let options = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: size
+            ] as CFDictionary
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { continue }
+            for quality in [0.82, 0.65, 0.48] {
+                if let bytes = UIImage(cgImage: image).jpegData(compressionQuality: quality), bytes.count <= imageLimit {
+                    return bytes
+                }
+            }
+        }
+        throw SyncError.status(413)
     }
 
     private func download(_ name: String, store: DayStore, account: CloudSession) async throws {
         guard let url = store.imageURL(name) else { throw SyncError.storage }
         if FileManager.default.fileExists(atPath: url.path) { return }
         let (bytes, _) = try await request("images/\(name)", account: account)
-        guard bytes.count <= 5 * 1024 * 1024, UIImage(data: bytes) != nil else { throw SyncError.storage }
+        guard bytes.count <= Self.imageLimit, UIImage(data: bytes) != nil else { throw SyncError.storage }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try bytes.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
