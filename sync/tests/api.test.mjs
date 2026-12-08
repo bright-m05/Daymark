@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, pbkdf2Sync } from 'node:crypto';
 import { createRequire } from 'node:module';
 const { Miniflare } = createRequire(import.meta.url)('miniflare');
 import { readFile } from 'node:fs/promises';
@@ -19,15 +19,16 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
   const schema = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
   await db.batch(schema.split(';').filter(s => s.trim()).map(s => db.prepare(s)));
   const salt = '00'.repeat(16);
-  const hash = await passwordHash('correct password', salt);
+  const proof = (username, password) => pbkdf2Sync(password, 'daymark-login-v1:' + username, 600_000, 32, 'sha256').toString('hex');
   for (const username of ['alice', 'bob']) {
+    const hash = await passwordHash(proof(username, 'correct password'), salt);
     await db.prepare('INSERT INTO accounts VALUES (?, ?, ?)').bind(username, salt, hash).run();
   }
   const call = (path, { method = 'GET', body, token } = {}) => mf.dispatchFetch('https://sync.test/v1/' + path, {
     method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body && JSON.stringify(body)
   });
-  const login = async (username, password = 'correct password') => call('login', { method: 'POST', body: { username, password, device: 'iPhone' } });
+  const login = async (username, password = 'correct password') => call('login', { method: 'POST', body: { username, proof: proof(username, password), device: 'iPhone' } });
   assert.equal((await login('alice', 'wrong')).status, 401);
   const a = await (await login('alice')).json();
   const b = await (await login('alice')).json();

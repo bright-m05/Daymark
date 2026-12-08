@@ -13,7 +13,9 @@ use the existing Cloudflare token if it has those permissions. It never prints c
 The iOS endpoint expects `daymark-sync.white-bright.workers.dev`.
 
 `python3 sync/manage.py create USERNAME` creates a user. The password is entered
-interactively without echo. `python3 sync/manage.py reset USERNAME` rotates the
+interactively without echo. The iOS app derives a login credential with PBKDF2-SHA256
+(600,000 rounds) off its UI thread. The Worker stores only a separately salted
+verifier of that credential. Send credentials only over HTTPS, and never log request bodies. `python3 sync/manage.py reset USERNAME` rotates the
 password and revokes device sessions. Users can also revoke individual sessions
 from Daymark’s data sync page.
 

@@ -59,13 +59,13 @@ async function allowLogin(db, names, now) {
 async function login(req, db) {
   const data = await body(req, 4096);
   const username = typeof data.username === 'string' ? data.username.trim().toLowerCase() : '';
-  if (!accountName.test(username) || typeof data.password !== 'string' || !data.password || data.password.length > 256 ||
+  if (!accountName.test(username) || typeof data.proof !== 'string' || !/^[a-f0-9]{64}$/.test(data.proof) ||
       typeof data.device !== 'string' || !data.device.trim() || data.device.length > 80) return failure(400, 'credentials');
   const now = Math.floor(Date.now() / 1000);
   const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
   if (!await allowLogin(db, ['ip:' + ip, 'account:' + username], now)) return failure(429, 'rate_limited');
   const account = await db.prepare('SELECT salt, password_hash FROM accounts WHERE username = ?').bind(username).first();
-  const hash = await passwordHash(data.password, account?.salt ?? '00'.repeat(16));
+  const hash = await passwordHash(data.proof, account?.salt ?? '00'.repeat(16));
   if (!equalHash(hash, account?.password_hash ?? '00'.repeat(32)) || !account) return failure(401, 'credentials');
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const deviceID = crypto.randomUUID();

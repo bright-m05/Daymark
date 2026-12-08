@@ -92,7 +92,8 @@ def main():
     if not 12 <= len(password) <= 256 or password != getpass.getpass('Confirm password: '):
         raise SystemExit('Passwords must match and contain 12–256 characters')
     salt = secrets.token_bytes(16)
-    hashed = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 600_000).hex()
+    proof = hashlib.pbkdf2_hmac('sha256', password.encode(), f'daymark-login-v1:{username}'.encode(), 600_000).hex()
+    hashed = hashlib.sha256(f'daymark-verifier-v1:{salt.hex()}:{proof}'.encode()).hexdigest()
     if args.action == 'create':
         sql('INSERT INTO accounts VALUES (?, ?, ?)', [username, salt.hex(), hashed])
     else:

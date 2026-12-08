@@ -1,4 +1,5 @@
 import Foundation
+import CommonCrypto
 import ImageIO
 import Observation
 import Network
@@ -116,8 +117,11 @@ final class CloudSync {
         guard ledger != nil || !FileManager.default.fileExists(atPath: ledgerURL.path) else { throw SyncError.storage }
         busy = true
         defer { busy = false }
-        struct Credentials: Encodable { let username: String; let password: String; let device: String }
-        let data = try JSONEncoder().encode(Credentials(username: name, password: password, device: UIDevice.current.name))
+        struct Credentials: Encodable { let username: String; let proof: String; let device: String }
+        let proof = try await Task.detached(priority: .utility) {
+            try Self.passwordProof(password: password, username: name)
+        }.value
+        let data = try JSONEncoder().encode(Credentials(username: name, proof: proof, device: UIDevice.current.name))
         let (response, _) = try await request("login", method: "POST", body: data)
         let session = try JSONDecoder().decode(CloudSession.self, from: response)
         guard name == session.username else { throw SyncError.storage }
@@ -131,6 +135,21 @@ final class CloudSync {
         account = session
         error = nil
         schedule(store, seconds: 0)
+    }
+
+    private nonisolated static func passwordProof(password: String, username: String) throws -> String {
+        let salt = Array("daymark-login-v1:\(username)".utf8)
+        let passwordLength = password.utf8.count
+        guard (1...1024).contains(passwordLength) else { throw SyncError.status(401) }
+        var key = [UInt8](repeating: 0, count: 32)
+        let keyLength = key.count
+        let status = password.withCString { pointer in
+            CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pointer, passwordLength,
+                                  salt, salt.count, CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                                  600_000, &key, keyLength)
+        }
+        guard status == kCCSuccess else { throw SyncError.storage }
+        return key.map { String(format: "%02x", $0) }.joined()
     }
 
     func sync(_ store: DayStore) async {

@@ -8,13 +8,8 @@ export async function digest(text) {
   return hex(await crypto.subtle.digest('SHA-256', utf8.encode(text)));
 }
 
-export async function passwordHash(password, salt) {
-  const key = await crypto.subtle.importKey('raw', utf8.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const saltBytes = Uint8Array.from(salt.match(/../g), byte => Number.parseInt(byte, 16));
-  const bits = await crypto.subtle.deriveBits({
-    name: 'PBKDF2', hash: 'SHA-256', salt: saltBytes, iterations: 600_000
-  }, key, 256);
-  return hex(bits);
+export function passwordHash(proof, salt) {
+  return digest('daymark-verifier-v1:' + salt + ':' + proof);
 }
 
 export function equalHash(a, b) {
