@@ -1,5 +1,7 @@
 name: Preview Daymark on iPhone Simulator
 on:
+  push:
+    branches: ['qa/daymark/**']
   workflow_dispatch:
     inputs:
       scope:
@@ -29,7 +31,7 @@ jobs:
       - name: Exercise native pages
         timeout-minutes: 20
         env:
-          DAYMARK_TEST_SCOPE: ${{ inputs.scope }}
+          DAYMARK_TEST_SCOPE: configurations
         run: bash scripts/preview-ios.sh test
       - name: Capture dark appearance
         if: always() && steps.prepare.outcome == 'success'
