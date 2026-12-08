@@ -188,3 +188,8 @@ Plan: implementation-plan.md
 - Source f746050 adds cloud sync, password sign-in, device sessions and compressed private D1 images, and compares releases across all sources.
 - Build 47991775848 passed 49 core tests and iOS simulator and device compilation. The live account authenticated and accessed its device and sync endpoints. Physical two-device testing remains pending, and the user requested immediate formal release.
 - Archived Daymark-1.7.0-35.ipa and verified stable metadata and anonymous download from GitHub, Gitee and Cloudflare. SHA-256: bd198dc2d4b974b0bcb5f13f646270e5589ddd5e6ec2c4e54367a7a3434f6a29.
+
+## 2026-12-08 — 1.7.1 (36)
+
+- Source 48d45d4 renders widget digits without rolling transitions and reserves two digits for each hours/minutes field. Build 48035868923 passed 49 core tests and simulator/device compilation. Widget appearance awaits phone acceptance.
+- Archived Daymark-1.7.1-36.ipa and verified stable metadata and anonymous downloads from GitHub, Gitee and Cloudflare. SHA-256: 32e99b5fbed9f776d300c22a31374bd4d319686b0914685f0b22992e845bb56a.

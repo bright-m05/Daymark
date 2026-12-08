@@ -10,7 +10,7 @@ Daymark iOS 使用语义化版本 `MAJOR.MINOR.PATCH`：
 
 本批新增检查更新、下载备用线路等兼容功能，从 `1.5.1` 升至 `1.6.0`，构建号为 `6`。GitHub 和 Gitee 都使用相同标签 `v1.6.0`，安装包名为 `Daymark-1.6.0-6.ipa`；备用源复制同一个文件并校验 SHA-256，不单独升版本。
 
-当前最新正式版为 `1.7.0`（构建 `35`），新增账号密码登录、设备管理及 Cloudflare D1 云同步。GitHub、Gitee 与 Cloudflare 均已同步（2026-12-08），三个源的匿名下载 SHA-256 一致。
+当前最新正式版为 `1.7.1`（构建 `36`），小组件刷新时直接更新数字，时、分使用固定宽度。GitHub、Gitee 与 Cloudflare 均已同步（2026-12-08），三个源的匿名下载 SHA-256 一致。
 
 发布流程：更新 project.yml 与 CHANGELOG.md → 校验版本 → 核心测试、设备构建、模拟器验收 → 归档至固定 ipas 目录 → 使用 scripts/publish-release.py 分别发布 GitHub、Gitee、Cloudflare → 三源匿名下载校验。构建或验收未通过时，不发布为最新正式版。
 
