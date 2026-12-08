@@ -581,7 +581,10 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 5))
         capture("return-before-tap")
         print("RETURN_TAP_BEGIN")
-        app.buttons["back"].tap()
+        let back = app.buttons["back"]
+        XCTAssertGreaterThanOrEqual(back.frame.width, 43.5)
+        XCTAssertGreaterThanOrEqual(back.frame.height, 43.5)
+        back.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.91)).tap()
         XCTAssertTrue(app.buttons["edit-day"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["add-day"].isHittable)
         capture("return-after-tap")

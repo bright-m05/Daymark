@@ -106,9 +106,11 @@ struct BackControl: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 19, weight: .regular)); Text(label) }
-                .frame(minHeight: 44)
-        }.buttonStyle(.plain).accessibilityIdentifier("back")
+            HStack(spacing: 5) {
+                Image(systemName: "chevron.left").font(.system(size: 19, weight: .regular)).accessibilityHidden(true)
+                Text(label)
+            }
+        }.accessibilityIdentifier("back")
     }
 }
 struct AvatarView: View {
