@@ -19,6 +19,12 @@ verifier of that credential. Send credentials only over HTTPS, and never log req
 password and revokes device sessions. Users can also revoke individual sessions
 from Daymark’s data sync page.
 
+If the deployment token cannot write to D1, `python3 sync/manage.py prepare-account USERNAME
+--sql-file /path/outside/the/repository/account.sql` prompts for your password locally
+and writes an owner-only SQL file with the salted verifier. Run that SQL in the
+`daymark-sync` D1 dashboard console. Close or clear the console afterward and
+remove the local SQL file. Never share it or add it to Git.
+
 With the project's pinned Wrangler installation, run the integration test with:
 
 ```sh

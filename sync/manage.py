@@ -36,11 +36,33 @@ def request(account, token, path, method='GET', payload=None):
     return value.get('result')
 
 
+def account_credentials(username):
+    password = getpass.getpass('Password: ')
+    if not 12 <= len(password) <= 256 or password != getpass.getpass('Confirm password: '):
+        raise SystemExit('Passwords must match and contain 12–256 characters')
+    salt = secrets.token_hex(16)
+    proof = hashlib.pbkdf2_hmac('sha256', password.encode(), f'daymark-login-v1:{username}'.encode(), 600_000).hex()
+    verifier = hashlib.sha256(f'daymark-verifier-v1:{salt}:{proof}'.encode()).hexdigest()
+    return salt, verifier
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['deploy', 'create', 'reset'])
+    parser.add_argument('action', choices=['deploy', 'create', 'reset', 'prepare-account'])
     parser.add_argument('username', nargs='?')
+    parser.add_argument('--sql-file', type=Path)
     args = parser.parse_args()
+    username = (args.username or '').strip().lower()
+    if args.action != 'deploy' and not re.fullmatch('[a-z0-9_-]{3,40}', username):
+        parser.error('Enter a username with 3–40 letters, numbers, underscores or hyphens')
+    if args.action == 'prepare-account':
+        if args.sql_file is None:
+            parser.error('Use --sql-file to choose a new local file')
+        salt, verifier = account_credentials(username)
+        with os.fdopen(os.open(args.sql_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as file:
+            file.write(f"INSERT INTO accounts VALUES ('{username}', '{salt}', '{verifier}');\n")
+        print('Account SQL saved to the private file. Execute it in the Daymark D1 console.')
+        return
     if KEYS.stat().st_mode & 0o077:
         raise SystemExit('Credential file must be private (0600)')
     keys = json.loads(KEYS.read_text())
@@ -82,23 +104,15 @@ def main():
             subprocess.run([str(executable), 'deploy', '--config', str(path)], env=env, check=True)
         return
 
-    username = (args.username or '').strip().lower()
-    if not re.fullmatch('[a-z0-9_-]{3,40}', username):
-        raise SystemExit('Enter a username with 3–40 letters, numbers, underscores or hyphens')
     present = bool(sql('SELECT username FROM accounts WHERE username = ?', [username])[0]['results'])
     if present != (args.action == 'reset'):
         raise SystemExit('Account already exists' if present else 'Account does not exist')
-    password = getpass.getpass('Password: ')
-    if not 12 <= len(password) <= 256 or password != getpass.getpass('Confirm password: '):
-        raise SystemExit('Passwords must match and contain 12–256 characters')
-    salt = secrets.token_bytes(16)
-    proof = hashlib.pbkdf2_hmac('sha256', password.encode(), f'daymark-login-v1:{username}'.encode(), 600_000).hex()
-    hashed = hashlib.sha256(f'daymark-verifier-v1:{salt.hex()}:{proof}'.encode()).hexdigest()
+    salt, hashed = account_credentials(username)
     if args.action == 'create':
-        sql('INSERT INTO accounts VALUES (?, ?, ?)', [username, salt.hex(), hashed])
+        sql('INSERT INTO accounts VALUES (?, ?, ?)', [username, salt, hashed])
     else:
         # The session credential hash is checked on every request. Rotation invalidates old sessions immediately.
-        sql('UPDATE accounts SET salt = ?, password_hash = ? WHERE username = ?', [salt.hex(), hashed, username])
+        sql('UPDATE accounts SET salt = ?, password_hash = ? WHERE username = ?', [salt, hashed, username])
     print(f'Account {args.action} complete.')
 
 
