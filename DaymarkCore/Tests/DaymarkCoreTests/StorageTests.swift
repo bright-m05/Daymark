@@ -72,3 +72,18 @@ func temporaryDirectory() throws -> URL {
     #expect(preserved.count == 1)
     #expect(try preserved.first.map { try Data(contentsOf: $0) } == damaged)
 }
+
+
+@Test func missingCurrentLibraryLeavesPreviousRecoveryAvailable() throws {
+    let folder = try temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = SnapshotStore(directory: folder)
+    let previous = DaySnapshot(events: [day()])
+    try store.save(previous)
+    try store.save(DaySnapshot())
+    try FileManager.default.removeItem(at: store.fileURL)
+    #expect(try store.load() == nil)
+    let recovered = try #require(try store.loadPrevious())
+    try store.replaceWithBackup(recovered)
+    #expect(try store.load() == previous)
+}

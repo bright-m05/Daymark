@@ -42,15 +42,18 @@ final class DayStore {
                 let local = try disk.load()
                 if let local { snapshot = local }
                 let remote = try shared.load()
+                let keepLocalForRecovery = local == nil && remote == nil && (try? disk.loadPrevious()) != nil
                 if StorageLink.load(from: localDisk.directory)?.prefersShared(path: shared.directory.path, local: local, shared: remote) == true {
                     disk = shared
-                } else if remote == nil {
+                } else if remote == nil && !keepLocalForRecovery {
                     if let local {
                         try copyAssets(snapshot: local, from: disk.directory, to: shared.directory)
                         try shared.save(local)
                     }
                     try StorageLink(sharedPath: shared.directory.path, localRevision: local?.revision).save(to: localDisk.directory)
                     disk = shared
+                } else if keepLocalForRecovery {
+                    // Leave the previous file accessible until the user chooses to restore it.
                 } else if local == nil || (local?.events == remote?.events && local?.preferences == remote?.preferences && local?.defaultDayID == remote?.defaultDayID && local?.widgetProfiles == remote?.widgetProfiles) {
                     try StorageLink(sharedPath: shared.directory.path, localRevision: local?.revision).save(to: localDisk.directory)
                     disk = shared
@@ -62,7 +65,13 @@ final class DayStore {
         }
         do {
             let stored = try disk.load()
-            if stored == nil { try cloud.resetBaselineForRecovery() }
+            if stored == nil {
+                if (try? disk.loadPrevious()) != nil {
+                    storageIssue = l("本机资料文件缺失。可在数据同步页恢复上一份本机资料。", "The local library file is missing. Restore the previous copy in Data Sync.")
+                    return
+                }
+                try cloud.resetBaselineForRecovery()
+            }
             snapshot = stored ?? DaySnapshot()
             receipt = try? access.store?.receipt()
             storageIssue = nil
