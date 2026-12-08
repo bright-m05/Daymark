@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as temp:
   assert info['CFBundleIdentifier']=='app.daymark.ios' and info['CFBundleShortVersionString']==tag[1:]
   assert name==f"Daymark-{info['CFBundleShortVersionString']}-{info['CFBundleVersion']}.ipa"
  shutil.copy2(ipa,target)
-manifest={'tag_name':tag,'draft':False,'prerelease':False,'published_at':release['published_at'],'assets':[{'name':name,'size':asset['size'],'digest':'sha256:'+digest,'browser_download_url':f'https://daymark-updates.bright-m05.workers.dev/releases/{tag}/{name}'}]}
+manifest={'tag_name':tag,'draft':False,'prerelease':False,'published_at':release['published_at'],'assets':[{'name':name,'size':asset['size'],'digest':'sha256:'+digest,'browser_download_url':f'https://daymark-updates.white-bright.workers.dev/releases/{tag}/{name}'}]}
 (public/'latest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 (public/'_headers').write_text('/latest.json\n  Cache-Control: public, max-age=60\n/releases/*\n  Cache-Control: public, max-age=31536000, immutable\n  Content-Type: application/octet-stream\n  X-Content-Type-Options: nosniff\n')
 (public/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Daymark 更新备用源</title><h1>Daymark 更新备用源</h1><p>仅镜像 GitHub 已发布的正式版。<a href="https://github.com/bright-m05/Daymark/releases">正式发布页面</a></p>')

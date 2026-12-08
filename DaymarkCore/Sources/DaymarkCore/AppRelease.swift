@@ -71,8 +71,8 @@ public struct AppRelease: Decodable, Sendable {
     public static let latestURL = URL(string: "https://api.github.com/repos/bright-m05/Daymark/releases/latest")!
     public static let domesticReleasesURL = URL(string: "https://gitee.com/bright-work/daymark-releases/releases")!
     public static let domesticLatestURL = URL(string: "https://gitee.com/api/v5/repos/bright-work/daymark-releases/releases/latest")!
-    public static let mirrorHost = "daymark-updates.bright-m05.workers.dev"
-    public static let mirrorLatestURL = URL(string: "https://daymark-updates.bright-m05.workers.dev/latest.json")!
+    public static let mirrorHost = "daymark-updates.white-bright.workers.dev"
+    public static let mirrorLatestURL = URL(string: "https://daymark-updates.white-bright.workers.dev/latest.json")!
     public static let releasesURL = URL(string: "https://github.com/bright-m05/Daymark/releases")!
     private let body: String?
     private let tag: String

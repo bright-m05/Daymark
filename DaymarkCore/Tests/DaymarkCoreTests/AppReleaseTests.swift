@@ -46,7 +46,7 @@ private func release(tag: String = "v1.7.0", draft: Bool = false, prerelease: Bo
 }
 
 @Test func backupMirrorAcceptsOnlyFixedHostAndMatchingReleasePath() throws {
-    let backup = "https://daymark-updates.bright-m05.workers.dev/releases/v1.7.0/Daymark-1.7.0-7.ipa"
+    let backup = "https://daymark-updates.white-bright.workers.dev/releases/v1.7.0/Daymark-1.7.0-7.ipa"
     let update = try #require(try release(url: backup).update(after: "1.6.0"))
     #expect(update.downloadURL.absoluteString == backup)
     #expect(update.backupDownloadURL == update.downloadURL)
@@ -69,7 +69,7 @@ private func release(tag: String = "v1.7.0", draft: Bool = false, prerelease: Bo
 }
 
 @Test func downloadPreflightRejectsHTMLAndUnexpectedRedirects() {
-    let mirror = URL(string: "https://daymark-updates.bright-m05.workers.dev/releases/v1.7.0/Daymark-1.7.0-7.ipa")!
+    let mirror = URL(string: "https://daymark-updates.white-bright.workers.dev/releases/v1.7.0/Daymark-1.7.0-7.ipa")!
     #expect(AppUpdate.acceptsDownloadResponse(statusCode: 200, mimeType: "application/octet-stream", finalURL: mirror))
     #expect(AppUpdate.acceptsDownloadResponse(statusCode: 200, mimeType: "application/octet-stream", finalURL: URL(string: "https://release-assets.githubusercontent.com/github-production-release-asset/123?signature=abc")))
     for mime in ["text/html", "text/plain", "application/json", nil] {
@@ -109,7 +109,7 @@ private func release(tag: String = "v1.7.0", draft: Bool = false, prerelease: Bo
 @Test func routeRaceSkipsFailuresAndSelectsFirstSuccess() async {
     let failed = URL(string: "https://github.com/failure")!
     let fast = URL(string: "https://gitee.com/success")!
-    let slow = URL(string: "https://daymark-updates.bright-m05.workers.dev/slow")!
+    let slow = URL(string: "https://daymark-updates.white-bright.workers.dev/slow")!
     let result = await AppUpdate.firstReachable([failed, slow, fast]) { url in
         if url == failed { return false }
         if url == slow {

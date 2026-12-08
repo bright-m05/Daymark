@@ -9,7 +9,7 @@ Use an account-scoped Cloudflare token with Workers Scripts Edit, D1 Edit and
 Workers R2 Storage Edit. Provide it as `DAYMARK_SYNC_CLOUDFLARE_TOKEN` in the
 existing private credentials file or the process environment. The script can also
 use the existing Cloudflare token if it has those permissions. It never prints credentials.
-The iOS endpoint expects `daymark-sync.bright-m05.workers.dev`.
+The iOS endpoint expects `daymark-sync.white-bright.workers.dev`.
 
 `python3 sync/manage.py create USERNAME` creates a user. The password is entered
 interactively without echo. `python3 sync/manage.py reset USERNAME` rotates the

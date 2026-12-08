@@ -56,7 +56,7 @@ final class CloudSync {
     private(set) var devices: [SyncDevice] = []
     private var ledger: SyncLedger?
     private let folder: URL
-    private let endpoint = URL(string: "https://daymark-sync.bright-m05.workers.dev/v1/")!
+    private let endpoint = URL(string: "https://daymark-sync.white-bright.workers.dev/v1/")!
     private let network = NWPathMonitor()
     private var active = false
     private var scheduled: Task<Void, Never>?

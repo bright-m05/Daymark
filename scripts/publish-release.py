@@ -9,7 +9,7 @@ CREDENTIALS = Path('/home/bright/bright_workspace/Daymark/All_Token.txt')
 ARCHIVE = Path('/home/bright/bright_workspace/Daymark/ipas')
 GH = 'https://api.github.com/repos/bright-m05/Daymark'
 GT = 'https://gitee.com/api/v5/repos/bright-work/daymark-releases'
-CF = 'https://daymark-updates.bright-m05.workers.dev'
+CF = 'https://daymark-updates.white-bright.workers.dev'
 UA = 'Daymark-Publisher/1.0'
 
 
