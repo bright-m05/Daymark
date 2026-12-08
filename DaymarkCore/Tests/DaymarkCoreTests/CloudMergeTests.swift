@@ -11,10 +11,12 @@ import Foundation
     var state = CloudMergeState()
     state.known[key] = CloudChange(key: key, version: 1, value: .record(original))
     let deletion = CloudChange(key: key, version: 2, value: .deleted)
-    #expect(state.observe(deletion, local: .record(edit)) == false)
+    let applied = state.observe(deletion, local: .record(edit))
+    #expect(!applied)
     #expect(state.conflicts[key] == deletion)
     #expect(state.pending(local: [key: .record(edit)]).isEmpty)
-    #expect(state.observe(deletion, local: .deleted) == false)
+    let reapplied = state.observe(deletion, local: .deleted)
+    #expect(!reapplied)
     #expect(state.conflicts[key] == nil)
 }
 
@@ -25,7 +27,8 @@ import Foundation
     snapshot.preferences.language = .zh
     let change = CloudChange(key: remote.id.uuidString.lowercased(), version: 2, value: .record(remote))
     var state = CloudMergeState()
-    #expect(state.observe(change, local: nil))
+    let applied = state.observe(change, local: nil)
+    #expect(applied)
     try snapshot.applyCloud([change, CloudChange(key: "profile", version: 3, value: .profile(.init(name: "Synced", avatar: nil)))])
     #expect(Set(snapshot.events.map(\.id)) == [local.id, remote.id])
     #expect(snapshot.preferences.language == .zh)
@@ -38,7 +41,8 @@ import Foundation
     var state = CloudMergeState()
     state.known[key] = CloudChange(key: key, version: 8, value: .deleted)
     let older = CloudChange(key: key, version: 7, value: .deleted)
-    #expect(!state.observe(older, local: nil))
+    let applied = state.observe(older, local: nil)
+    #expect(!applied)
     #expect(state.known[key]?.version == 8)
 }
 
@@ -51,7 +55,9 @@ import Foundation
     let base = CloudValue.order(.init(ids: [a.id, b.id], defaultDayID: a.id))
     state.known["order"] = CloudChange(key: "order", version: 1, value: base)
     let incoming = CloudChange(key: "order", version: 2, value: .order(.init(ids: [b.id, a.id], defaultDayID: a.id)))
-    #expect(state.observe(incoming, local: snapshot.orderForCloudMerge(known: state.known)))
+    let localOrder = snapshot.orderForCloudMerge(known: state.known)
+    let applied = state.observe(incoming, local: localOrder)
+    #expect(applied)
     try snapshot.applyCloud([incoming])
     #expect(snapshot.events.map(\.id) == [b.id, a.id, c.id])
 }
