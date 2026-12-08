@@ -61,7 +61,7 @@ final class CloudSync {
     private var active = false
     private var scheduled: Task<Void, Never>?
     private var retryDelay = 5
-    private lazy var http: URLSession = {
+    @ObservationIgnored private lazy var http: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 12
         config.timeoutIntervalForResource = 30
@@ -175,7 +175,16 @@ final class CloudSync {
             var incoming: [CloudChange] = []
             let local = store.snapshot.cloudValues(known: state.merge.known)
             for change in page.changes {
-                if state.merge.observe(change, local: local[change.key]) { incoming.append(change) }
+                let value = change.key == "order"
+                    ? store.snapshot.orderForCloudMerge(known: state.merge.known)
+                    : local[change.key]
+                if state.merge.observe(change, local: value) { incoming.append(change) }
+            }
+            if !incoming.isEmpty, !incoming.contains(where: { $0.key == "order" }),
+               state.merge.conflicts["order"] == nil,
+               store.snapshot.orderForCloudMerge(known: state.merge.known) == state.merge.known["order"]?.value,
+               let order = state.merge.known["order"] {
+                incoming.append(order)
             }
             if !incoming.isEmpty { try store.applyCloudChanges(incoming) }
             state.merge.cursor = page.changes.last?.version ?? state.merge.cursor
@@ -218,7 +227,7 @@ final class CloudSync {
             let (data, _) = try await request("devices", account: account)
             guard self.account == account else { return }
             devices = try JSONDecoder().decode([SyncDevice].self, from: data)
-        } catch { record(error) }
+        } catch { if self.account == account { record(error) } }
     }
 
     func revokeDevice(_ id: String) async {

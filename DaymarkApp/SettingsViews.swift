@@ -246,7 +246,9 @@ struct BackupView: View {
             } catch { self.error = error.localizedDescription }
         }
         .sheet(isPresented: $choosing, onDismiss: { pending = nil }) {
-            DataChoiceSheet(title: l("导入备份", "Import backup"), first: l("两份都保留", "Keep both"), second: l("替换本机数据", "Replace local data"), explanation: l("替换前请先导出当前数据。", "Export your current data before replacing it.")) { restore(merge: $0) }
+            DataChoiceSheet(title: l("导入备份", "Import backup"), first: l("两份都保留", "Keep both"), second: l("替换本机数据", "Replace local data"), explanation: store.cloud.account == nil
+                ? l("替换前请先导出当前数据。", "Export your current data before replacing it.")
+                : l("导入的修改会同步。替换本机数据也会同步删除被替换的记录，请先导出备份。", "Imported changes sync to other devices. Replacing the library also syncs deletions. Export a backup first.")) { restore(merge: $0) }
         }
     }
     private func restore(merge: Bool) {

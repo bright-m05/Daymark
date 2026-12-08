@@ -738,10 +738,15 @@ final class DaymarkUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.45)).tap()
         XCTAssertTrue(app.buttons["continue-guest"].waitForExistence(timeout: 5))
         capture("53-login-guest")
+        XCTAssertFalse(app.buttons["sign-in"].isEnabled)
+        let account = app.textFields["login-account"]
+        account.tap(); dismissKeyboardTutorial(in: app); account.typeText("test-account")
+        let password = app.secureTextFields["login-password"]
+        password.tap(); password.typeText("local-test-password")
         app.buttons["sign-in"].tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
-        capture("54-login-unavailable")
-        app.alerts.buttons["知道了"].tap()
+        XCTAssertTrue(app.alerts.buttons["备份并同步"].waitForExistence(timeout: 5))
+        capture("54-login-sync-confirmation")
+        app.alerts.buttons["取消"].tap()
         app.buttons["continue-guest"].tap()
         XCTAssertTrue(app.buttons["profile-sync"].waitForExistence(timeout: 5))
         app.buttons["profile-sync"].tap()

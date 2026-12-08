@@ -102,6 +102,26 @@ extension DaySnapshot {
         return values
     }
 
+    /// Additions and deletions change the order list even when the user never reordered it.
+    public func orderForCloudMerge(known: [String: CloudChange]) -> CloudValue? {
+        let actual = cloudValue(for: "order", known: known["order"])
+        let ids = Set(events.map(\.id))
+        if case .order(let base)? = known["order"]?.value {
+            let common = ids.intersection(base.ids)
+            let oldRelativeOrder = base.ids.filter { common.contains($0) }
+            let localRelativeOrder = events.map(\.id).filter { common.contains($0) }
+            let changedDefault = defaultDayID != base.defaultDayID &&
+                (base.defaultDayID == nil || base.defaultDayID.map { ids.contains($0) } == true)
+            if oldRelativeOrder == localRelativeOrder && !changedDefault {
+                return known["order"]?.value
+            }
+        } else if events.allSatisfy({ known[$0.id.uuidString.lowercased()]?.value != nil }) {
+            // A blank device may have already imported records on an earlier page.
+            return nil
+        }
+        return actual
+    }
+
     /// An existing cloud profile or order can be explicitly returned to its default value.
     public func cloudValue(for key: String, known: CloudChange?) -> CloudValue? {
         if key == "profile", known != nil { return .profile(.init(name: preferences.name, avatar: preferences.avatar)) }

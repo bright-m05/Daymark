@@ -41,3 +41,17 @@ import Foundation
     #expect(!state.observe(older, local: nil))
     #expect(state.known[key]?.version == 8)
 }
+
+@Test func newLocalRecordsDoNotConflictWithRemoteReordering() throws {
+    let a = DayRecord(name: "A", kind: .record, date: CivilDate(year: 2026, month: 12, day: 8))
+    let b = DayRecord(name: "B", kind: .record, date: CivilDate(year: 2026, month: 12, day: 8))
+    let c = DayRecord(name: "C", kind: .record, date: CivilDate(year: 2026, month: 12, day: 8))
+    var snapshot = DaySnapshot(events: [a, b, c], defaultDayID: a.id)
+    var state = CloudMergeState()
+    let base = CloudValue.order(.init(ids: [a.id, b.id], defaultDayID: a.id))
+    state.known["order"] = CloudChange(key: "order", version: 1, value: base)
+    let incoming = CloudChange(key: "order", version: 2, value: .order(.init(ids: [b.id, a.id], defaultDayID: a.id)))
+    #expect(state.observe(incoming, local: snapshot.orderForCloudMerge(known: state.known)))
+    try snapshot.applyCloud([incoming])
+    #expect(snapshot.events.map(\.id) == [b.id, a.id, c.id])
+}
