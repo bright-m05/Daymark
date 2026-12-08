@@ -1,5 +1,7 @@
 name: Preview Daymark on iPhone Simulator
 on:
+  push:
+    branches: ['qa/daymark/**']
   workflow_dispatch:
     inputs:
       scope:
@@ -11,6 +13,10 @@ permissions:
   contents: read
 jobs:
   preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [widgets, navigation]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -23,14 +29,20 @@ jobs:
       - name: Upload launch screenshot immediately
         uses: actions/upload-artifact@v4
         with:
-          name: Daymark-Launch
+          name: Daymark-Launch-${{ matrix.scope }}
           path: build/preview/Daymark-iPhone.png
           retention-days: 7
       - name: Exercise native pages
         timeout-minutes: 20
         env:
-          DAYMARK_TEST_SCOPE: ${{ inputs.scope }}
-        run: bash scripts/preview-ios.sh test
+          DAYMARK_TEST_SCOPE: ${{ matrix.scope }}
+        run: |
+          if [ "$DAYMARK_TEST_SCOPE" = widgets ]; then
+            bash scripts/preview-ios.sh test
+          else
+            device=$(tail -n 1 build/preview/device.txt)
+            xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview -resultBundlePath build/preview/UITests.xcresult CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:DaymarkUITests/DaymarkUITests/testDaysAndScreenshots -only-testing:DaymarkUITests/DaymarkUITests/testReturnOnlyLeavesOneLevel -only-testing:DaymarkUITests/DaymarkUITests/testVisualHierarchyAndLongNames -only-testing:DaymarkGestureTests -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
+          fi
       - name: Capture dark appearance
         if: always() && steps.prepare.outcome == 'success'
         run: bash scripts/preview-ios.sh finish
@@ -43,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Daymark-iPhone-Preview
+          name: Daymark-iPhone-Preview-${{ matrix.scope }}
           path: |
             build/preview/screenshots/*.png
             build/preview/screenshots/*.mp4
