@@ -1,5 +1,7 @@
 name: Preview Daymark on iPhone Simulator
 on:
+  push:
+    branches: ['qa/daymark/**']
   workflow_dispatch:
     inputs:
       scope:
@@ -30,7 +32,9 @@ jobs:
         timeout-minutes: 20
         env:
           DAYMARK_TEST_SCOPE: ${{ inputs.scope }}
-        run: bash scripts/preview-ios.sh test
+        run: |
+          device=$(tail -n 1 build/preview/device.txt)
+          xcodebuild test-without-building -project Daymark.xcodeproj -scheme Daymark -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath DerivedData/Preview -resultBundlePath build/preview/UITests.xcresult CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:DaymarkUITests/DaymarkUITests/testNativeSharedCalendarAcceptanceGallery -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300
       - name: Capture dark appearance
         if: always() && steps.prepare.outcome == 'success'
         run: bash scripts/preview-ios.sh finish
