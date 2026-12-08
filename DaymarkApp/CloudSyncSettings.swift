@@ -121,7 +121,7 @@ struct CloudSyncSettings: View {
             let names = Dictionary(uniqueKeysWithValues: store.snapshot.events.map { ($0.id, $0.name) })
             let first = order.ids.prefix(4).compactMap { names[$0] }.joined(separator: " → ")
             return first.isEmpty ? l("\(order.ids.count) 个日子", "\(order.ids.count) days") : first
-        case .deleted: l("已删除", "Deleted")
+        case .deleted: return l("已删除", "Deleted")
         }
     }
 }
