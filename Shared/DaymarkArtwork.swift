@@ -45,6 +45,7 @@ struct DaymarkEmblem: Shape {
 /// Drawn digits avoid font downloads and stay crisp at every screen scale.
 struct PixelDayNumber: Shape {
     var text: String
+    var glyphSpacing: CGFloat = 1
     private static let digits: [Character: [String]] = [
         "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
         "1": ["00100", "01100", "00100", "00100", "00100", "00100", "11111"],
@@ -58,11 +59,20 @@ struct PixelDayNumber: Shape {
         "9": ["01110", "10001", "10001", "01111", "00001", "00001", "01110"],
         ".": ["0", "0", "0", "0", "0", "0", "1"]
     ]
+    static func width(of text: String, height: CGFloat, glyphSpacing: CGFloat = 1) -> CGFloat {
+        columns(in: text.compactMap { digits[$0] }, spacing: glyphSpacing) * height / 7
+    }
+
+    private static func columns(in glyphs: [[String]], spacing: CGFloat) -> CGFloat {
+        let strokes = glyphs.reduce(0) { $0 + $1[0].count }
+        return CGFloat(strokes) + CGFloat(max(0, glyphs.count - 1)) * spacing
+    }
+
     func path(in rect: CGRect) -> Path {
         let glyphs = text.compactMap { Self.digits[$0] }
         guard !glyphs.isEmpty else { return Path() }
-        let columns = glyphs.reduce(0) { $0 + $1[0].count + 1 } - 1
-        let unit = min(rect.height / 7, rect.width / CGFloat(columns))
+        let columns = Self.columns(in: glyphs, spacing: glyphSpacing)
+        let unit = min(rect.height / 7, rect.width / columns)
         var path = Path(); var offset: CGFloat = 0
         for glyph in glyphs {
             for (row, pixels) in glyph.enumerated() {
@@ -72,7 +82,7 @@ struct PixelDayNumber: Shape {
                                         width: unit, height: unit))
                 }
             }
-            offset += CGFloat(glyph[0].count + 1) * unit
+            offset += (CGFloat(glyph[0].count) + glyphSpacing) * unit
         }
         return path
     }

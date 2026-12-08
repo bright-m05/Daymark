@@ -320,6 +320,7 @@ final class DaymarkUITests: XCTestCase {
         let states = ["record-128", "countdown-24", "today", "zero", "precise"]
         let cases = ["regular", "compact", "widget"].flatMap { density in states.map { density + "-" + $0 } }
             + ["classic", "retro", "minimal", "solid", "custom"].map { "widget-theme-" + $0 }
+            + ["widget-precise-two-digit-hour"]
         for (index, name) in cases.enumerated() {
             let marker = app.staticTexts["acceptance-case"]
             XCTAssertTrue(marker.waitForExistence(timeout: 10))

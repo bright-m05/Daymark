@@ -9,23 +9,26 @@ struct DesignAcceptanceGallery: View {
     private let states = ["record-128", "countdown-24", "today", "zero", "precise"]
     private let densities = ["regular", "compact", "widget"]
     private let themes: [CalendarTheme] = [.classic, .retro, .minimal, .solid, .custom]
+    private let twoDigitHourIndex = 20
     private var caseID: String {
-        index < 15 ? "\(densities[index / 5])-\(states[index % 5])" : "widget-theme-\(themes[index - 15].rawValue)"
+        if index == twoDigitHourIndex { return "widget-precise-two-digit-hour" }
+        return index < 15 ? "\(densities[index / 5])-\(states[index % 5])" : "widget-theme-\(themes[index - 15].rawValue)"
     }
     private var reference: Date {
         Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12, minute: 34))!
     }
     private var sample: DayRecord {
-        let state = index < 15 ? index % 5 : 0
+        let twoDigitHour = index == twoDigitHourIndex
+        let state = twoDigitHour ? 4 : index < 15 ? index % 5 : 0
         let calendar = Calendar(identifier: .gregorian)
         let offset = state == 0 || state == 4 ? -128 : state == 1 ? 24 : 0
         let start = calendar.date(byAdding: .day, value: offset, to: reference)!
         let names = ["开始跑步", "下一次旅行", "就是今天", "从今天开始", "给未来的自己留下一段值得记住的时光"]
         var day = DayRecord(name: names[state], kind: state == 1 || state == 2 ? .countdown : .record,
                             date: CivilDate(start, calendar: calendar),
-                            time: state == 4 ? ClockTime(hour: 8, minute: 5) : nil,
+                            time: state == 4 ? ClockTime(hour: twoDigitHour ? 2 : 8, minute: 5) : nil,
                             detailed: state == 4)
-        day.appearance.theme = index < 15 ? .minimal : themes[index - 15]
+        day.appearance.theme = index < 15 || twoDigitHour ? .minimal : themes[index - 15]
         if day.appearance.theme == .solid {
             day.appearance.background = "283E34"
             day.appearance.foreground = "F4F4E9"
@@ -64,7 +67,7 @@ struct DesignAcceptanceGallery: View {
                 }.padding(.vertical, 16).frame(maxWidth: .infinity)
             }
             Button("下一项") { index += 1 }
-                .frame(minHeight: 44).disabled(index == 19)
+                .frame(minHeight: 44).disabled(index == twoDigitHourIndex)
                 .accessibilityIdentifier("acceptance-next")
         }
         .padding(24).background(DayDesign.paper)

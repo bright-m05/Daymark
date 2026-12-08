@@ -20,6 +20,10 @@ struct CalendarBookView: View {
     private var theme: CalendarTheme { day.appearance.theme }
     private var value: DayValue? { frozenValue ?? (try? DayCounter.value(for: day, now: endDate ?? now)) }
     private var precise: Bool { (detailedOverride ?? day.detailed) && day.time != nil }
+    private var compactClock: Bool { density == .widget && precise }
+    private var unitWidth: CGFloat { compactClock ? 12.5 : 14 }
+    private var timeGap: CGFloat { compactClock ? 1.5 : 3 }
+    private var glyphSpacing: CGFloat { compactClock ? 0.5 : 1 }
     private var ink: Color { Color(hex: day.appearance.resolvedForeground) }
     private func text(_ zh: String, _ en: String) -> String { l(zh, en, language: language) }
     var body: some View {
@@ -122,13 +126,12 @@ struct CalendarBookView: View {
         let days = String(value.totalMinutes / 1440)
         let hours = String(value.totalMinutes % 1440 / 60)
         let minutes = String(value.totalMinutes % 60)
-        let unitWidth: CGFloat = 14
-        let gap: CGFloat = 3
+        let gap = timeGap
         let hoursWidth = numberWidth(hours, height: height)
         let minutesWidth = numberWidth(minutes, height: height)
         let naturalWidth = timeWidth(value, height: height)
         // Fit the widget's longest clock display without placing empty slots between its numbers.
-        let fittingWidth = density == .widget && precise
+        let fittingWidth = compactClock
             ? timeWidth(value, height: height, reserveClockWidth: true) : naturalWidth
         return GeometryReader { geometry in
             let scale = min(1, max(0, geometry.size.width) / fittingWidth)
@@ -158,15 +161,15 @@ struct CalendarBookView: View {
     }
     private func timeWidth(_ value: DayValue, height: CGFloat, reserveClockWidth: Bool = false) -> CGFloat {
         if value.state == .today { return density == .regular ? 150 : 110 }
-        if !precise { return numberWidth(value.days, height: height) + 14 + 3 }
+        if !precise { return numberWidth(value.days, height: height) + unitWidth + timeGap }
         let days = numberWidth(String(value.totalMinutes / 1440), height: height)
         let hours = numberWidth(reserveClockWidth ? "00" : String(value.totalMinutes % 1440 / 60), height: height)
         let minutes = numberWidth(reserveClockWidth ? "00" : String(value.totalMinutes % 60), height: height)
-        return days + hours + minutes + 14 * 3 + 3 * 5
+        return days + hours + minutes + unitWidth * 3 + timeGap * 5
     }
     @ViewBuilder private func durationNumber(_ number: String, height: CGFloat) -> some View {
         if density == .widget {
-            PixelDayNumber(text: number).fill(ink)
+            PixelDayNumber(text: number, glyphSpacing: glyphSpacing).fill(ink)
                 .frame(width: numberWidth(number, height: height), height: height)
                 .transition(.identity)
                 .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
@@ -181,7 +184,7 @@ struct CalendarBookView: View {
             .frame(width: width, alignment: .leading)
     }
     private func numberWidth(_ number: String, height: CGFloat) -> CGFloat {
-        CGFloat(number.reduce(0) { $0 + ($1 == "." ? 2 : 6) } - 1) * height / 7
+        PixelDayNumber.width(of: number, height: height, glyphSpacing: glyphSpacing)
     }
     private var dateLabel: String {
         let d = day.date
