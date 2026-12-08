@@ -182,3 +182,9 @@ Plan: implementation-plan.md
 - scripts/publish-release.py 从本地 IPA 独立并发发布三个源，防覆盖、防降级，失败源可单独重试，结果持久化。1.6.16 三源实测均 verified。
 - 删除旧 sync-cloudflare.yml，停用该 Actions workflow，并移除不再使用的 CLOUDFLARE_API_TOKEN / GITEE_TOKEN Secrets；保留交互预览使用的 DAYMARK_PREVIEW_TOKEN。
 - Wrangler 固定 4.168.0 持久存放于 ~/.local/share/daymark/publish-tools。
+
+## 2026-12-08 — 1.7.0 (35)
+
+- Source f746050 adds cloud sync, password sign-in, device sessions and compressed private D1 images, and compares releases across all sources.
+- Build 47991775848 passed 49 core tests and iOS simulator and device compilation. The live account authenticated and accessed its device and sync endpoints. Physical two-device testing remains pending, and the user requested immediate formal release.
+- Archived Daymark-1.7.0-35.ipa and verified stable metadata and anonymous download from GitHub, Gitee and Cloudflare. SHA-256: bd198dc2d4b974b0bcb5f13f646270e5589ddd5e6ec2c4e54367a7a3434f6a29.
