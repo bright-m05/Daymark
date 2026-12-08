@@ -54,6 +54,8 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
   const [, first] = await push(a.token, id, 0, value, op);
   assert.equal(first.value.name, 'First');
   assert.deepEqual((await push(a.token, id, 0, value, op))[1], first);
+  const reordered = { name: 'First', id };
+  assert.deepEqual(await push(a.token, id, 0, reordered, op), [200, first]);
   assert.equal((await push(b.token, id, 0, { id, name: 'Offline edit' }))[0], 409);
   const [status, deletion] = await push(b.token, id, first.version, null);
   assert.equal(status, 200);
@@ -61,6 +63,8 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
   assert.equal((await push(a.token, id, first.version, value))[0], 409);
   assert.deepEqual((await (await call('changes?after=' + first.version, { token: a.token })).json()).changes, [deletion]);
   assert.deepEqual((await (await call('changes', { token: c.token })).json()).changes, []);
+  const longName = '👨‍👩‍👧‍👦'.repeat(20);
+  assert.equal((await push(a.token, 'profile', 0, { name: longName }))[0], 200);
   const picture = 'cover.jpg';
   assert.equal((await push(a.token, id, deletion.version, { id, appearance: { photo: picture } }))[0], 422);
   const upload = await mf.dispatchFetch('https://sync.test/v1/images/' + picture, {

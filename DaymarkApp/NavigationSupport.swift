@@ -410,6 +410,7 @@ struct UnsavedDraftProtection: ViewModifier {
         content
             .onAppear {
                 active = true
+                store.openEditors.insert(owner)
                 if hasChanges { store.unsavedEditors.insert(owner) }
             }
             .onChange(of: hasChanges, initial: true) { _, dirty in
@@ -419,7 +420,12 @@ struct UnsavedDraftProtection: ViewModifier {
             .onChange(of: store.pendingWidgetURL) { _, url in
                 if active && hasChanges && url != nil { confirmingNavigation = true }
             }
-            .onDisappear { active = false; store.unsavedEditors.remove(owner) }
+            .onDisappear {
+                active = false
+                store.unsavedEditors.remove(owner)
+                store.openEditors.remove(owner)
+                store.cloud.localEdit(store)
+            }
             .onChange(of: confirmingNavigation) { _, showing in
                 if !showing { store.pendingWidgetURL = nil }
             }

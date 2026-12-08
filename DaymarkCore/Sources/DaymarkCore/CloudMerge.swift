@@ -55,6 +55,7 @@ public struct CloudMergeState: Codable, Sendable {
     public var cursor = 0
     public var known: [String: CloudChange] = [:]
     public var conflicts: [String: CloudChange] = [:]
+    private var rejected: [String: CloudValue]?
     public init() {}
 
     /// Return true when the remote value should be written into the local library.
@@ -79,9 +80,27 @@ public struct CloudMergeState: Codable, Sendable {
         return true
     }
 
+    /// Keep a permanently rejected value out of automatic retry while other records still sync.
+    public mutating func reject(key: String, value: CloudValue) {
+        var values = rejected ?? [:]
+        values[key] = value
+        rejected = values
+    }
+
+    public mutating func discardObsoleteRejections(local: [String: CloudValue]) {
+        rejected = rejected?.filter { key, value in
+            (local[key] ?? .deleted) == value && (known[key]?.value ?? .deleted) != value
+        }
+    }
+
+    public var hasCloudHistory: Bool { cursor > 0 || !known.isEmpty }
+
+    public var rejectedCount: Int { rejected?.count ?? 0 }
+
     public func pending(local: [String: CloudValue]) -> [String] {
         Set(local.keys).union(known.keys).filter {
-            conflicts[$0] == nil && (local[$0] ?? .deleted) != (known[$0]?.value ?? .deleted)
+            let value = local[$0] ?? .deleted
+            return conflicts[$0] == nil && rejected?[$0] != value && value != (known[$0]?.value ?? .deleted)
         }.sorted { a, b in
             // Order is meaningful only after the referenced records exist in the cloud.
             if (a == "order") != (b == "order") { return b == "order" }

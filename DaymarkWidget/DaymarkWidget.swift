@@ -11,7 +11,7 @@ struct DayEntry: TimelineEntry {
 struct DayProvider: AppIntentTimelineProvider {
     typealias Intent = SelectDayIntent
     func placeholder(in context: Context) -> DayEntry {
-        DayEntry(date: .now, day: DayRecord(name: "值得记住的日子", kind: .record, date: CivilDate(Date())), message: nil)
+        DayEntry(date: .now, day: DayRecord(name: l("值得记住的日子", "A day to remember", language: .system), kind: .record, date: CivilDate(Date())), message: nil)
     }
     func snapshot(for configuration: SelectDayIntent, in context: Context) async -> DayEntry {
         read(configuration, acknowledge: false)
@@ -30,9 +30,9 @@ struct DayProvider: AppIntentTimelineProvider {
     }
     private func read(_ configuration: SelectDayIntent, acknowledge: Bool) -> DayEntry {
         let now = Date()
-        guard let store = SharedAccess.resolve().store else { return DayEntry(date: now, day: nil, message: "打开 Daymark\n检查小组件连接") }
+        guard let store = SharedAccess.resolve().store else { return DayEntry(date: now, day: nil, message: l("打开 Daymark\n检查小组件连接", "Open Daymark\nand check the widget connection", language: .system)) }
         do {
-            guard let snapshot = try store.load() else { return DayEntry(date: now, day: nil, message: "打开 Daymark\n添加第一个日子") }
+            guard let snapshot = try store.load() else { return DayEntry(date: now, day: nil, message: l("打开 Daymark\n添加第一个日子", "Open Daymark\nand add your first day", language: .system)) }
             let chosen: DayRecord?
             let profile = snapshot.widgetProfiles.first { $0.id.uuidString == configuration.profile?.id }
             if configuration.profile != nil { chosen = profile.flatMap { p in snapshot.events.first { $0.id == p.dayID } } }
@@ -42,8 +42,8 @@ struct DayProvider: AppIntentTimelineProvider {
             var displayed = chosen
             displayed?.detailed = configuration.detailed
             if let profile { displayed?.detailed = profile.detailed }
-            return DayEntry(date: now, day: displayed, message: chosen == nil ? "请在编辑小组件中\n选择一个日子" : nil, language: snapshot.preferences.language)
-        } catch { return DayEntry(date: now, day: nil, message: "数据暂不可用\n打开 Daymark 检查") }
+            return DayEntry(date: now, day: displayed, message: chosen == nil ? l("请在编辑小组件中\n选择一个日子", "Edit the widget\nto choose a day", language: snapshot.preferences.language) : nil, language: snapshot.preferences.language)
+        } catch { return DayEntry(date: now, day: nil, message: l("数据暂不可用\n打开 Daymark 检查", "Data unavailable\nOpen Daymark to check", language: .system)) }
     }
 }
 struct DayWidgetView: View {

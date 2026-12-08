@@ -36,10 +36,12 @@ struct DayFilterBar: View {
 }
 
 struct DayFocusCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     let day: DayRecord
     let now: Date
     let action: () -> Void
     private var value: DayValue? { try? DayCounter.value(for: day, now: now) }
+    private var countColor: Color { DayDesign.focusCount(day.appearance.resolvedForeground, in: colorScheme) }
     private var direction: String {
         switch value?.state { case .record: l("已经", "Since"); case .past: l("过去", "Past"); case .countdown: l("还有", "Until"); default: l("这一刻", "This moment") }
     }
@@ -72,11 +74,11 @@ struct DayFocusCard: View {
                 Text(day.name).font(.system(size: 20, weight: .medium)).foregroundStyle(DayDesign.ink).lineLimit(1).truncationMode(.tail)
                 Text(direction).dayText(.caption).foregroundStyle(.secondary)
                 if let value {
-                    if value.state == .today { PixelTodayLabel(text: l("就是今天", "Today"), height: 42).foregroundStyle(Color(hex: day.appearance.resolvedForeground)).frame(height: 77, alignment: .bottomLeading) }
+                    if value.state == .today { PixelTodayLabel(text: l("就是今天", "Today"), height: 42).foregroundStyle(countColor).frame(height: 77, alignment: .bottomLeading) }
                     else {
                         HStack(alignment: .bottom, spacing: 8) {
-                            PixelDayNumber(text: value.days).fill(Color(hex: day.appearance.resolvedForeground)).frame(width: min(290, numberWidth * 77 / 66), height: 77)
-                            Text(l("天", "d")).dayText(.body).foregroundStyle(Color(hex: day.appearance.resolvedForeground))
+                            PixelDayNumber(text: value.days).fill(countColor).frame(width: min(290, numberWidth * 77 / 66), height: 77)
+                            Text(l("天", "d")).dayText(.body).foregroundStyle(countColor)
                         }
                     }
                 }

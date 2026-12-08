@@ -18,6 +18,10 @@ public struct SnapshotStore: Sendable {
             throw error
         }
     }
+    public func loadPrevious() throws -> DaySnapshot? {
+        guard FileManager.default.fileExists(atPath: previousURL.path) else { return nil }
+        return try JSONDecoder().decode(DaySnapshot.self, from: Data(contentsOf: previousURL)).validated()
+    }
     public func save(_ snapshot: DaySnapshot) throws {
         _ = try snapshot.validated()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

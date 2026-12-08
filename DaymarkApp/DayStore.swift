@@ -13,6 +13,8 @@ final class DayStore {
     private(set) var storageIssue: String?
     var message: String?
     var unsavedEditors: Set<UUID> = []
+    var openEditors: Set<UUID> = []
+    private(set) var unresolvedStorageConflict = false
     var pendingWidgetURL: URL?
     var approvedWidgetURL: URL?
     let cloud: CloudSync
@@ -21,6 +23,8 @@ final class DayStore {
     var directory: URL { disk.directory }
     var assets: URL { directory.appendingPathComponent("assets", isDirectory: true) }
     var canSave: Bool { storageIssue == nil }
+    var canSync: Bool { canSave && !unresolvedStorageConflict }
+    var canRestorePrevious: Bool { storageIssue != nil && FileManager.default.fileExists(atPath: disk.previousURL.path) }
     var language: AppLanguage { snapshot.preferences.language }
     init() {
         let local = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Daymark")
@@ -31,6 +35,7 @@ final class DayStore {
         cloud.start(store: self)
     }
     func reload() {
+        unresolvedStorageConflict = false
         access = SharedAccess.resolve()
         if let shared = access.store, shared.directory != disk.directory {
             do {
@@ -50,16 +55,19 @@ final class DayStore {
                     try StorageLink(sharedPath: shared.directory.path, localRevision: local?.revision).save(to: localDisk.directory)
                     disk = shared
                 } else {
+                    unresolvedStorageConflict = true
                     message = l("发现两份数据，已保留本机数据。请在小组件连接页选择使用哪份。", "Two libraries found. Choose one in widget connection settings.")
                 }
             } catch { storageIssue = error.localizedDescription; return }
         }
         do {
-            snapshot = try disk.load() ?? DaySnapshot()
+            let stored = try disk.load()
+            if stored == nil { try cloud.resetBaselineForRecovery() }
+            snapshot = stored ?? DaySnapshot()
             receipt = try? access.store?.receipt()
             storageIssue = nil
             UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
-            mirrorSharedLibrary()
+            if stored != nil { mirrorSharedLibrary() }
         } catch { storageIssue = error.localizedDescription }
     }
     func save(_ event: DayRecord) throws {
@@ -129,6 +137,7 @@ final class DayStore {
     }
     func resolveStorageConflict(useLocal: Bool) throws {
         guard let shared = access.store else { throw DaymarkError.unavailableGroup }
+        try cloud.resetBaselineForRecovery()
         if useLocal {
             guard let local = try localDisk.load() else { throw DaymarkError.invalidSnapshot }
             try copyAssets(snapshot: local, from: localDisk.directory, to: shared.directory)
@@ -142,6 +151,16 @@ final class DayStore {
         }
         disk = shared; storageIssue = nil; mirrorSharedLibrary(); reload()
         WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
+        cloud.localEdit(self)
+    }
+
+    func restorePreviousLibrary() throws {
+        guard storageIssue != nil, let previous = try disk.loadPrevious() else { throw DaymarkError.invalidSnapshot }
+        try cloud.resetBaselineForRecovery()
+        try disk.replaceWithBackup(previous)
+        reload()
+        WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
+        cloud.localEdit(self)
     }
     func perform(feedback: DayHaptics.Event? = nil, _ action: () throws -> Void) {
         do { try action(); if let feedback { DayHaptics.play(feedback) } }
@@ -186,10 +205,11 @@ final class DayStore {
         if let name = incoming.preferences.avatar { incoming.preferences.avatar = names[name] }
         let next = try merge ? snapshot.merging(incoming) : incoming
         if !canSave && !merge {
+            try cloud.resetBaselineForRecovery()
             var replacement = next; replacement.revision = UUID(); replacement.savedAt = Date()
             try disk.replaceWithBackup(replacement); storageIssue = nil
-            snapshot = replacement; UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
-            WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
+            reload()
+            cloud.localEdit(self)
         } else { try commit(next) }
         WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
     }

@@ -53,3 +53,22 @@ func temporaryDirectory() throws -> URL {
     #expect(throws: (any Error).self) { try store.save(next) }
     #expect(try Data(contentsOf: store.fileURL) == raw)
 }
+
+@Test func previousLibraryCanBeExplicitlyRestoredWithoutLosingDamagedBytes() throws {
+    let folder = try temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = SnapshotStore(directory: folder)
+    let previous = DaySnapshot(events: [day()])
+    try store.save(previous)
+    try store.save(DaySnapshot())
+    let damaged = Data("damaged snapshot".utf8)
+    try damaged.write(to: store.fileURL, options: .atomic)
+    #expect(throws: (any Error).self) { try store.load() }
+    let recovered = try #require(try store.loadPrevious())
+    try store.replaceWithBackup(recovered)
+    #expect(try store.load() == previous)
+    let preserved = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        .filter { $0.lastPathComponent.hasPrefix("before-restore-") }
+    #expect(preserved.count == 1)
+    #expect(try preserved.first.map { try Data(contentsOf: $0) } == damaged)
+}

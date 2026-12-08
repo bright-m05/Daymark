@@ -117,6 +117,17 @@ async function authenticate(req, db) {
     .bind(await digest(auth.slice(7)), Math.floor(Date.now() / 1000)).first();
 }
 
+const graphemes = new Intl.Segmenter('und', { granularity: 'grapheme' });
+
+function canonicalJSON(value) {
+  return JSON.stringify(value, (_, item) => {
+    if (item && typeof item === 'object' && !Array.isArray(item)) {
+      return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]));
+    }
+    return item;
+  });
+}
+
 function change(row) {
   return { key: row.key, version: row.version, value: JSON.parse(row.payload) };
 }
@@ -139,7 +150,7 @@ async function push(req, env, user) {
       typeof op !== 'string' || !uuid.test(op) || !Number.isSafeInteger(base) || base < 0 ||
       (value === null ? !uuid.test(key) : !value || typeof value !== 'object' || Array.isArray(value))) return failure(400, 'change');
   if (uuid.test(key) && value && (typeof value.id !== 'string' || value.id.toLowerCase() !== key.toLowerCase())) return failure(400, 'record_id');
-  if (key === 'profile' && (typeof value.name !== 'string' || !value.name.trim() || value.name.length > 180))
+  if (key === 'profile' && (typeof value.name !== 'string' || !value.name.trim() || [...graphemes.segment(value.name)].length > 60))
     return failure(400, 'profile');
   if (key === 'order' && (!Array.isArray(value.ids) || value.ids.length > 5000 ||
       !value.ids.every(id => typeof id === 'string' && uuid.test(id)) ||
@@ -165,7 +176,7 @@ async function push(req, env, user) {
   ]);
   if (prior.results.length) {
     const row = prior.results[0];
-    return row.key === key && row.payload === payload ? json(change(row)) : failure(400, 'operation_reused');
+    return row.key === key && (row.payload === payload || canonicalJSON(JSON.parse(row.payload)) === canonicalJSON(value)) ? json(change(row)) : failure(400, 'operation_reused');
   }
   return current.results.length ? json(change(current.results[0]), 409) : failure(400, 'base');
 }

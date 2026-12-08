@@ -205,6 +205,7 @@ struct BackupView: View {
     @State private var document: BackupDocument?
     @State private var pending: DayBackup?
     @State private var choosing = false
+    @State private var confirmingPrevious = false
     @State private var error: String?
     var body: some View {
         SecondaryScreen(parent: l("个人信息", "Profile")) { EmptyView() } content: {
@@ -230,10 +231,24 @@ struct BackupView: View {
                         Hairline()
                         Button { importing = true } label: { SettingsRow(title: l("导入备份", "Import backup")) { Image(systemName: "square.and.arrow.down").foregroundStyle(DayDesign.accent) } }.buttonStyle(.plain).accessibilityIdentifier("import-backup")
                     }
+                    if store.canRestorePrevious {
+                        Button(role: .destructive) { confirmingPrevious = true } label: {
+                            SettingsRow(title: l("恢复上一份本机资料", "Restore previous local library")) { RowChevron() }
+                        }.buttonStyle(.plain)
+                    }
                     Text(l("包含全部日子、子日历、样式、照片和个人资料。导入时可替换本机数据，或将两份数据都保留。", "Includes all days, chapters, styles, photos and your profile. Import can replace this device's library or keep both libraries.")).dayText(.caption).foregroundStyle(.secondary)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 }.padding(DayDesign.spacing)
             }
+        }
+        .alert(l("恢复上一份本机资料？", "Restore previous local library?"), isPresented: $confirmingPrevious) {
+            Button(l("取消", "Cancel"), role: .cancel) {}
+            Button(l("恢复", "Restore"), role: .destructive) {
+                do { try store.restorePreviousLibrary(); error = nil }
+                catch { self.error = error.localizedDescription }
+            }
+        } message: {
+            Text(l("当前损坏的文件会保留。恢复后会重新核对云端资料。", "The damaged file will be kept. The app will check your cloud library again after restoring."))
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "Daymark-backup") { result in
             switch result { case .success: store.message = l("备份已导出", "Backup exported"); case .failure(let e): error = e.localizedDescription }

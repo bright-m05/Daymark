@@ -16,7 +16,25 @@ enum DayDesign {
     static let listCount = adaptive(0x4D6875, 0x9FB8C5)
     static let record = adaptive(0x527FA4, 0x92B8D5)
     static let today = adaptive(0x789369, 0xA5BE97)
-    static let canvas = adaptive(0xF4F4F1, 0x111111)
+    private static let lightCanvas: UInt32 = 0xF4F4F1
+    private static let darkCanvas: UInt32 = 0x111111
+    static let canvas = adaptive(lightCanvas, darkCanvas)
+
+    static func focusCount(_ hex: String, in scheme: ColorScheme) -> Color {
+        guard let color = UInt32(hex, radix: 16) else { return listCount }
+        let foreground = luminance(color)
+        let background = luminance(scheme == .dark ? darkCanvas : lightCanvas)
+        let ratio = (max(foreground, background) + 0.05) / (min(foreground, background) + 0.05)
+        return ratio >= 4.5 ? Color(hex: hex) : listCount
+    }
+
+    private static func luminance(_ rgb: UInt32) -> Double {
+        func channel(_ shift: UInt32) -> Double {
+            let value = Double((rgb >> shift) & 255) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    }
     static let paper = adaptive(0xFFFFFF, 0x1D1D20)
     static let selected = adaptive(0xE8E7F5, 0x302E46)
     static let pinned = adaptive(0xF4F3F9, 0x262530)
@@ -77,8 +95,8 @@ struct DayTopBar<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
     var body: some View {
-        HStack { leading; Spacer(minLength: 8); trailing.buttonStyle(TopBarActionStyle()) }
-            .dayText(.body).buttonStyle(.plain).frame(height: 56).padding(.horizontal, DayDesign.spacing)
+        HStack { leading; Spacer(minLength: 8); trailing }
+            .dayText(.body).buttonStyle(TopBarActionStyle()).frame(height: 56).padding(.horizontal, DayDesign.spacing)
             .background(DayDesign.canvas)
     }
 }

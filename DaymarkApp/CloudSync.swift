@@ -38,7 +38,7 @@ private struct SyncLedger: Codable {
 }
 
 private enum SyncError: LocalizedError {
-    case status(Int), storage, accountMismatch, invalidUsername, weakPassword, invalidSetupCode, setupClosed
+    case status(Int), storage, unavailableImage, accountMismatch, invalidUsername, weakPassword, invalidSetupCode, setupClosed
     var errorDescription: String? {
         switch self {
         case .invalidUsername: l("账号需为 3–40 个字母、数字、下划线或短横线。", "Use 3–40 letters, numbers, underscores or hyphens.")
@@ -49,6 +49,7 @@ private enum SyncError: LocalizedError {
         case .status(413): l("云端同步空间或单次上传大小已达上限。", "Cloud storage or the upload size limit was reached.")
         case .status(429): l("尝试次数过多，请稍后再试。", "Too many attempts. Try again later.")
         case .status: l("同步服务暂时无法完成请求。", "The sync service couldn't complete the request.")
+        case .unavailableImage: l("找不到可同步的图片。", "The image to sync is unavailable.")
         case .storage: l("无法读取或保存同步资料。", "Couldn't read or save sync data.")
         case .accountMismatch: l("此资料库已绑定另一账号，请使用原账号登录。", "This library is linked to another account. Sign in with the original account.")
         }
@@ -62,6 +63,7 @@ final class CloudSync {
     private(set) var error: String?
     private(set) var devices: [SyncDevice] = []
     private var ledger: SyncLedger?
+    private var libraryGeneration = UUID()
     private let folder: URL
     private let endpoint = URL(string: "https://daymark-sync.white-bright.workers.dev/v1/")!
     private let network = NWPathMonitor()
@@ -91,6 +93,15 @@ final class CloudSync {
         if let session = try? loadSession(), session.username == ledger?.owner { account = session }
     }
 
+    /// A missing file or recovered library is never evidence of explicit deletions.
+    func resetBaselineForRecovery() throws {
+        guard let ledger, ledger.merge.hasCloudHistory || ledger.inFlight != nil else { return }
+        let retained = folder.appendingPathComponent("before-cloud-recovery-\(UUID().uuidString).json")
+        try JSONEncoder().encode(ledger).write(to: retained, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try persist(SyncLedger(owner: ledger.owner))
+        libraryGeneration = UUID()
+    }
+
     func start(store: DayStore) {
         network.pathUpdateHandler = { [weak self, weak store] path in
             guard path.status == .satisfied else { return }
@@ -111,7 +122,7 @@ final class CloudSync {
 
     func pendingCount(_ store: DayStore) -> Int {
         guard let merge = ledger?.merge else { return 0 }
-        return merge.pending(local: store.snapshot.cloudValues(known: merge.known)).count
+        return merge.pending(local: store.snapshot.cloudValues(known: merge.known)).count + merge.rejectedCount
     }
 
     func signIn(username: String, password: String, setupCode: String? = nil, store: DayStore) async throws {
@@ -174,37 +185,55 @@ final class CloudSync {
     }
 
     func sync(_ store: DayStore) async {
-        guard let account, var state = ledger, !busy, store.canSave, store.unsavedEditors.isEmpty else { return }
+        guard let account, var state = ledger, !busy, store.canSync, store.openEditors.isEmpty else { return }
         busy = true
         error = nil
+        let generation = libraryGeneration
         defer { busy = false }
         do {
-            if let write = state.inFlight { try await send(write, state: &state, account: account) }
-            try await pull(store, state: &state, account: account)
-            let keys = state.merge.pending(local: store.snapshot.cloudValues(known: state.merge.known))
+            if let write = state.inFlight { try await send(write, state: &state, account: account, generation: generation) }
+            try await pull(store, state: &state, account: account, generation: generation)
+            let local = store.snapshot.cloudValues(known: state.merge.known)
+            state.merge.discardObsoleteRejections(local: local)
+            let keys = state.merge.pending(local: local)
             var oversizedImage = false
             for key in keys {
-                guard store.unsavedEditors.isEmpty else { break }
+                guard store.canSync, store.openEditors.isEmpty else { break }
                 let value = store.snapshot.cloudValue(for: key, known: state.merge.known[key]) ?? .deleted
                 if value == (state.merge.known[key]?.value ?? .deleted) { continue }
                 if let name = value.image {
                     do { try await upload(name, store: store, account: account) }
                     catch SyncError.status(413) { oversizedImage = true; continue }
+                    catch SyncError.unavailableImage {
+                        guard generation == libraryGeneration else { throw CancellationError() }
+                        state.merge.reject(key: key, value: value)
+                        try persist(state)
+                        continue
+                    }
                 }
+                guard generation == libraryGeneration else { throw CancellationError() }
                 let write = SyncWrite(key: key, base: state.merge.known[key]?.version ?? 0, op: UUID(), value: value)
                 state.inFlight = write
                 try persist(state)
-                try await send(write, state: &state, account: account)
+                try await send(write, state: &state, account: account, generation: generation)
             }
+            guard generation == libraryGeneration else { throw CancellationError() }
+            let current = store.snapshot.cloudValues(known: state.merge.known)
+            state.merge.discardObsoleteRejections(local: current)
             if oversizedImage {
                 error = SyncError.status(413).localizedDescription
                 schedule(store, seconds: 120)
+            } else if state.merge.rejectedCount > 0 {
+                error = l("部分记录留在本机。请检查内容或缩短过长的记录，再重新同步。", "Some records remain on this device. Review or shorten them, then sync again.")
+                schedule(store, seconds: 30)
             } else {
                 state.lastSuccess = Date()
-                try persist(state)
-                retryDelay = 5
-                schedule(store, seconds: pendingCount(store) > 0 ? 2 : 30)
+                schedule(store, seconds: state.merge.pending(local: current).isEmpty ? 30 : 2)
             }
+            try persist(state)
+            retryDelay = 5
+        } catch is CancellationError {
+            schedule(store, seconds: 0)
         } catch {
             record(error)
             let delay = retryDelay
@@ -213,7 +242,7 @@ final class CloudSync {
         }
     }
 
-    private func pull(_ store: DayStore, state: inout SyncLedger, account: CloudSession) async throws {
+    private func pull(_ store: DayStore, state: inout SyncLedger, account: CloudSession, generation: UUID) async throws {
         var more = true
         while more {
             let (data, _) = try await request("changes?after=\(state.merge.cursor)", account: account)
@@ -223,7 +252,8 @@ final class CloudSync {
                 if let name = change.value.image { try await download(name, store: store, account: account) }
             }
             // Re-read the local snapshot after network awaits so edits made during a download survive.
-            if !store.unsavedEditors.isEmpty { return }
+            guard generation == libraryGeneration else { throw CancellationError() }
+            if !store.canSync || !store.openEditors.isEmpty { throw CancellationError() }
             var incoming: [CloudChange] = []
             let local = store.snapshot.cloudValues(known: state.merge.known)
             for change in page.changes {
@@ -245,9 +275,22 @@ final class CloudSync {
         }
     }
 
-    private func send(_ write: SyncWrite, state: inout SyncLedger, account: CloudSession) async throws {
-        let payload = try JSONEncoder().encode(write)
-        let (data, status) = try await request("changes", method: "POST", body: payload, account: account, allowConflict: true)
+    private func send(_ write: SyncWrite, state: inout SyncLedger, account: CloudSession, generation: UUID) async throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let payload = try encoder.encode(write)
+        let data: Data
+        let status: Int
+        do {
+            (data, status) = try await request("changes", method: "POST", body: payload, account: account, allowConflict: true)
+        } catch SyncError.status(let code) where [400, 413, 422].contains(code) {
+            guard generation == libraryGeneration else { throw CancellationError() }
+            state.merge.reject(key: write.key, value: write.value)
+            state.inFlight = nil
+            try persist(state)
+            return
+        }
+        guard generation == libraryGeneration else { throw CancellationError() }
         let change = try JSONDecoder().decode(CloudChange.self, from: data)
         guard change.key == write.key else { throw SyncError.storage }
         state.merge.known[change.key] = change
@@ -258,13 +301,14 @@ final class CloudSync {
 
     func resolve(_ change: CloudChange, keepLocal: Bool, store: DayStore) async {
         guard let account, var state = ledger, state.merge.conflicts[change.key] == change,
-              !busy, store.unsavedEditors.isEmpty else { return }
+              !busy, store.canSync, store.openEditors.isEmpty else { return }
         busy = true
+        let generation = libraryGeneration
         defer { busy = false }
         do {
             if !keepLocal {
                 if let name = change.value.image { try await download(name, store: store, account: account) }
-                guard store.unsavedEditors.isEmpty else { return }
+                guard generation == libraryGeneration, store.canSync, store.openEditors.isEmpty else { return }
                 try store.applyCloudChanges([change])
             }
             state.merge.conflicts.removeValue(forKey: change.key)
@@ -300,22 +344,24 @@ final class CloudSync {
             do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             guard let self, let store, !Task.isCancelled else { return }
             self.scheduled = nil
-            if self.busy || !store.unsavedEditors.isEmpty { self.schedule(store, seconds: 5); return }
+            guard store.canSync else { return }
+            if self.busy || !store.openEditors.isEmpty { self.schedule(store, seconds: 5); return }
             await self.sync(store)
         }
     }
 
     private func upload(_ name: String, store: DayStore, account: CloudSession) async throws {
-        guard let url = store.imageURL(name) else { throw SyncError.storage }
+        guard let url = store.imageURL(name) else { throw SyncError.unavailableImage }
         let bytes = try await Task.detached(priority: .utility) { try Self.compressedImage(url) }.value
-        _ = try await request("images/\(name)", method: "PUT", body: bytes, account: account, mime: "image/jpeg")
+        do { _ = try await request("images/\(name)", method: "PUT", body: bytes, account: account, mime: "image/jpeg") }
+        catch SyncError.status(let code) where [400, 409, 422].contains(code) { throw SyncError.unavailableImage }
     }
 
     private nonisolated static func compressedImage(_ url: URL) throws -> Data {
-        let original = try Data(contentsOf: url)
+        guard let original = try? Data(contentsOf: url) else { throw SyncError.unavailableImage }
         if original.count <= imageLimit, original.starts(with: [255, 216, 255]) { return original }
         guard let source = CGImageSourceCreateWithData(original as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
-        else { throw SyncError.storage }
+        else { throw SyncError.unavailableImage }
         for size in [1280, 960, 640] {
             let options = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,

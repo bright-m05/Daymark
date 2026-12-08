@@ -77,7 +77,11 @@ struct CloudSyncSettings: View {
                     if cloud.busy { ProgressView() }
                     else { Image(systemName: "arrow.trianglehead.clockwise.rotate.90").foregroundStyle(DayDesign.accent) }
                 }
-            }.buttonStyle(.plain).disabled(cloud.busy)
+            }.buttonStyle(.plain).disabled(cloud.busy || !store.canSync)
+            if store.unresolvedStorageConflict {
+                Text(l("请先在小组件连接页选择要使用的本机资料。", "Choose your local library in widget connection settings to resume syncing."))
+                    .dayText(.caption).foregroundStyle(.secondary).padding(.bottom, 12)
+            }
             HStack {
                 if let date = cloud.lastSuccess {
                     Text(l("上次同步", "Last sync"))
@@ -102,9 +106,21 @@ struct CloudSyncSettings: View {
     private func description(_ value: CloudValue, summary: Bool = false) -> String {
         switch value {
         case .record(let record):
-            summary || record.note.isEmpty ? record.name : "\(record.name) · \(record.note.prefix(80))"
-        case .profile(let profile): l("个人资料 · \(profile.name)", "Profile · \(profile.name)")
-        case .order: l("日子顺序", "Day order")
+            if summary { return record.name }
+            let date = String(format: "%04d.%02d.%02d", record.date.year, record.date.month, record.date.day)
+            let time = record.time.map { String(format: " %02d:%02d", $0.hour, $0.minute) } ?? ""
+            let kind = record.kind == .countdown ? l("倒数日", "Countdown") : l("记录日", "Record")
+            let note = record.note.isEmpty ? "" : " · \(record.note.prefix(60))"
+            return "\(record.name) · \(kind) · \(date)\(time)\(note)"
+        case .profile(let profile):
+            if summary { return l("个人资料", "Profile") }
+            let avatar = profile.avatar == nil ? l("无头像", "No avatar") : l("有头像", "Has avatar")
+            return "\(profile.name) · \(avatar)"
+        case .order(let order):
+            if summary { return l("日子顺序", "Day order") }
+            let names = Dictionary(uniqueKeysWithValues: store.snapshot.events.map { ($0.id, $0.name) })
+            let first = order.ids.prefix(4).compactMap { names[$0] }.joined(separator: " → ")
+            return first.isEmpty ? l("\(order.ids.count) 个日子", "\(order.ids.count) days") : first
         case .deleted: l("已删除", "Deleted")
         }
     }

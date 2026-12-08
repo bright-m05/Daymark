@@ -61,3 +61,19 @@ import Foundation
     try snapshot.applyCloud([incoming])
     #expect(snapshot.events.map(\.id) == [b.id, a.id, c.id])
 }
+
+
+@Test func rejectedWriteDoesNotBlockOtherRecordsAndCanRetryAfterEdit() throws {
+    let next = DayRecord(name: "Next", kind: .record, date: CivilDate(year: 2026, month: 12, day: 8))
+    let nextKey = next.id.uuidString.lowercased()
+    let longProfile = CloudValue.profile(.init(name: "Blocked", avatar: nil))
+    let editedProfile = CloudValue.profile(.init(name: "Edited", avatar: nil))
+    var state = CloudMergeState()
+    state.reject(key: "profile", value: longProfile)
+    let bytes = try JSONEncoder().encode(state)
+    var restored = try JSONDecoder().decode(CloudMergeState.self, from: bytes)
+    #expect(restored.pending(local: ["profile": longProfile, nextKey: .record(next)]) == [nextKey])
+    restored.discardObsoleteRejections(local: ["profile": editedProfile, nextKey: .record(next)])
+    #expect(restored.rejectedCount == 0)
+    #expect(Set(restored.pending(local: ["profile": editedProfile, nextKey: .record(next)])) == ["profile", nextKey])
+}
