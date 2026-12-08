@@ -5,6 +5,7 @@ struct SharingStatusView: View {
     @Bindable var store: DayStore
     @State private var resolving = false
     @State private var profileRoute: WidgetProfileRoute?
+    @State private var showsConnectionDetails = false
     var body: some View {
         Group {
             ScrollView {
@@ -75,14 +76,26 @@ struct SharingStatusView: View {
                     Text(l("在桌面编辑时选择“已保存的小组件”，即可使用它的日子和显示方式；也可以直接选择日子和时间显示方式。点击小组件进入日子详情，未设置日子时进入小组件设置。", "Choose a saved widget in the Home Screen editor to use its day and time format, or select a day and format directly. Tap to open the day; an empty widget opens widget settings.")).dayText(.caption).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
                     if let issue = store.access.issue { Text(issue).dayText(.caption).foregroundStyle(.secondary) }
-                    DisclosureGroup(l("连接详情", "Connection details")) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            if let group = store.access.groupID { Text(group).textSelection(.enabled) }
-                            Text(l("保存版本：", "Saved revision: ") + String(store.snapshot.revision.uuidString.prefix(8)))
-                            if let receipt = store.receipt { Text(l("小组件读取：", "Widget read: ") + String(receipt.revision.uuidString.prefix(8))) }
-                            Text(l("SideStore 安装时保留小组件扩展。续签和更新请覆盖安装，不要先卸载。", "Keep the widget extension when installing with SideStore. Renew or update in place without uninstalling."))
-                        }.dayText(.caption).foregroundStyle(.secondary).padding(.top, 12).frame(maxWidth: .infinity, alignment: .leading)
-                    }.dayText(.secondary).accessibilityIdentifier("widget-connection-details")
+                    PaperGroup {
+                        Button { showsConnectionDetails.toggle() } label: {
+                            SettingsRow(title: l("连接详情", "Connection details")) {
+                                Image(systemName: showsConnectionDetails ? "chevron.up" : "chevron.down")
+                                    .foregroundStyle(DayDesign.accent).accessibilityHidden(true)
+                            }
+                        }.buttonStyle(.plain).accessibilityIdentifier("widget-connection-details")
+                            .accessibilityValue(showsConnectionDetails ? l("已展开", "Expanded") : l("已折叠", "Collapsed"))
+                        if showsConnectionDetails {
+                            Hairline()
+                            VStack(alignment: .leading, spacing: 12) {
+                                if let group = store.access.groupID { Text(group).textSelection(.enabled) }
+                                Text(l("保存版本：", "Saved revision: ") + String(store.snapshot.revision.uuidString.prefix(8)))
+                                    .accessibilityIdentifier("widget-connection-revision")
+                                if let receipt = store.receipt { Text(l("小组件读取：", "Widget read: ") + String(receipt.revision.uuidString.prefix(8))) }
+                                Text(l("SideStore 安装时保留小组件扩展。续签和更新请覆盖安装，不要先卸载。", "Keep the widget extension when installing with SideStore. Renew or update in place without uninstalling."))
+                            }.dayText(.caption).foregroundStyle(DayDesign.secondaryInk)
+                                .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
                 }.padding(DayDesign.spacing)
             }
         } .sheet(isPresented: $resolving) {

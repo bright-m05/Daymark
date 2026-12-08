@@ -431,9 +431,10 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertEqual(detailed.value as? String, "0")
         capture("37-widget-configuration-relaunch")
         app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "back", "小组件")).firstMatch.tap()
-        let connection = app.descendants(matching: .any).matching(identifier: "widget-connection-details").firstMatch
+        let connection = app.buttons["widget-connection-details"]
         reveal(connection)
         connection.tap()
+        XCTAssertTrue(app.staticTexts["widget-connection-revision"].waitForExistence(timeout: 5))
         app.swipeUp()
         capture("38-sharing-connection-details")
     }
@@ -552,7 +553,9 @@ final class DaymarkUITests: XCTestCase {
         renderedDay.tap()
         XCTAssertTrue(app.buttons["save-day"].waitForExistence(timeout: 15), "Countdown widget tap must open its editor directly")
         XCTAssertEqual(app.state, .runningForeground)
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "calendar-book").firstMatch.label.contains(name), "The widget must open its own day")
+        let openedName = app.textFields["day-name"]
+        XCTAssertTrue(openedName.waitForExistence(timeout: 5))
+        XCTAssertEqual(openedName.value as? String, name, "The widget must open its own day")
         capture("widgetkit-tap-day-detail")
         completed = true
     }

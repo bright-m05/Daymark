@@ -8,6 +8,7 @@ func l(_ chinese: String, _ english: String, language: AppLanguage? = nil) -> St
 }
 enum DayDesign {
     static let ink = adaptive(0x191919, 0xF5F4EF)
+    static let secondaryInk = adaptive(0x68686C, 0xA7A7AC)
     static let onInk = adaptive(0xFFFFFF, 0x151515)
     static let accentSolid = Color(hex: "6265AE")
     static let accent = adaptive(0x6265AE, 0xB1AFF8)
@@ -161,7 +162,7 @@ struct DayEmptyState: View {
                 .accessibilityHidden(true)
             Text(title).dayText(.title)
             Text(message)
-                .dayText(.secondary).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .dayText(.secondary).foregroundStyle(DayDesign.secondaryInk).multilineTextAlignment(.center)
         }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
