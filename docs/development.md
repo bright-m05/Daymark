@@ -212,3 +212,9 @@ Plan: implementation-plan.md
 - Source `02ccd16`: a Home Screen time-format selection applies to the widget instance, including instances using a saved profile. The default follows the profile or the legacy direct-day format. Dates without a saved time still show day counts.
 - Build 48104078175 passed 53 core tests. The IPA's App Intents metadata lists the new format parameter and retains the legacy switch for migration. The iPhone simulator passed widget configuration, Home Screen installation and draft protection in run 48104077740. Physical-device settings migration was not tested.
 - Archived and published `Daymark-1.7.4-42.ipa`. GitHub, Gitee and Cloudflare verified SHA-256 `dd72c9d69dda6834f9daf8aad8ce6c6ab42f63616d31ccd656ed0eac10b6597e`.
+
+## 2026-12-09 — 1.7.5 (43)
+
+- Source `edc3fec`: full-time widgets use half-cell spacing between pixel digits and a smaller gap next to unit labels. The same glyph width drives layout and drawing, and the size stays stable across clock digit boundaries.
+- Native build 48113777153 passed. Shared calendar acceptance on the iPhone simulator passed in run 48113775589. Inspected the rendered single-digit and two-digit hours and compared the single-digit example with 1.7.3. Physical-device WidgetKit display was not tested.
+- Archived and published `Daymark-1.7.5-43.ipa`. The three anonymous downloads matched SHA-256 `e9ac45ca8091dc2f31e061b69d1977c2ce0832999592c0f580f4a2cd389ae4ee`.
