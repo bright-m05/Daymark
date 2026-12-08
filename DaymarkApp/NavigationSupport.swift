@@ -268,10 +268,9 @@ struct NavigationReturnAction {
             return true
         }
     }
-    init<Item: Identifiable>(item: Binding<Item?>) {
-        let expectedID = item.wrappedValue?.id
+    init<Item: Identifiable>(item: Binding<Item?>, expectedID: Item.ID) {
         commit = {
-            guard let expectedID, item.wrappedValue?.id == expectedID else { return false }
+            guard item.wrappedValue?.id == expectedID else { return false }
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
             item.transaction(transaction).wrappedValue = nil
@@ -363,7 +362,15 @@ struct SecondaryScreen<Trailing: View, Content: View>: View {
     }
     private func commitReturn() {
         if let navigationReturn {
-            guard navigationReturn.perform() else { return }
+            if !navigationReturn.perform() {
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    progress = 0
+                    tracking = false
+                    settling = false
+                }
+            }
         } else {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true

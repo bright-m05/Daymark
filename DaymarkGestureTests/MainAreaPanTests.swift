@@ -55,14 +55,15 @@ final class MainAreaPanTests: XCTestCase {
 
     func testSheetReturnClearsOnlyItsOwnPresentationWithoutAnimation() {
         struct Item: Identifiable { let id: Int }
-        var current: Item? = Item(id: 1)
+        var current: Item? = nil
         var writes = 0
         let item = Binding<Item?>(get: { current }, set: { value, transaction in
             XCTAssertTrue(transaction.disablesAnimations)
             XCTAssertNil(transaction.animation)
             writes += 1; current = value
         })
-        let action = NavigationReturnAction(item: item)
+        let action = NavigationReturnAction(item: item, expectedID: 1)
+        current = Item(id: 1)
         XCTAssertTrue(action.perform())
         XCTAssertNil(current)
         XCTAssertFalse(action.perform())

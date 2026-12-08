@@ -431,6 +431,7 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertEqual(detailed.value as? String, "0")
         capture("37-widget-configuration-relaunch")
         app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "back", "小组件")).firstMatch.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Returning must dismiss the configuration sheet")
         let connection = app.buttons["widget-connection-details"]
         reveal(connection)
         connection.tap()

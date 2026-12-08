@@ -105,7 +105,7 @@ struct SharingStatusView: View {
         }
         .sheet(item: $profileRoute) { route in
             WidgetProfileEditor(store: store, existing: route.existing).id(route.id)
-                .environment(\.navigationReturn, NavigationReturnAction(item: $profileRoute))
+                .environment(\.navigationReturn, NavigationReturnAction(item: $profileRoute, expectedID: route.id))
         }
     }
     private var defaultDay: DayRecord? {
