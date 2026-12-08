@@ -1,5 +1,7 @@
 name: Preview Daymark on iPhone Simulator
 on:
+  push:
+    branches: ['codex/qa/**']
   workflow_dispatch:
     inputs:
       scope:
