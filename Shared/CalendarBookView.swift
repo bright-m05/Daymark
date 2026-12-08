@@ -124,11 +124,14 @@ struct CalendarBookView: View {
         let minutes = String(value.totalMinutes % 60)
         let unitWidth: CGFloat = 14
         let gap: CGFloat = 3
-        let hoursWidth = numberWidth(hours, height: height, fixedWidgetSlot: true)
-        let minutesWidth = numberWidth(minutes, height: height, fixedWidgetSlot: true)
+        let hoursWidth = numberWidth(hours, height: height)
+        let minutesWidth = numberWidth(minutes, height: height)
         let naturalWidth = timeWidth(value, height: height)
+        // Fit the widget's longest clock display without placing empty slots between its numbers.
+        let fittingWidth = density == .widget && precise
+            ? timeWidth(value, height: height, reserveClockWidth: true) : naturalWidth
         return GeometryReader { geometry in
-            let scale = min(1, max(0, geometry.size.width) / naturalWidth)
+            let scale = min(1, max(0, geometry.size.width) / fittingWidth)
             let tailWidth = hoursWidth + minutesWidth + unitWidth * 2 + gap * 4
             HStack(alignment: .lastTextBaseline, spacing: 0) {
                 durationNumber(precise ? days : value.days, height: height * scale)
@@ -137,9 +140,9 @@ struct CalendarBookView: View {
                 // Keep these views alive: reveal them by width, never opacity.
                 HStack(alignment: .lastTextBaseline, spacing: gap * scale) {
                     Spacer().frame(width: 0)
-                    durationNumber(hours, height: height * scale, fixedWidgetSlot: true)
+                    durationNumber(hours, height: height * scale)
                     durationUnit(text("时", "h"), width: unitWidth * scale, scale: scale)
-                    durationNumber(minutes, height: height * scale, fixedWidgetSlot: true)
+                    durationNumber(minutes, height: height * scale)
                     durationUnit(text("分", "m"), width: unitWidth * scale, scale: scale)
                 }
                 .frame(width: tailWidth * scale, alignment: .trailing)
@@ -153,19 +156,18 @@ struct CalendarBookView: View {
             .animation(numberAnimation, value: value.totalMinutes)
         }.frame(height: height)
     }
-    private func timeWidth(_ value: DayValue, height: CGFloat) -> CGFloat {
+    private func timeWidth(_ value: DayValue, height: CGFloat, reserveClockWidth: Bool = false) -> CGFloat {
         if value.state == .today { return density == .regular ? 150 : 110 }
         if !precise { return numberWidth(value.days, height: height) + 14 + 3 }
         let days = numberWidth(String(value.totalMinutes / 1440), height: height)
-        let hours = numberWidth(String(value.totalMinutes % 1440 / 60), height: height, fixedWidgetSlot: true)
-        let minutes = numberWidth(String(value.totalMinutes % 60), height: height, fixedWidgetSlot: true)
+        let hours = numberWidth(reserveClockWidth ? "00" : String(value.totalMinutes % 1440 / 60), height: height)
+        let minutes = numberWidth(reserveClockWidth ? "00" : String(value.totalMinutes % 60), height: height)
         return days + hours + minutes + 14 * 3 + 3 * 5
     }
-    @ViewBuilder private func durationNumber(_ number: String, height: CGFloat, fixedWidgetSlot: Bool = false) -> some View {
+    @ViewBuilder private func durationNumber(_ number: String, height: CGFloat) -> some View {
         if density == .widget {
             PixelDayNumber(text: number).fill(ink)
                 .frame(width: numberWidth(number, height: height), height: height)
-                .frame(width: numberWidth(number, height: height, fixedWidgetSlot: fixedWidgetSlot), alignment: .trailing)
                 .transition(.identity)
                 .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
         } else {
@@ -178,10 +180,8 @@ struct CalendarBookView: View {
         Text(unit).font(.system(size: 12 * scale)).lineLimit(1).contentTransition(.identity)
             .frame(width: width, alignment: .leading)
     }
-    private func numberWidth(_ number: String, height: CGFloat, fixedWidgetSlot: Bool = false) -> CGFloat {
-        // Reserve room for two digits in widget hours/minutes, without adding a visible zero.
-        let text = density == .widget && fixedWidgetSlot ? "00" : number
-        return CGFloat(text.reduce(0) { $0 + ($1 == "." ? 2 : 6) } - 1) * height / 7
+    private func numberWidth(_ number: String, height: CGFloat) -> CGFloat {
+        CGFloat(number.reduce(0) { $0 + ($1 == "." ? 2 : 6) } - 1) * height / 7
     }
     private var dateLabel: String {
         let d = day.date
