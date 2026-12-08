@@ -38,9 +38,13 @@ private struct SyncLedger: Codable {
 }
 
 private enum SyncError: LocalizedError {
-    case status(Int), storage, accountMismatch
+    case status(Int), storage, accountMismatch, invalidUsername, weakPassword, invalidSetupCode, setupClosed
     var errorDescription: String? {
         switch self {
+        case .invalidUsername: l("账号需为 3–40 个字母、数字、下划线或短横线。", "Use 3–40 letters, numbers, underscores or hyphens.")
+        case .weakPassword: l("新密码至少需要 12 个字符。", "Use at least 12 characters for the new password.")
+        case .invalidSetupCode: l("设置码不正确或已过期。", "The setup code is incorrect or expired.")
+        case .setupClosed: l("首个账号已经创建，请用账号和密码登录。", "The first account already exists. Sign in with its username and password.")
         case .status(401): l("账号或密码有误，或登录已失效。", "Incorrect credentials or expired session.")
         case .status(413): l("云端同步空间或单次上传大小已达上限。", "Cloud storage or the upload size limit was reached.")
         case .status(429): l("尝试次数过多，请稍后再试。", "Too many attempts. Try again later.")
@@ -110,18 +114,35 @@ final class CloudSync {
         return merge.pending(local: store.snapshot.cloudValues(known: merge.known)).count
     }
 
-    func signIn(username: String, password: String, store: DayStore) async throws {
+    func signIn(username: String, password: String, setupCode: String? = nil, store: DayStore) async throws {
         guard !busy, account == nil else { return }
         let name = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard name.range(of: #"^[a-z0-9_-]{3,40}$"#, options: .regularExpression) != nil else { throw SyncError.invalidUsername }
+        if setupCode != nil, password.count < 12 { throw SyncError.weakPassword }
         if let ledger, ledger.owner != name { throw SyncError.accountMismatch }
         guard ledger != nil || !FileManager.default.fileExists(atPath: ledgerURL.path) else { throw SyncError.storage }
         busy = true
         defer { busy = false }
-        struct Credentials: Encodable { let username: String; let proof: String; let device: String }
+        struct Credentials: Encodable { let username: String; let proof: String; let device: String; var invite: String? }
         let proof = try await Task.detached(priority: .utility) {
             try Self.passwordProof(password: password, username: name)
         }.value
-        let data = try JSONEncoder().encode(Credentials(username: name, proof: proof, device: UIDevice.current.name))
+        var credentials = Credentials(username: name, proof: proof, device: String(UIDevice.current.name.prefix(64)), invite: nil)
+        if let setupCode {
+            credentials.invite = setupCode.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard credentials.invite?.range(of: #"^[A-Za-z0-9_-]{32}$"#, options: .regularExpression) != nil else {
+                throw SyncError.invalidSetupCode
+            }
+            do {
+                _ = try await request("setup", method: "POST", body: JSONEncoder().encode(credentials))
+            } catch SyncError.status(401) {
+                throw SyncError.invalidSetupCode
+            } catch SyncError.status(409) {
+                throw SyncError.setupClosed
+            }
+            credentials.invite = nil
+        }
+        let data = try JSONEncoder().encode(credentials)
         let (response, _) = try await request("login", method: "POST", body: data)
         let session = try JSONDecoder().decode(CloudSession.self, from: response)
         guard name == session.username else { throw SyncError.storage }
@@ -161,20 +182,29 @@ final class CloudSync {
             if let write = state.inFlight { try await send(write, state: &state, account: account) }
             try await pull(store, state: &state, account: account)
             let keys = state.merge.pending(local: store.snapshot.cloudValues(known: state.merge.known))
+            var oversizedImage = false
             for key in keys {
                 guard store.unsavedEditors.isEmpty else { break }
                 let value = store.snapshot.cloudValue(for: key, known: state.merge.known[key]) ?? .deleted
                 if value == (state.merge.known[key]?.value ?? .deleted) { continue }
-                if let name = value.image { try await upload(name, store: store, account: account) }
+                if let name = value.image {
+                    do { try await upload(name, store: store, account: account) }
+                    catch SyncError.status(413) { oversizedImage = true; continue }
+                }
                 let write = SyncWrite(key: key, base: state.merge.known[key]?.version ?? 0, op: UUID(), value: value)
                 state.inFlight = write
                 try persist(state)
                 try await send(write, state: &state, account: account)
             }
-            state.lastSuccess = Date()
-            try persist(state)
-            retryDelay = 5
-            schedule(store, seconds: pendingCount(store) > 0 ? 2 : 30)
+            if oversizedImage {
+                error = SyncError.status(413).localizedDescription
+                schedule(store, seconds: 120)
+            } else {
+                state.lastSuccess = Date()
+                try persist(state)
+                retryDelay = 5
+                schedule(store, seconds: pendingCount(store) > 0 ? 2 : 30)
+            }
         } catch {
             record(error)
             let delay = retryDelay

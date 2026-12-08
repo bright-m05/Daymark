@@ -56,16 +56,44 @@ async function allowLogin(db, names, now) {
   return ip.results[0].attempts <= 30 && account.results[0].attempts <= 12;
 }
 
-async function login(req, db) {
-  const data = await body(req, 4096);
+function loginFields(data) {
   const username = typeof data.username === 'string' ? data.username.trim().toLowerCase() : '';
   if (!accountName.test(username) || typeof data.proof !== 'string' || !/^[a-f0-9]{64}$/.test(data.proof) ||
-      typeof data.device !== 'string' || !data.device.trim() || data.device.length > 80) return failure(400, 'credentials');
+      typeof data.device !== 'string' || !data.device.trim() || data.device.length > 80) return null;
+  return { username, proof: data.proof, device: data.device };
+}
+
+async function setup(req, env) {
+  const data = await body(req, 4096);
+  const fields = loginFields(data);
+  if (!fields || typeof data.invite !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(data.invite)) {
+    return failure(400, 'setup_fields');
+  }
+  if (!/^[a-f0-9]{64}$/.test(env.OWNER_INVITE_HASH ?? '') ||
+      !(Number(env.OWNER_INVITE_EXPIRES) > Date.now() / 1000) ||
+      !equalHash(await digest(data.invite), env.OWNER_INVITE_HASH)) return failure(401, 'setup_code');
+  if (data.check === true) {
+    const alreadyCreated = await env.DB.prepare('SELECT 1 FROM accounts LIMIT 1').first();
+    return alreadyCreated ? failure(409, 'setup_closed') : json({ setupAvailable: true });
+  }
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const hash = await passwordHash(fields.proof, salt);
+  const result = await env.DB.prepare(`
+    INSERT INTO accounts(username, salt, password_hash)
+    SELECT ?, ?, ? WHERE NOT EXISTS(SELECT 1 FROM accounts LIMIT 1)
+  `).bind(fields.username, salt, hash).run();
+  return result.meta.changes ? json({ created: true }, 201) : failure(409, 'setup_closed');
+}
+
+async function login(req, db) {
+  const fields = loginFields(await body(req, 4096));
+  if (!fields) return failure(400, 'credentials');
+  const { username, proof, device } = fields;
   const now = Math.floor(Date.now() / 1000);
   const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
   if (!await allowLogin(db, ['ip:' + ip, 'account:' + username], now)) return failure(429, 'rate_limited');
   const account = await db.prepare('SELECT salt, password_hash FROM accounts WHERE username = ?').bind(username).first();
-  const hash = await passwordHash(data.proof, account?.salt ?? '00'.repeat(16));
+  const hash = await passwordHash(proof, account?.salt ?? '00'.repeat(16));
   if (!equalHash(hash, account?.password_hash ?? '00'.repeat(32)) || !account) return failure(401, 'credentials');
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const deviceID = crypto.randomUUID();
@@ -73,7 +101,7 @@ async function login(req, db) {
     db.prepare('DELETE FROM sessions WHERE expires <= ?').bind(now),
     db.prepare(`INSERT INTO sessions
       SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS(SELECT 1 FROM accounts WHERE username = ? AND password_hash = ?)`)
-      .bind(await digest(token), deviceID, username, data.device, hash, now + 30 * 86400, username, hash)
+      .bind(await digest(token), deviceID, username, device, hash, now + 30 * 86400, username, hash)
   ]);
   if (!inserted.meta.changes) return failure(401, 'credentials');
   return json({ username, deviceID, token });
@@ -179,6 +207,7 @@ export default {
         await env.DB.prepare('SELECT 1 FROM accounts LIMIT 1').first();
         return json({ ok: true, protocol: 1 });
       }
+      if (path === '/v1/setup' && req.method === 'POST') return await setup(req, env);
       if (path === '/v1/login' && req.method === 'POST') return await login(req, env.DB);
       const session = await authenticate(req, env.DB);
       if (!session) return failure(401, 'session');

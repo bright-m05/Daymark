@@ -3,6 +3,7 @@ import DaymarkCore
 
 struct CloudSyncSettings: View {
     let store: DayStore
+    let openLogin: () -> Void
     @State private var deviceToRevoke: SyncDevice?
     @State private var conflict: CloudChange?
     @State private var showConflict = false
@@ -38,6 +39,9 @@ struct CloudSyncSettings: View {
                 }.dayText(.body).padding(.vertical, 16)
                     .task(id: account.deviceID) { await cloud.loadDevices() }
             } else {
+                Button(action: openLogin) {
+                    SettingsRow(title: l("登录账号", "Sign in")) { RowChevron() }
+                }.buttonStyle(.plain).accessibilityIdentifier("sync-sign-in")
                 Text(l("登录账号后可在多台设备同步。当前资料保存在本机。", "Sign in to sync across devices. Your library is available on this device."))
                     .dayText(.caption).foregroundStyle(.secondary).padding(.vertical, 16)
             }

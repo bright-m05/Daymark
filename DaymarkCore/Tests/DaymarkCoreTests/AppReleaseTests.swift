@@ -130,3 +130,18 @@ private func release(tag: String = "v1.7.0", draft: Bool = false, prerelease: Bo
     let parsed = try JSONDecoder().decode(AppRelease.self, from: JSONSerialization.data(withJSONObject: payload))
     #expect(try parsed.update(after: "1.6.0")?.notes.count == 600)
 }
+
+
+@Test func staleOrUnavailableUpdateSourcesDoNotHideTheNewestRelease() async throws {
+    let github = AppRelease.latestURL
+    let gitee = AppRelease.domesticLatestURL
+    let mirror = AppRelease.mirrorLatestURL
+    let stale = try release(tag: "v1.6.18").update(after: "1.6.18")
+    let update = try release().update(after: "1.6.18")
+    let newest = try await AppUpdate.latest(from: [github, gitee, mirror]) { source in
+        if source == github { return stale }
+        if source == gitee { throw URLError(.timedOut) }
+        return update
+    }
+    #expect(newest?.version == "1.7.0")
+}

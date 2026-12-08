@@ -12,6 +12,15 @@ existing private credentials file or the process environment. The script can als
 use the existing Cloudflare token if it has those permissions. It never prints credentials.
 The iOS endpoint expects `daymark-sync.white-bright.workers.dev`.
 
+For an already initialized D1 database, `deploy --existing-database UUID`
+uses the existing Workers deployment credential and binding without needing D1
+API write permission. Add `--invite-file` with a private path outside Git to
+enable creating the first account in the app. The code expires seven days
+after provisioning, and account creation closes the setup route even if the
+code has not expired. In Daymark open **Data sync → Sign in → Set up the first
+account**. Enter the code and choose a username and password. On later devices,
+sign in directly with the same username and password.
+
 `python3 sync/manage.py create USERNAME` creates a user. The password is entered
 interactively without echo. The iOS app derives a login credential with PBKDF2-SHA256
 (600,000 rounds) off its UI thread. The Worker stores only a separately salted

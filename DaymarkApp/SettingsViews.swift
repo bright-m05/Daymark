@@ -199,6 +199,7 @@ struct BackupDocument: FileDocument {
 }
 struct BackupView: View {
     @Bindable var store: DayStore
+    let openLogin: () -> Void
     @State private var exporting = false
     @State private var importing = false
     @State private var document: BackupDocument?
@@ -213,7 +214,7 @@ struct BackupView: View {
                         Text(l("数据同步", "Data sync")).font(.title2.weight(.semibold))
                         Text(l("保存一份完整记录。\n换了设备，日子也不会丢。", "Keep a complete copy.\nBring your days to a new device.")).dayText(.secondary).foregroundStyle(.secondary)
                     }.padding(.top, 20)
-                    CloudSyncSettings(store: store)
+                    CloudSyncSettings(store: store, openLogin: openLogin)
                     PaperGroup {
                         GroupCaption(l("本机资料", "Local library"))
                         Text(l("\(store.snapshot.events.count) 个日子 · \(store.snapshot.events.reduce(0) { $0 + $1.chapters.count }) 个子日历", "\(store.snapshot.events.count) days · \(store.snapshot.events.reduce(0) { $0 + $1.chapters.count }) chapters"))

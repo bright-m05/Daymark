@@ -5,6 +5,8 @@ struct LoginView: View {
     let continueAsGuest: () -> Void
     @State private var account = ""
     @State private var password = ""
+    @State private var setupCode = ""
+    @State private var settingUp = false
     @State private var confirmingSync = false
     @State private var error: String?
     @FocusState private var focused: Bool
@@ -22,11 +24,25 @@ struct LoginView: View {
                     Hairline()
                     SecureField(l("密码", "Password"), text: $password).textContentType(.password).focused($focused)
                         .dayText(.body).frame(minHeight: DayDesign.rowHeight).accessibilityIdentifier("login-password")
+                    if settingUp {
+                        Hairline()
+                        SecureField(l("一次性设置码", "One-time setup code"), text: $setupCode)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().focused($focused)
+                            .dayText(.body).frame(minHeight: DayDesign.rowHeight).accessibilityIdentifier("login-setup-code")
+                    }
                 }
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(l("如需账号，请联系管理员", "Contact the administrator for an account")).dayText(.caption).foregroundStyle(.secondary)
-                        Link(l("联系管理员", "Contact administrator"), destination: URL(string: "mailto:example@example.com")!).dayText(.caption)
+                        if store.cloud.needsFirstSyncConfirmation {
+                            Button {
+                                settingUp.toggle()
+                                setupCode = ""
+                                error = nil
+                            } label: {
+                                Text(settingUp ? l("已有账号，返回登录", "Sign in to an existing account") : l("使用设置码创建首个账号", "Set up the first account"))
+                                    .dayText(.caption).foregroundStyle(DayDesign.accent)
+                            }.buttonStyle(.plain).disabled(store.cloud.busy)
+                        }
                     }
                     Spacer(minLength: 12)
                     Button {
@@ -37,7 +53,7 @@ struct LoginView: View {
                         Image(systemName: "arrow.right").font(.system(size: 22)).foregroundStyle(DayDesign.onInk)
                             .frame(width: 56, height: 56).background(DayDesign.ink, in: Circle())
                             .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
-                    }.buttonStyle(.plain).disabled(store.cloud.busy || account.isEmpty || password.isEmpty).accessibilityLabel(l("登录", "Sign in")).accessibilityIdentifier("sign-in")
+                    }.buttonStyle(.plain).disabled(store.cloud.busy || account.isEmpty || password.isEmpty || (settingUp && setupCode.isEmpty)).accessibilityLabel(settingUp ? l("创建账号", "Create account") : l("登录", "Sign in")).accessibilityIdentifier("sign-in")
                 }
                 Button { focused = false; password = ""; continueAsGuest() } label: {
                     HStack { Text(l("以游客身份继续", "Continue as guest")); Spacer(); RowChevron() }
@@ -59,11 +75,13 @@ struct LoginView: View {
 
     private func signIn() {
         let entered = password
+        let code = settingUp ? setupCode : nil
         password = ""
+        setupCode = ""
         error = nil
         Task {
             do {
-                try await store.cloud.signIn(username: account, password: entered, store: store)
+                try await store.cloud.signIn(username: account, password: entered, setupCode: code, store: store)
                 continueAsGuest()
             } catch {
                 self.error = error.localizedDescription

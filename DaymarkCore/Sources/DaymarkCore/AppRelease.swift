@@ -33,6 +33,30 @@ public struct AppUpdate: Equatable, Sendable {
     public let primaryDownloadURL: URL
     public let domesticDownloadURL: URL
     public let backupDownloadURL: URL
+    /// A stale successful mirror cannot hide a newer stable release on another source.
+    public static func latest(from urls: [URL], load: @escaping @Sendable (URL) async throws -> AppUpdate?) async throws -> AppUpdate? {
+        let responses = await withTaskGroup(of: (Int, AppUpdate?)?.self) { group in
+            for (index, url) in urls.enumerated() {
+                group.addTask {
+                    do { return (index, try await load(url)) }
+                    catch { return nil }
+                }
+            }
+            var collected: [(Int, AppUpdate?)] = []
+            for await response in group {
+                if let response { collected.append(response) }
+            }
+            return collected.sorted { $0.0 < $1.0 }
+        }
+        guard !responses.isEmpty else { throw URLError(.badServerResponse) }
+        var newest: (update: AppUpdate, version: AppVersion)?
+        for (_, update) in responses {
+            guard let update, let version = try? AppVersion(update.version) else { continue }
+            if newest.map({ version > $0.version }) ?? true { newest = (update, version) }
+        }
+        return newest?.update
+    }
+
     /// Probe independent routes together; failures do not hide another route's success.
     public static func firstReachable(_ urls: [URL], probe: @escaping @Sendable (URL) async -> Bool) async -> URL? {
         await withTaskGroup(of: URL?.self) { group in

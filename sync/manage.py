@@ -10,6 +10,8 @@ import re
 import secrets
 import subprocess
 import tempfile
+import time
+import uuid
 import urllib.error
 import urllib.request
 
@@ -51,7 +53,11 @@ def main():
     parser.add_argument('action', choices=['deploy', 'create', 'reset', 'prepare-account'])
     parser.add_argument('username', nargs='?')
     parser.add_argument('--sql-file', type=Path)
+    parser.add_argument('--existing-database', type=uuid.UUID, help='Deploy against an initialized D1 database')
+    parser.add_argument('--invite-file', type=Path, help='Store the first-account setup code in a private file')
     args = parser.parse_args()
+    if args.action != 'deploy' and (args.existing_database or args.invite_file):
+        parser.error('Database and invite options are only for deploy')
     username = (args.username or '').strip().lower()
     if args.action != 'deploy' and not re.fullmatch('[a-z0-9_-]{3,40}', username):
         parser.error('Enter a username with 3–40 letters, numbers, underscores or hyphens')
@@ -72,13 +78,17 @@ def main():
     def cf(path, method='GET', payload=None):
         return request(account, token, path, method, payload)
 
-    databases = cf('d1/database?name=' + NAME)
-    database = next((db for db in databases if db['name'] == NAME), None)
-    if args.action == 'deploy' and not database:
-        database = cf('d1/database', 'POST', {'name': NAME})
-    if not database:
-        raise SystemExit('Deploy the sync service first')
-    database_id = database['uuid']
+    initialize = args.existing_database is None
+    if initialize:
+        databases = cf('d1/database?name=' + NAME)
+        database = next((db for db in databases if db['name'] == NAME), None)
+        if args.action == 'deploy' and not database:
+            database = cf('d1/database', 'POST', {'name': NAME})
+        if not database:
+            raise SystemExit('Deploy the sync service first')
+        database_id = database['uuid']
+    else:
+        database_id = str(args.existing_database)
 
     def sql(statement, params=None):
         values = cf(f'd1/database/{database_id}/query', 'POST', {'sql': statement, 'params': params or []})
@@ -87,21 +97,40 @@ def main():
         return values
 
     if args.action == 'deploy':
-        for statement in (ROOT / 'schema.sql').read_text().split(';'):
-            if statement.strip():
-                sql(statement)
+        if initialize:
+            for statement in (ROOT / 'schema.sql').read_text().split(';'):
+                if statement.strip():
+                    sql(statement)
         config = {
             'name': NAME, 'main': str(ROOT / 'worker.mjs'), 'compatibility_date': '2026-11-01',
             'workers_dev': True, 'preview_urls': False, 'observability': {'enabled': False},
             'd1_databases': [{'binding': 'DB', 'database_name': NAME, 'database_id': database_id}],
         }
+        if args.invite_file:
+            if not args.invite_file.exists():
+                with os.fdopen(os.open(args.invite_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as file:
+                    file.write(secrets.token_urlsafe(24) + '\n')
+            if args.invite_file.is_symlink() or args.invite_file.stat().st_mode & 0o077:
+                raise SystemExit('Setup code file must be private (0600)')
+            code = args.invite_file.read_text().strip()
+            if not re.fullmatch('[A-Za-z0-9_-]{32}', code):
+                raise SystemExit('Invalid setup code file')
+            config['vars'] = {
+                'OWNER_INVITE_HASH': hashlib.sha256(code.encode()).hexdigest(),
+                'OWNER_INVITE_EXPIRES': str(int(time.time()) + 7 * 86400),
+            }
+            print('First-account setup code is in the private file; it is valid for seven days or until the account is created.', flush=True)
         executable = Path.home() / '.local/share/daymark/publish-tools/node_modules/.bin/wrangler'
         env = dict(os.environ, CLOUDFLARE_API_TOKEN=token, CLOUDFLARE_ACCOUNT_ID=account,
                    WRANGLER_SEND_METRICS='false')
         with tempfile.TemporaryDirectory(prefix='daymark-sync-') as folder:
             path = Path(folder) / 'wrangler.json'
             path.write_text(json.dumps(config))
-            subprocess.run([str(executable), 'deploy', '--config', str(path)], env=env, check=True)
+            result = subprocess.run([str(executable), 'deploy', '--config', str(path)], env=env,
+                                    capture_output=True, text=True, timeout=180)
+            if result.returncode:
+                raise SystemExit('Wrangler deployment failed; output omitted to protect credentials')
+            print(f'Deployed {NAME}.')
         return
 
     present = bool(sql('SELECT username FROM accounts WHERE username = ?', [username])[0]['results'])

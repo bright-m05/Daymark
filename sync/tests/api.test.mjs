@@ -4,15 +4,16 @@ import { randomUUID, pbkdf2Sync } from 'node:crypto';
 import { createRequire } from 'node:module';
 const { Miniflare } = createRequire(import.meta.url)('miniflare');
 import { readFile } from 'node:fs/promises';
-import { passwordHash } from '../password.mjs';
+import { passwordHash, digest } from '../password.mjs';
 
 test('authenticated incremental sync, conflicts, replay, deletion and isolation', async t => {
   const modules = Object.fromEntries(await Promise.all(['worker.mjs', 'password.mjs'].map(async file => [
     file, { type: 'esm', contents: await readFile(new URL('../' + file, import.meta.url), 'utf8') }
   ])));
+  const invite = 'a'.repeat(32);
   const mf = new Miniflare({ workers: [{ config: {
     name: 'sync', compatibilityDate: '2026-11-01', manifest: { mainModule: 'worker.mjs', modules },
-    env: { DB: { type: 'd1', id: 'test-db' } }
+    env: { DB: { type: 'd1', id: 'test-db' }, OWNER_INVITE_HASH: { type: 'text', value: await digest(invite) }, OWNER_INVITE_EXPIRES: { type: 'text', value: String(Math.floor(Date.now()/1000) + 300) } }
   } }] });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
@@ -20,18 +21,27 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
   await db.batch(schema.split(';').filter(s => s.trim()).map(s => db.prepare(s)));
   const salt = '00'.repeat(16);
   const proof = (username, password) => pbkdf2Sync(password, 'daymark-login-v1:' + username, 600_000, 32, 'sha256').toString('hex');
-  for (const username of ['alice', 'bob']) {
-    const hash = await passwordHash(proof(username, 'correct password'), salt);
-    await db.prepare('INSERT INTO accounts VALUES (?, ?, ?)').bind(username, salt, hash).run();
-  }
   const call = (path, { method = 'GET', body, token } = {}) => mf.dispatchFetch('https://sync.test/v1/' + path, {
     method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body && JSON.stringify(body)
   });
   const login = async (username, password = 'correct password') => call('login', { method: 'POST', body: { username, proof: proof(username, password), device: 'iPhone' } });
-  assert.equal((await login('alice', 'wrong')).status, 401);
-  const a = await (await login('alice')).json();
-  const b = await (await login('alice')).json();
+  const setup = (username, code) => call('setup', { method: 'POST', body: {
+    username, proof: proof(username, 'correct password'), device: 'iPhone', invite: code
+  } });
+  assert.equal((await setup('alice', 'b'.repeat(32))).status, 401);
+  const inspectSetup = () => call('setup', { method: 'POST', body: {
+    username: 'alice', proof: proof('alice', 'correct password'), device: 'iPhone', invite, check: true
+  } });
+  assert.equal((await inspectSetup()).status, 200);
+  assert.deepEqual((await Promise.all([setup('alice', invite), setup('owner-race', invite)])).map(r => r.status).sort(), [201, 409]);
+  assert.equal((await inspectSetup()).status, 409);
+  // Use whichever concurrent request won as the owner, then create the independent isolation fixture.
+  const owner = (await db.prepare('SELECT username FROM accounts').first()).username;
+  await db.prepare('INSERT INTO accounts VALUES (?, ?, ?)').bind('bob', salt, await passwordHash(proof('bob', 'correct password'), salt)).run();
+  assert.equal((await login(owner, 'wrong')).status, 401);
+  const a = await (await login(owner)).json();
+  const b = await (await login(owner)).json();
   const c = await (await login('bob')).json();
   assert.equal((await call('changes')).status, 401);
   const id = randomUUID();
@@ -71,7 +81,7 @@ test('authenticated incremental sync, conflicts, replay, deletion and isolation'
   assert.equal((await call('devices/' + b.deviceID, { method: 'DELETE', token: a.token })).status, 204);
   assert.equal((await call('changes', { token: b.token })).status, 401);
   assert.equal((await call('devices', { token: a.token })).status, 200);
-  await db.prepare('UPDATE accounts SET password_hash = ? WHERE username = ?').bind('new hash', 'alice').run();
+  await db.prepare('UPDATE accounts SET password_hash = ? WHERE username = ?').bind('new hash', owner).run();
   assert.equal((await call('changes', { token: a.token })).status, 401);
   assert.equal((await call('changes', { token: c.token })).status, 200);
 });

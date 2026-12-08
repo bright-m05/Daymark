@@ -80,26 +80,21 @@ final class AppUpdateChecker {
     }
 
     private func latestUpdate(current: String, session: URLSession) async throws -> AppUpdate? {
-        var lastError: any Error = URLError(.badServerResponse)
-        for url in [AppRelease.latestURL, AppRelease.domesticLatestURL, AppRelease.mirrorLatestURL] {
-            do {
-                var request = URLRequest(url: url)
-                request.cachePolicy = .reloadIgnoringLocalCacheData
-                request.setValue(url == AppRelease.latestURL ? "application/vnd.github+json" : "application/json", forHTTPHeaderField: "Accept")
-                request.setValue("Daymark-iOS", forHTTPHeaderField: "User-Agent")
-                let (data, response) = try await session.data(for: request)
-                guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
-                    throw URLError(.badServerResponse)
-                }
-                let release = try url == AppRelease.domesticLatestURL
-                    ? AppRelease.decodeGitee(data)
-                    : JSONDecoder().decode(AppRelease.self, from: data)
-                return try release.update(after: current)
-            } catch {
-                lastError = error
+        let urls = [AppRelease.latestURL, AppRelease.domesticLatestURL, AppRelease.mirrorLatestURL]
+        return try await AppUpdate.latest(from: urls) { url in
+            var request = URLRequest(url: url)
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            request.setValue(url == AppRelease.latestURL ? "application/vnd.github+json" : "application/json", forHTTPHeaderField: "Accept")
+            request.setValue("Daymark-iOS", forHTTPHeaderField: "User-Agent")
+            let (data, response) = try await session.data(for: request)
+            guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
+                throw URLError(.badServerResponse)
             }
+            let release = try url == AppRelease.domesticLatestURL
+                ? AppRelease.decodeGitee(data)
+                : JSONDecoder().decode(AppRelease.self, from: data)
+            return try release.update(after: current)
         }
-        throw lastError
     }
 
     nonisolated private static func isReachable(_ url: URL, session: URLSession) async -> Bool {

@@ -267,7 +267,7 @@ struct HomeView: View {
         case .chapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child, onDeleted: { if !path.isEmpty { path.removeLast() } })
         case .editChapter(let id, let child): ChapterEditorView(store: store, parentID: id, chapterID: child, onDeleted: { if !path.isEmpty { path.removeLast() } })
         case .widgets: SharingStatusView(store: store)
-        case .backup: BackupView(store: store)
+        case .backup: BackupView(store: store, openLogin: { selectPage(.login) })
         }
     }
 }
