@@ -24,14 +24,16 @@ struct ProfileView: View {
                         .overlay(alignment: .bottomTrailing) { if !sharesAvatar { Image(systemName: "camera.fill").font(.system(size: 10)).padding(6).background(DayDesign.paper, in: Circle()).foregroundStyle(DayDesign.accent) } }
                 }.buttonStyle(.plain).accessibilityLabel(l("修改头像", "Change avatar")).accessibilityIdentifier("profile-avatar-picker").padding(.top, 16)
                 Text(store.snapshot.preferences.name).font(.title2.weight(.semibold)).padding(.top, -8)
-                Text(l("未登录 · 游客", "Guest · Not signed in")).dayText(.caption).foregroundStyle(.secondary).padding(.top, -16)
+                Text(store.cloud.account?.username ?? l("未登录 · 游客", "Guest · Not signed in")).dayText(.caption).foregroundStyle(.secondary).padding(.top, -16)
                 PaperGroup {
                     Button { editingName = true } label: {
                         SettingsRow(title: l("用户名", "Name")) { Text(store.snapshot.preferences.name).foregroundStyle(.secondary).lineLimit(1); RowChevron() }
                     }.buttonStyle(.plain).accessibilityIdentifier("edit-profile-name")
                     Hairline()
-                    Button(action: openLogin) {
-                        SettingsRow(title: l("账号", "Account")) { Text(l("未登录", "Not signed in")).foregroundStyle(.secondary); RowChevron() }
+                    Button {
+                        if store.cloud.account == nil { openLogin() } else { path.append(.backup) }
+                    } label: {
+                        SettingsRow(title: l("账号", "Account")) { Text(store.cloud.account?.username ?? l("未登录", "Not signed in")).foregroundStyle(.secondary); RowChevron() }
                     }.buttonStyle(.plain).accessibilityIdentifier("profile-login")
                     Hairline()
                     SettingsRow(title: l("日子", "Days")) { Text(String(store.snapshot.events.count)).foregroundStyle(.secondary) }
@@ -45,7 +47,7 @@ struct ProfileView: View {
                         .dayText(.body).frame(minHeight: DayDesign.rowHeight)
                         .accessibilityIdentifier("haptic-feedback")
                 }
-                Text(l("资料和日子保存在这台设备。使用完整备份可迁移到其他设备。", "Your profile and days stay on this device. Use a full backup to move them to another device.")).dayText(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                Text(l("资料和日子可以离线使用，也可以随时导出完整备份。", "Your profile and days work offline. You can export a complete backup at any time.")).dayText(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 24)
         }
@@ -211,11 +213,7 @@ struct BackupView: View {
                         Text(l("数据同步", "Data sync")).font(.title2.weight(.semibold))
                         Text(l("保存一份完整记录。\n换了设备，日子也不会丢。", "Keep a complete copy.\nBring your days to a new device.")).dayText(.secondary).foregroundStyle(.secondary)
                     }.padding(.top, 20)
-                    PaperGroup {
-                        SettingsRow(title: l("云同步", "Cloud sync")) { Text(l("尚未连接", "Not connected")).foregroundStyle(.secondary) }
-                        Hairline()
-                        Text(l("当前以游客身份使用。云同步服务尚未开放，数据仅保存在本机。", "You're using guest mode. Cloud sync isn't available yet; data stays on this device.")).dayText(.caption).foregroundStyle(.secondary).padding(.vertical, 16)
-                    }.accessibilityIdentifier("cloud-sync-status")
+                    CloudSyncSettings(store: store)
                     PaperGroup {
                         GroupCaption(l("本机资料", "Local library"))
                         Text(l("\(store.snapshot.events.count) 个日子 · \(store.snapshot.events.reduce(0) { $0 + $1.chapters.count }) 个子日历", "\(store.snapshot.events.count) days · \(store.snapshot.events.reduce(0) { $0 + $1.chapters.count }) chapters"))
@@ -232,7 +230,6 @@ struct BackupView: View {
                         Button { importing = true } label: { SettingsRow(title: l("导入备份", "Import backup")) { Image(systemName: "square.and.arrow.down").foregroundStyle(DayDesign.accent) } }.buttonStyle(.plain).accessibilityIdentifier("import-backup")
                     }
                     Text(l("包含全部日子、子日历、样式、照片和个人资料。导入时可替换本机数据，或将两份数据都保留。", "Includes all days, chapters, styles, photos and your profile. Import can replace this device's library or keep both libraries.")).dayText(.caption).foregroundStyle(.secondary)
-                    Text(l("当前为本地版本，不会自动上传数据。请将备份保存到你信任的位置。", "This local version does not upload your data. Save backups somewhere you trust.")).dayText(.caption).foregroundStyle(.secondary)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 }.padding(DayDesign.spacing)
             }

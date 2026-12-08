@@ -15,6 +15,7 @@ final class DayStore {
     var unsavedEditors: Set<UUID> = []
     var pendingWidgetURL: URL?
     var approvedWidgetURL: URL?
+    let cloud: CloudSync
     private var disk: SnapshotStore
     private let localDisk: SnapshotStore
     var directory: URL { disk.directory }
@@ -25,7 +26,9 @@ final class DayStore {
         let local = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Daymark")
         localDisk = SnapshotStore(directory: local)
         disk = SnapshotStore(directory: local)
+        cloud = CloudSync(folder: local)
         reload()
+        cloud.start(store: self)
     }
     func reload() {
         access = SharedAccess.resolve()
@@ -88,13 +91,19 @@ final class DayStore {
     func deleteWidget(_ id: UUID) throws { var next = snapshot; next.widgetProfiles.removeAll { $0.id == id }; try commit(next) }
     func setDefault(_ id: UUID) throws { var next = snapshot; next.defaultDayID = id; try commit(next) }
     func preferences(_ value: DayPreferences) throws { var next = snapshot; next.preferences = value; try commit(next) }
-    private func commit(_ updated: DaySnapshot) throws {
+    func applyCloudChanges(_ changes: [CloudChange]) throws {
+        var updated = snapshot
+        try updated.applyCloud(changes)
+        if updated != snapshot { try commit(updated, queueSync: false) }
+    }
+    private func commit(_ updated: DaySnapshot, queueSync: Bool = true) throws {
         guard canSave else { throw DaymarkError.invalidSnapshot }
         var next = updated; next.revision = UUID(); next.savedAt = Date()
         try disk.save(next); snapshot = next
         mirrorSharedLibrary()
         UserDefaults.standard.set(language.rawValue, forKey: "daymark.language")
         WidgetCenter.shared.reloadTimelines(ofKind: "DaymarkDay")
+        if queueSync { cloud.localEdit(self) }
     }
     private func copyAssets(snapshot: DaySnapshot, from source: URL, to destination: URL) throws {
         let names = Set(snapshot.events.compactMap(\.appearance.photo) + [snapshot.preferences.avatar].compactMap { $0 })

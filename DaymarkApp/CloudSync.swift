@@ -1,0 +1,323 @@
+import Foundation
+import Observation
+import Network
+import Security
+import UIKit
+import DaymarkCore
+
+struct CloudSession: Codable, Equatable {
+    let username: String
+    let deviceID: String
+    let token: String
+}
+
+struct SyncDevice: Codable, Identifiable {
+    let id: String
+    let name: String
+}
+
+private struct SyncPage: Decodable {
+    let changes: [CloudChange]
+    let more: Bool
+}
+
+private struct SyncWrite: Codable {
+    let key: String
+    let base: Int
+    let op: UUID
+    let value: CloudValue
+}
+
+private struct SyncLedger: Codable {
+    let owner: String
+    var merge = CloudMergeState()
+    var inFlight: SyncWrite?
+    var lastSuccess: Date?
+}
+
+private enum SyncError: LocalizedError {
+    case status(Int), storage, accountMismatch
+    var errorDescription: String? {
+        switch self {
+        case .status(401): l("账号或密码有误，或登录已失效。", "Incorrect credentials or expired session.")
+        case .status(429): l("尝试次数过多，请稍后再试。", "Too many attempts. Try again later.")
+        case .status: l("同步服务暂时无法完成请求。", "The sync service couldn't complete the request.")
+        case .storage: l("无法读取或保存同步资料。", "Couldn't read or save sync data.")
+        case .accountMismatch: l("此资料库已绑定另一账号，请使用原账号登录。", "This library is linked to another account. Sign in with the original account.")
+        }
+    }
+}
+
+@MainActor @Observable
+final class CloudSync {
+    private(set) var account: CloudSession?
+    private(set) var busy = false
+    private(set) var error: String?
+    private(set) var devices: [SyncDevice] = []
+    private var ledger: SyncLedger?
+    private let folder: URL
+    private let endpoint = URL(string: "https://daymark-sync.bright-m05.workers.dev/v1/")!
+    private let network = NWPathMonitor()
+    private var active = false
+    private var scheduled: Task<Void, Never>?
+    private var retryDelay = 5
+    private lazy var http: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 12
+        config.timeoutIntervalForResource = 30
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
+
+    var lastSuccess: Date? { ledger?.lastSuccess }
+    var conflicts: [CloudChange] { ledger?.merge.conflicts.values.sorted { $0.key < $1.key } ?? [] }
+    var needsFirstSyncConfirmation: Bool { ledger == nil }
+    private var ledgerURL: URL { folder.appendingPathComponent("cloud-sync.json") }
+
+    init(folder: URL) {
+        self.folder = folder
+        if FileManager.default.fileExists(atPath: ledgerURL.path) {
+            do { ledger = try JSONDecoder().decode(SyncLedger.self, from: Data(contentsOf: ledgerURL)) }
+            catch { self.error = SyncError.storage.localizedDescription; return }
+        }
+        if let session = try? loadSession(), session.username == ledger?.owner { account = session }
+    }
+
+    func start(store: DayStore) {
+        network.pathUpdateHandler = { [weak self, weak store] path in
+            guard path.status == .satisfied else { return }
+            Task { @MainActor in
+                if let self, let store { self.schedule(store, seconds: 0) }
+            }
+        }
+        network.start(queue: DispatchQueue(label: "app.daymark.sync.network"))
+    }
+
+    func setActive(_ active: Bool, store: DayStore) {
+        self.active = active
+        if active { schedule(store, seconds: 0) }
+        else { scheduled?.cancel(); scheduled = nil }
+    }
+
+    func localEdit(_ store: DayStore) { schedule(store, seconds: 2) }
+
+    func pendingCount(_ store: DayStore) -> Int {
+        guard let merge = ledger?.merge else { return 0 }
+        return merge.pending(local: store.snapshot.cloudValues(known: merge.known)).count
+    }
+
+    func signIn(username: String, password: String, store: DayStore) async throws {
+        guard !busy, account == nil else { return }
+        let name = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let ledger, ledger.owner != name { throw SyncError.accountMismatch }
+        guard ledger != nil || !FileManager.default.fileExists(atPath: ledgerURL.path) else { throw SyncError.storage }
+        busy = true
+        defer { busy = false }
+        struct Credentials: Encodable { let username: String; let password: String; let device: String }
+        let data = try JSONEncoder().encode(Credentials(username: name, password: password, device: UIDevice.current.name))
+        let (response, _) = try await request("login", method: "POST", body: data)
+        let session = try JSONDecoder().decode(CloudSession.self, from: response)
+        guard name == session.username else { throw SyncError.storage }
+        if ledger == nil {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let backup = folder.appendingPathComponent("before-cloud-\(UUID().uuidString).json")
+            try store.backup().write(to: backup, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try persist(SyncLedger(owner: name))
+        }
+        try saveSession(session)
+        account = session
+        error = nil
+        schedule(store, seconds: 0)
+    }
+
+    func sync(_ store: DayStore) async {
+        guard let account, var state = ledger, !busy, store.canSave, store.unsavedEditors.isEmpty else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            if let write = state.inFlight { try await send(write, state: &state, account: account) }
+            try await pull(store, state: &state, account: account)
+            let keys = state.merge.pending(local: store.snapshot.cloudValues(known: state.merge.known))
+            for key in keys {
+                guard store.unsavedEditors.isEmpty else { break }
+                let value = store.snapshot.cloudValue(for: key, known: state.merge.known[key]) ?? .deleted
+                if value == (state.merge.known[key]?.value ?? .deleted) { continue }
+                if let name = value.image { try await upload(name, store: store, account: account) }
+                let write = SyncWrite(key: key, base: state.merge.known[key]?.version ?? 0, op: UUID(), value: value)
+                state.inFlight = write
+                try persist(state)
+                try await send(write, state: &state, account: account)
+            }
+            state.lastSuccess = Date()
+            try persist(state)
+            retryDelay = 5
+            schedule(store, seconds: pendingCount(store) > 0 ? 2 : 30)
+        } catch {
+            record(error)
+            let delay = retryDelay
+            retryDelay = min(120, delay * 2)
+            schedule(store, seconds: delay)
+        }
+    }
+
+    private func pull(_ store: DayStore, state: inout SyncLedger, account: CloudSession) async throws {
+        var more = true
+        while more {
+            let (data, _) = try await request("changes?after=\(state.merge.cursor)", account: account)
+            let page = try JSONDecoder().decode(SyncPage.self, from: data)
+            guard !page.more || !page.changes.isEmpty else { throw SyncError.storage }
+            for change in page.changes where change.version > (state.merge.known[change.key]?.version ?? 0) {
+                if let name = change.value.image { try await download(name, store: store, account: account) }
+            }
+            // Re-read the local snapshot after network awaits so edits made during a download survive.
+            if !store.unsavedEditors.isEmpty { return }
+            var incoming: [CloudChange] = []
+            let local = store.snapshot.cloudValues(known: state.merge.known)
+            for change in page.changes {
+                if state.merge.observe(change, local: local[change.key]) { incoming.append(change) }
+            }
+            if !incoming.isEmpty { try store.applyCloudChanges(incoming) }
+            state.merge.cursor = page.changes.last?.version ?? state.merge.cursor
+            try persist(state)
+            more = page.more
+        }
+    }
+
+    private func send(_ write: SyncWrite, state: inout SyncLedger, account: CloudSession) async throws {
+        let payload = try JSONEncoder().encode(write)
+        let (data, status) = try await request("changes", method: "POST", body: payload, account: account, allowConflict: true)
+        let change = try JSONDecoder().decode(CloudChange.self, from: data)
+        guard change.key == write.key else { throw SyncError.storage }
+        state.merge.known[change.key] = change
+        if status == 409 && change.value != write.value { state.merge.conflicts[change.key] = change }
+        state.inFlight = nil
+        try persist(state)
+    }
+
+    func resolve(_ change: CloudChange, keepLocal: Bool, store: DayStore) async {
+        guard let account, var state = ledger, state.merge.conflicts[change.key] == change,
+              !busy, store.unsavedEditors.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            if !keepLocal {
+                if let name = change.value.image { try await download(name, store: store, account: account) }
+                guard store.unsavedEditors.isEmpty else { return }
+                try store.applyCloudChanges([change])
+            }
+            state.merge.conflicts.removeValue(forKey: change.key)
+            try persist(state)
+            schedule(store, seconds: 0)
+        } catch { record(error) }
+    }
+
+    func loadDevices() async {
+        guard let account else { return }
+        do {
+            let (data, _) = try await request("devices", account: account)
+            guard self.account == account else { return }
+            devices = try JSONDecoder().decode([SyncDevice].self, from: data)
+        } catch { record(error) }
+    }
+
+    func revokeDevice(_ id: String) async {
+        guard let account, UUID(uuidString: id) != nil, !busy else { return }
+        busy = true
+        do {
+            _ = try await request("devices/\(id)", method: "DELETE", account: account)
+            if id == account.deviceID { clearSession() }
+        } catch { record(error) }
+        busy = false
+        await loadDevices()
+    }
+
+    private func schedule(_ store: DayStore, seconds: Int) {
+        guard account != nil, active else { return }
+        scheduled?.cancel()
+        scheduled = Task { [weak self, weak store] in
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            guard let self, let store, !Task.isCancelled else { return }
+            self.scheduled = nil
+            if self.busy || !store.unsavedEditors.isEmpty { self.schedule(store, seconds: 5); return }
+            await self.sync(store)
+        }
+    }
+
+    private func upload(_ name: String, store: DayStore, account: CloudSession) async throws {
+        guard let url = store.imageURL(name) else { throw SyncError.storage }
+        let bytes = try Data(contentsOf: url)
+        _ = try await request("images/\(name)", method: "PUT", body: bytes, account: account, mime: "image/jpeg")
+    }
+
+    private func download(_ name: String, store: DayStore, account: CloudSession) async throws {
+        guard let url = store.imageURL(name) else { throw SyncError.storage }
+        if FileManager.default.fileExists(atPath: url.path) { return }
+        let (bytes, _) = try await request("images/\(name)", account: account)
+        guard bytes.count <= 5 * 1024 * 1024, UIImage(data: bytes) != nil else { throw SyncError.storage }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try bytes.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    private func request(_ path: String, method: String = "GET", body: Data? = nil,
+                         account: CloudSession? = nil, mime: String = "application/json",
+                         allowConflict: Bool = false) async throws -> (Data, Int) {
+        guard let url = URL(string: path, relativeTo: endpoint) else { throw SyncError.storage }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("Daymark-iOS", forHTTPHeaderField: "User-Agent")
+        if let account { request.setValue("Bearer \(account.token)", forHTTPHeaderField: "Authorization") }
+        if let body { request.httpBody = body; request.setValue(mime, forHTTPHeaderField: "Content-Type") }
+        let (data, response) = try await http.data(for: request)
+        guard let response = response as? HTTPURLResponse else { throw SyncError.storage }
+        guard (200..<300).contains(response.statusCode) || (allowConflict && response.statusCode == 409) else {
+            throw SyncError.status(response.statusCode)
+        }
+        return (data, response.statusCode)
+    }
+
+    private func persist(_ value: SyncLedger) throws {
+        try JSONEncoder().encode(value).write(to: ledgerURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        ledger = value
+    }
+
+    private func record(_ failure: any Error) {
+        if case SyncError.status(401) = failure { clearSession() }
+        error = failure.localizedDescription
+    }
+
+    private var keychainQuery: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Daymark cloud session",
+         kSecAttrAccount as String: "active"]
+    }
+
+    private func loadSession() throws -> CloudSession? {
+        var query = keychainQuery
+        query[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else { throw SyncError.storage }
+        return try JSONDecoder().decode(CloudSession.self, from: data)
+    }
+
+    private func saveSession(_ session: CloudSession) throws {
+        let data = try JSONEncoder().encode(session)
+        let query = keychainQuery
+        let attributes = [kSecValueData as String: data]
+        let updated = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updated == errSecSuccess { return }
+        var add = query
+        add[kSecValueData as String] = data
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        guard updated == errSecItemNotFound, SecItemAdd(add as CFDictionary, nil) == errSecSuccess else { throw SyncError.storage }
+    }
+
+    private func clearSession() {
+        scheduled?.cancel()
+        scheduled = nil
+        account = nil
+        devices = []
+        SecItemDelete(keychainQuery as CFDictionary)
+    }
+}

@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// UI-only account entry. Guest mode never creates an authenticated session.
 struct LoginView: View {
     @Bindable var store: DayStore
     let continueAsGuest: () -> Void
     @State private var account = ""
     @State private var password = ""
-    @State private var serviceUnavailable = false
+    @State private var confirmingSync = false
+    @State private var error: String?
     @FocusState private var focused: Bool
     var body: some View {
         ScrollView {
@@ -29,22 +29,45 @@ struct LoginView: View {
                         Link(l("联系管理员", "Contact administrator"), destination: URL(string: "mailto:example@example.com")!).dayText(.caption)
                     }
                     Spacer(minLength: 12)
-                    Button { focused = false; serviceUnavailable = true } label: {
+                    Button {
+                        focused = false
+                        if store.cloud.needsFirstSyncConfirmation { confirmingSync = true }
+                        else { signIn() }
+                    } label: {
                         Image(systemName: "arrow.right").font(.system(size: 22)).foregroundStyle(DayDesign.onInk)
                             .frame(width: 56, height: 56).background(DayDesign.ink, in: Circle())
                             .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
-                    }.buttonStyle(.plain).accessibilityLabel(l("登录", "Sign in")).accessibilityIdentifier("sign-in")
+                    }.buttonStyle(.plain).disabled(store.cloud.busy || account.isEmpty || password.isEmpty).accessibilityLabel(l("登录", "Sign in")).accessibilityIdentifier("sign-in")
                 }
                 Button { focused = false; password = ""; continueAsGuest() } label: {
                     HStack { Text(l("以游客身份继续", "Continue as guest")); Spacer(); RowChevron() }
                         .dayText(.body).frame(minHeight: 56).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("continue-guest")
-                Text(l("账号服务尚未开放。游客可在本机记录日子、设置小组件和导出备份。", "Account services aren't available yet. Guests can keep days, configure widgets and export backups on this device."))
+                Text(l("登录后可在多台设备同步。以游客身份继续时，数据保存在本机。", "Sign in to sync across devices. Guest data stays on this device."))
                     .dayText(.caption).foregroundStyle(.secondary)
+                if let error { Text(error).dayText(.caption).foregroundStyle(.red) }
+                if store.cloud.busy { ProgressView() }
             }.padding(.horizontal, DayDesign.spacing).padding(.bottom, 32)
         }.scrollDismissesKeyboard(.interactively)
-            .alert(l("登录服务尚未开放", "Sign-in isn't available yet"), isPresented: $serviceUnavailable) {
-                Button(l("知道了", "OK"), role: .cancel) { password = "" }
-            } message: { Text(l("请先以游客身份使用。账号和密码不会发送或保存。", "Continue as a guest. Your account and password aren't sent or saved.")) }
+            .alert(l("启用云同步？", "Enable cloud sync?"), isPresented: $confirmingSync) {
+                Button(l("取消", "Cancel"), role: .cancel) {}
+                Button(l("备份并同步", "Back up and sync")) { signIn() }
+            } message: {
+                Text(l("会先保存在本机的备份，再将日子、资料和图片与此账号合并。", "A local backup will be saved before merging days, profile and photos with this account."))
+            }
+    }
+
+    private func signIn() {
+        let entered = password
+        password = ""
+        error = nil
+        Task {
+            do {
+                try await store.cloud.signIn(username: account, password: entered, store: store)
+                continueAsGuest()
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
     }
 }

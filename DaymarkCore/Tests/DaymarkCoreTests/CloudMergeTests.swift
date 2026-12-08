@@ -1,0 +1,43 @@
+import Testing
+import Foundation
+@testable import DaymarkCore
+
+@Test func remoteDeletionConflictsWithOfflineEdit() throws {
+    let id = UUID()
+    let original = DayRecord(id: id, name: "Original", kind: .record, date: CivilDate(year: 2026, month: 12, day: 8))
+    var edit = original
+    edit.note = "Offline"
+    let key = id.uuidString.lowercased()
+    var state = CloudMergeState()
+    state.known[key] = CloudChange(key: key, version: 1, value: .record(original))
+    let deletion = CloudChange(key: key, version: 2, value: .deleted)
+    #expect(state.observe(deletion, local: .record(edit)) == false)
+    #expect(state.conflicts[key] == deletion)
+    #expect(state.pending(local: [key: .record(edit)]).isEmpty)
+    #expect(state.observe(deletion, local: .deleted) == false)
+    #expect(state.conflicts[key] == nil)
+}
+
+@Test func mergesIndependentRecordsAndKeepsDevicePreferences() throws {
+    let remote = DayRecord(name: "Remote", kind: .record, date: CivilDate(year: 2026, month: 12, day: 8))
+    let local = DayRecord(name: "Local", kind: .record, date: CivilDate(year: 2026, month: 12, day: 9))
+    var snapshot = DaySnapshot(events: [local])
+    snapshot.preferences.language = .zh
+    let change = CloudChange(key: remote.id.uuidString.lowercased(), version: 2, value: .record(remote))
+    var state = CloudMergeState()
+    #expect(state.observe(change, local: nil))
+    try snapshot.applyCloud([change, CloudChange(key: "profile", version: 3, value: .profile(.init(name: "Synced", avatar: nil)))])
+    #expect(Set(snapshot.events.map(\.id)) == [local.id, remote.id])
+    #expect(snapshot.preferences.language == .zh)
+    #expect(snapshot.preferences.name == "Synced")
+    #expect(state.pending(local: snapshot.cloudValues).contains(local.id.uuidString.lowercased()))
+}
+
+@Test func stalePullDoesNotUndoAnAcknowledgedWrite() {
+    let key = UUID().uuidString.lowercased()
+    var state = CloudMergeState()
+    state.known[key] = CloudChange(key: key, version: 8, value: .deleted)
+    let older = CloudChange(key: key, version: 7, value: .deleted)
+    #expect(!state.observe(older, local: nil))
+    #expect(state.known[key]?.version == 8)
+}

@@ -165,7 +165,10 @@ struct HomeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity)).accessibilityIdentifier("status-message")
             }
         }.animation(.easeOut(duration: 0.2), value: store.message)
-        .onChange(of: scenePhase) { _, phase in if phase == .active { store.reload() } }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { store.reload() }
+            store.cloud.setActive(phase == .active, store: store)
+        }
         .onOpenURL { requestNavigation($0) }
         .onChange(of: switchingPage) { _, switching in
             if !switching, let url = deferredURL { deferredURL = nil; requestNavigation(url) }
@@ -203,7 +206,7 @@ struct HomeView: View {
     }
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Button { selectPage(guestEntered ? .profile : .login) } label: {
+            Button { selectPage((guestEntered || store.cloud.account != nil) ? .profile : .login) } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     SharedAvatarSlot(slot: .sidebar, size: 58, file: store.imageURL(store.snapshot.preferences.avatar))
                     Text(store.snapshot.preferences.name).font(.system(size: 17)).foregroundStyle(.primary).lineLimit(2)
