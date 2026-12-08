@@ -17,6 +17,26 @@ public struct WidgetProfile: Identifiable, Codable, Equatable, Sendable {
         detailed = try c.decodeIfPresent(Bool.self, forKey: .detailed) ?? true
     }
 }
+extension DaySnapshot {
+    /// Resolve the widget's day and local display choice from the read-only snapshot.
+    public func widgetDay(profileID: String?, dayID: String?, detailedOverride: Bool?, legacyDetailed: Bool) -> DayRecord? {
+        let profile: WidgetProfile?
+        let chosen: DayRecord?
+        if let profileID {
+            guard let saved = widgetProfiles.first(where: { $0.id.uuidString == profileID }) else { return nil }
+            profile = saved
+            chosen = events.first { $0.id == saved.dayID }
+        } else {
+            profile = nil
+            if let dayID { chosen = events.first { $0.id.uuidString == dayID } }
+            else { chosen = events.first { $0.id == defaultDayID } ?? events.first }
+        }
+        guard var chosen else { return nil }
+        chosen.detailed = chosen.time != nil && (detailedOverride ?? profile?.detailed ?? legacyDetailed)
+        return chosen
+    }
+}
+
 /// Interactive widgets change only their own display file, never the app's library.
 public struct WidgetDisplayStore: Sendable {
     public let directory: URL

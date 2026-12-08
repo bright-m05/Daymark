@@ -33,16 +33,12 @@ struct DayProvider: AppIntentTimelineProvider {
         guard let store = SharedAccess.resolve().store else { return DayEntry(date: now, day: nil, message: l("打开 Daymark\n检查小组件连接", "Open Daymark\nand check the widget connection", language: .system)) }
         do {
             guard let snapshot = try store.load() else { return DayEntry(date: now, day: nil, message: l("打开 Daymark\n添加第一个日子", "Open Daymark\nand add your first day", language: .system)) }
-            let chosen: DayRecord?
-            let profile = snapshot.widgetProfiles.first { $0.id.uuidString == configuration.profile?.id }
-            if configuration.profile != nil { chosen = profile.flatMap { p in snapshot.events.first { $0.id == p.dayID } } }
-            else if let id = configuration.day?.id { chosen = snapshot.events.first { $0.id.uuidString == id } }
-            else { chosen = snapshot.events.first { $0.id == snapshot.defaultDayID } ?? snapshot.events.first }
-            if acknowledge { try? store.saveReceipt(WidgetReceipt(revision: snapshot.revision, dayID: chosen?.id, readAt: now)) }
-            var displayed = chosen
-            displayed?.detailed = configuration.detailed
-            if let profile { displayed?.detailed = profile.detailed }
-            return DayEntry(date: now, day: displayed, message: chosen == nil ? l("请在编辑小组件中\n选择一个日子", "Edit the widget\nto choose a day", language: snapshot.preferences.language) : nil, language: snapshot.preferences.language)
+            let displayed = snapshot.widgetDay(
+                profileID: configuration.profile?.id, dayID: configuration.day?.id,
+                detailedOverride: configuration.displayMode.detailedOverride, legacyDetailed: configuration.detailed
+            )
+            if acknowledge { try? store.saveReceipt(WidgetReceipt(revision: snapshot.revision, dayID: displayed?.id, readAt: now)) }
+            return DayEntry(date: now, day: displayed, message: displayed == nil ? l("请在编辑小组件中\n选择一个日子", "Edit the widget\nto choose a day", language: snapshot.preferences.language) : nil, language: snapshot.preferences.language)
         } catch { return DayEntry(date: now, day: nil, message: l("数据暂不可用\n打开 Daymark 检查", "Data unavailable\nOpen Daymark to check", language: .system)) }
     }
 }

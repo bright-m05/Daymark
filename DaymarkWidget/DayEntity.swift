@@ -20,10 +20,39 @@ struct DayEntityQuery: EntityQuery {
 }
 struct SelectDayIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "选择日子"
-    static let description = IntentDescription("选择已保存的小组件，使用它的日子和显示方式；也可直接选择日子。日子留空时，展示 App 小组件页设置的默认日子。")
+    static let description = IntentDescription("选择已保存的小组件或直接选择日子。显示方式可在主屏幕单独设置，也可跟随 App。")
     @Parameter(title: "已保存的小组件") var profile: WidgetProfileEntity?
     @Parameter(title: "日子（未选已保存的小组件时使用）") var day: DayEntity?
-    @Parameter(title: "显示天、时、分（未选已保存的小组件时使用）", default: true) var detailed: Bool
+    // Keep the previous parameter for widgets installed before the display picker.
+    @Parameter(title: "显示天、时、分", default: true) var detailed: Bool
+    @Parameter(title: "显示方式", default: .followApp) var displayMode: WidgetTimeDisplayMode
+
+    static var parameterSummary: some ParameterSummary {
+        Summary {
+            \.$profile
+            \.$day
+            \.$displayMode
+        }
+    }
+}
+
+enum WidgetTimeDisplayMode: String, AppEnum {
+    case followApp, days, precise
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "显示方式"
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .followApp: "跟随 App 设置",
+        .days: "仅显示天数",
+        .precise: "显示天、时、分"
+    ]
+
+    var detailedOverride: Bool? {
+        switch self {
+        case .followApp: nil
+        case .days: false
+        case .precise: true
+        }
+    }
 }
 
 struct WidgetProfileEntity: AppEntity {

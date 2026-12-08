@@ -109,6 +109,25 @@ import Testing
     #expect(states.detailed(for: a, fallback: false))
     #expect(!states.detailed(for: b, fallback: false))
 }
+@Test func desktopWidgetTimeFormatOverridesSavedProfileAndPreservesExistingChoices() {
+    var exact = day()
+    exact.time = ClockTime(hour: 8, minute: 30)
+    let dateOnly = day()
+    let profile = WidgetProfile(name: "桌面", dayID: exact.id, detailed: false)
+    var snapshot = DaySnapshot(events: [dateOnly, exact], defaultDayID: dateOnly.id)
+    snapshot.widgetProfiles = [profile]
+
+    let identifier = profile.id.uuidString
+    #expect(snapshot.widgetDay(profileID: identifier, dayID: dateOnly.id.uuidString, detailedOverride: true, legacyDetailed: false)?.id == exact.id)
+    #expect(snapshot.widgetDay(profileID: identifier, dayID: nil, detailedOverride: true, legacyDetailed: false)?.detailed == true)
+    #expect(snapshot.widgetDay(profileID: identifier, dayID: nil, detailedOverride: nil, legacyDetailed: true)?.detailed == false)
+    snapshot.widgetProfiles[0].detailed = true
+    #expect(snapshot.widgetDay(profileID: identifier, dayID: nil, detailedOverride: false, legacyDetailed: true)?.detailed == false)
+    #expect(snapshot.widgetDay(profileID: identifier, dayID: nil, detailedOverride: nil, legacyDetailed: false)?.detailed == true)
+    #expect(snapshot.widgetDay(profileID: nil, dayID: exact.id.uuidString, detailedOverride: nil, legacyDetailed: false)?.detailed == false)
+    #expect(snapshot.widgetDay(profileID: nil, dayID: nil, detailedOverride: true, legacyDetailed: false)?.detailed == false)
+    #expect(snapshot.widgetDay(profileID: UUID().uuidString, dayID: exact.id.uuidString, detailedOverride: true, legacyDetailed: true) == nil)
+}
 @Test func completedStorageMigrationKeepsSharedEditsOnRelaunch() throws {
     let local = DaySnapshot(events: [day()])
     var shared = local; shared.events[0].name = "最新修改"; shared.revision = UUID()

@@ -73,7 +73,7 @@ struct SharingStatusView: View {
                         }
                         Text(l("这里显示你创建的小组件。创建后，可在主屏幕添加并选择它。", "Your saved widgets appear here. Add a Daymark widget to your Home Screen, then select one.")).dayText(.caption).foregroundStyle(.secondary)
                     }
-                    Text(l("在桌面编辑时选择“已保存的小组件”，即可使用它的日子和显示方式；也可以直接选择日子和时间显示方式。点击小组件进入日子详情，未设置日子时进入小组件设置。", "Choose a saved widget in the Home Screen editor to use its day and time format, or select a day and format directly. Tap to open the day; an empty widget opens widget settings.")).dayText(.caption).foregroundStyle(.secondary)
+                    Text(l("在桌面编辑小组件时，可以选择已保存的小组件或直接选择日子。显示方式可跟随 App，也可在桌面单独设置。点击小组件进入对应日子。", "In the Home Screen editor, choose a saved widget or select a day directly. Follow the app’s display settings or choose a format on the Home Screen. Tap the widget to open its day.")).dayText(.caption).foregroundStyle(.secondary)
                     Text(l("一个小组件展示一个日子，显示方式可以分别设置。系统安排刷新时间，App 保存后会主动请求更新。", "Each widget shows one day with its own time format. iOS schedules refreshes; saving a day requests an update.")).dayText(.caption).foregroundStyle(.secondary)
                     if let issue = store.access.issue { Text(issue).dayText(.caption).foregroundStyle(.secondary) }
                     PaperGroup {
@@ -205,7 +205,7 @@ struct WidgetProfileEditor: View {
                         Toggle(l("显示完整时间", "Show full time"), isOn: $detailed).dayText(.body).frame(minHeight: 64)
                             .tint(DayDesign.accent).disabled(selectedDay?.time == nil).accessibilityIdentifier("widget-profile-detailed")
                     }
-                    Text(l("仅精确到时分的日子支持完整时间。每个小组件可以单独设置。", "Full time is available for days with an exact time. Each widget can have its own settings.")).dayText(.secondary).foregroundStyle(.secondary)
+                    Text(l("仅精确到时分的日子支持完整时间。桌面选择“跟随 App 设置”时会使用这里的显示方式。", "Full time requires a day with an exact time. Choose Follow App Settings on the Home Screen to use this format.")).dayText(.secondary).foregroundStyle(.secondary)
                     if let error { Text(error).dayText(.caption).foregroundStyle(.red) }
                     if existing != nil {
                         Button(l("删除小组件", "Delete widget"), role: .destructive) { nameFocused = false; deleting = true }.frame(minHeight: 44)
